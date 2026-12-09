@@ -164,6 +164,38 @@ section:nth-of-type(2){animation-delay:.05s}section:nth-of-type(3){animation-del
 <p><button id="share" class="go">Enregistrer / Partager</button> <a id="dl" style="color:#fff">Télécharger</a></p></div></aside>
 </main>
 <script>
+/* ===== assistant par pages ===== */
+(function(){try{
+const $=id=>document.getElementById(id);
+const main=document.querySelector('main'),box=main.querySelector(':scope > div:not(.hero)'),secs=[...box.querySelectorAll(':scope > section')];
+const aside=document.querySelector('aside'),bar=aside.querySelector('.bar'),exp=$('export'),res=$('result'),msg=$('msg');
+// page 5 : export
+const s5=document.createElement('section');s5.innerHTML='<h2><i class="n">5</i>Exporter</h2>';
+const opts=document.createElement('div');opts.className='row';opts.style.marginBottom='14px';
+[...bar.querySelectorAll('label')].forEach(l=>opts.appendChild(l));s5.append(opts,exp,res);box.appendChild(s5);
+// dock : lecture / stop + message à côté du téléphone
+const side=document.createElement('div');side.className='dockside';
+const pb=document.createElement('div');pb.id='dockbtns';pb.append($('play'),$('stop'));
+side.append(msg,pb);aside.appendChild(side);bar.remove();
+// pages : [projets+son] [effet] [paroles] [style] [export]
+const pages=[[secs[1]],[secs[2]],[secs[3]],[secs[4]],[s5,secs[0]]];
+const names=['Son','Effet','Paroles','Style','Export'];
+const nav=document.createElement('nav');nav.id='steps';
+names.forEach((n,i)=>{const b=document.createElement('button');b.innerHTML='<i>'+(i+1)+'</i>'+n;b.onclick=()=>go(i);nav.appendChild(b)});
+main.insertBefore(nav,box);
+const pager=document.createElement('div');pager.id='pager';
+pager.innerHTML='<button id="prev">← Retour</button><button id="next" class="go">Suivant →</button>';box.appendChild(pager);
+let cur=0;
+function go(i){cur=Math.max(0,Math.min(pages.length-1,i));
+ secs.concat([s5]).forEach(x=>x.classList.add('off'));pages[cur].forEach(x=>x.classList.remove('off'));
+ [...nav.children].forEach((b,k)=>{b.classList.toggle('on',k==cur);b.classList.toggle('done',k<cur)});
+ $('prev').classList.toggle('off',cur==0);$('next').classList.toggle('off',cur==pages.length-1);
+ {const b=nav.children[cur];nav.scrollLeft=b.offsetLeft-nav.clientWidth/2+b.offsetWidth/2}window.scrollTo({top:0,behavior:'smooth'});}
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+go(0);
+}catch(e){}})();
+</script>
+<script>
 const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d');
 let ac,buf,words=[],bgs=[],session=null,asr={},tapping=null;
 const say=t=>$('msg').textContent=t, num=id=>parseFloat($(id).value)||0;
@@ -352,37 +384,8 @@ $('del').onclick=async e=>{const b=e.target,id=+$('plist').value;if(!db||!id)ret
 document.addEventListener('input',save);document.addEventListener('change',e=>{if(e.target.type!=='file')save()});
 document.addEventListener('click',e=>{if(e.target.closest('#words,#spread,#add,#best,#clips'))save()});
 try{const o=indexedDB.open('studio-lyrics',1);o.onupgradeneeded=()=>o.result.createObjectStore('p',{keyPath:'id'});o.onsuccess=()=>{db=o.result;refresh()};o.onerror=noSave}catch{noSave()}
-if(window.claude){$('scribe').hidden=true;$('dl').hidden=true;$('share').textContent='Enregistrer la vidéo';
- claude.use('downloads').then(d=>{dls=d;if(!d)say("Enregistrement de fichiers indisponible dans cette vue.")})}
+try{if(window.claude){$('scribe').hidden=true;$('dl').hidden=true;$('share').textContent='Enregistrer la vidéo';
+ claude.use('downloads').then(d=>{dls=d;if(!d)say("Enregistrement de fichiers indisponible dans cette vue.")}).catch(()=>{})}}catch(e){}
 draw(0);
 
-/* ===== assistant par pages ===== */
-(function(){
-const main=document.querySelector('main'),box=main.querySelector(':scope > div:not(.hero)'),secs=[...box.querySelectorAll(':scope > section')];
-const aside=document.querySelector('aside'),bar=aside.querySelector('.bar'),exp=$('export'),res=$('result'),msg=$('msg');
-// page 5 : export
-const s5=document.createElement('section');s5.innerHTML='<h2><i class="n">5</i>Exporter</h2>';
-const opts=document.createElement('div');opts.className='row';opts.style.marginBottom='14px';
-[...bar.querySelectorAll('label')].forEach(l=>opts.appendChild(l));s5.append(opts,exp,res);box.appendChild(s5);
-// dock : lecture / stop + message à côté du téléphone
-const side=document.createElement('div');side.className='dockside';
-const pb=document.createElement('div');pb.id='dockbtns';pb.append($('play'),$('stop'));
-side.append(msg,pb);aside.appendChild(side);bar.remove();
-// pages : [projets+son] [effet] [paroles] [style] [export]
-const pages=[[secs[1]],[secs[2]],[secs[3]],[secs[4]],[s5,secs[0]]];
-const names=['Son','Effet','Paroles','Style','Export'];
-const nav=document.createElement('nav');nav.id='steps';
-names.forEach((n,i)=>{const b=document.createElement('button');b.innerHTML='<i>'+(i+1)+'</i>'+n;b.onclick=()=>go(i);nav.appendChild(b)});
-main.insertBefore(nav,box);
-const pager=document.createElement('div');pager.id='pager';
-pager.innerHTML='<button id="prev">← Retour</button><button id="next" class="go">Suivant →</button>';box.appendChild(pager);
-let cur=0;
-function go(i){cur=Math.max(0,Math.min(pages.length-1,i));
- secs.concat([s5]).forEach(x=>x.classList.add('off'));pages[cur].forEach(x=>x.classList.remove('off'));
- [...nav.children].forEach((b,k)=>{b.classList.toggle('on',k==cur);b.classList.toggle('done',k<cur)});
- $('prev').classList.toggle('off',cur==0);$('next').classList.toggle('off',cur==pages.length-1);
- {const b=nav.children[cur];nav.scrollLeft=b.offsetLeft-nav.clientWidth/2+b.offsetWidth/2}window.scrollTo({top:0,behavior:'smooth'});}
-$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
-go(0);
-})();
 </script></body></html>
