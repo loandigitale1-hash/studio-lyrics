@@ -125,7 +125,7 @@ section:nth-of-type(2){animation-delay:.05s}section:nth-of-type(3){animation-del
 <div class="row"><select id="plist"></select> <button id="open">Ouvrir</button> <button id="del">Supprimer</button></div><div id="saved"></div></section>
 <section><h2><i class="n">1</i>Ton son <small style="font:600 12px system-ui;margin-left:4px">MP3 ou vidéo</small></h2>
 <input type="file" id="audio" accept="audio/*,video/*"><br><br>
-<div id="introbox" hidden><label><b>Intro avec cette vidéo : durée (s)</b> <input type="number" id="intro" value="5" min="0" step="0.1"></label></div><label>Début (s) <input type="number" id="start" value="0" min="0" step="0.1"></label>
+<div id="introbox" hidden><label><b>Vidéo importée visible pendant (s)</b> <input type="number" id="intro" value="0" min="0" step="0.1"> <small>0 = pendant tout le son</small></label></div><label>Début (s) <input type="number" id="start" value="0" min="0" step="0.1"></label>
 <label>Durée (s) <input type="number" id="dur" value="20" min="3" max="180"></label>
 <button id="best">Passage le plus fort</button></section>
 <section><h2><i class="n">2</i>Effet et fond</h2>
@@ -245,7 +245,7 @@ function clipList(){$('clips').replaceChildren(...bgFiles.map((f,i)=>{const r=do
 let introV=null;
 function setIntro(){introV=null;const f=audioFile;$('introbox').hidden=!(f&&f.type.startsWith('video'));if($('introbox').hidden)return;
  const v=document.createElement('video');v.muted=v.playsInline=true;v.preload='auto';v.onloadeddata=()=>{if(!buf)return;v.currentTime=seg().s+.01};v.onseeked=()=>{if(!session)draw(0)};v.src=URL.createObjectURL(f);introV=v}
-function plan(t){const I=introV?(bgs.length?num('intro'):1e9):0;if(I>0){if(t<I)return{i:-2,n:-1,gap:I-t,off:t};const p=base(t-I);if(!p.n)p.gap=Math.min(p.gap,t-I);return p}return base(t)}
+function plan(t){const I=introV?(bgs.length&&num('intro')>0?num('intro'):1e9):0;if(I>0){if(t<I)return{i:-2,n:-1,gap:I-t,off:t};const p=base(t-I);if(!p.n)p.gap=Math.min(p.gap,t-I);return p}return base(t)}
 function base(t){if(!bgs.length)return{i:-1,n:0,gap:Infinity};let a=0,n=0;for(;;n++){const i=n%bgs.length,d=Math.max(.3,clips[i].d);if(t<a+d||n>500)return{i,n,gap:Math.min(n?t-a:Infinity,a+d-t),off:t-a};a+=d}}
 function draw(src,fadeOn=!!session){try{drawIn(src,fadeOn)}catch(e){console.error(e)}}
 function drawIn(src,fadeOn){const W=cv.width,H=cv.height,sp=num('speed'),t=src/sp,p=plan(t);g.fillStyle='#000';g.fillRect(0,0,W,H);
@@ -387,6 +387,7 @@ try{const o=indexedDB.open('studio-lyrics',1);o.onupgradeneeded=()=>o.result.cre
 try{if(window.claude){$('scribe').hidden=true;$('dl').hidden=true;$('share').textContent='Enregistrer la vidéo';
  claude.use('downloads').then(d=>{dls=d;if(!d)say("Enregistrement de fichiers indisponible dans cette vue.")}).catch(()=>{})}}catch(e){}
 draw(0);
+$('start').addEventListener('input',()=>{if(introV&&buf&&!session)introV.currentTime=seg().s+.01});
 const redraw=()=>{if(!session)draw(words.length?words[0].a+.001:0)};
 ['input','change'].forEach(e=>document.addEventListener(e,redraw));document.addEventListener('click',()=>setTimeout(redraw,60));
 if(document.fonts)document.fonts.ready.then(redraw);
