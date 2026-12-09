@@ -315,11 +315,13 @@ $('auto').onclick=async()=>{if(!buf)return say("Importe d'abord un son.");const 
 function mediaAt(t){const p=plan(t);if(p.i===-2&&introV)return{el:introV,lt:Math.min(seg().s+t*num('speed'),(introV.duration||1e9)-.15)};
  if(p.i>=0&&bgs[p.i].play){const el=bgs[p.i],D=(el.duration||1e9)-.15;let lt=clips[p.i].s+p.off;if(lt>D)lt=lt%Math.max(.1,D);return{el,lt}}return{}}
 // on attend que l'image demandée soit vraiment décodée (sinon iPhone redonne l'ancienne image)
-function seekTo(v,tt){return new Promise(ok=>{if(Math.abs(v.currentTime-tt)<.004&&v.readyState>=2)return ok();let done=false,sk=false,fr=false,t2;
- const fin=()=>{if(done)return;done=true;clearTimeout(t1);clearTimeout(t2);v.removeEventListener('seeked',onS);ok()};
- const onS=()=>{sk=true;if(fr||!v.requestVideoFrameCallback)fin();else t2=setTimeout(fin,150)};
- if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(()=>{fr=true;if(sk)fin()});
- v.addEventListener('seeked',onS);v.currentTime=tt;const t1=setTimeout(fin,3000)})}
+function seekTo(v,tt){return new Promise(ok=>{if(Math.abs(v.currentTime-tt)<.004&&v.readyState>=2)return ok();let done=false,t1;
+ const fin=()=>{if(done)return;done=true;clearTimeout(t1);v.removeEventListener('seeked',onS);ok()};
+ // on exige une image dont l'heure correspond bien à la cible (sinon le navigateur redonne l'ancienne image : saccades)
+ const chk=(now,m)=>{if(done)return;if(m&&m.mediaTime>=tt-.040&&m.mediaTime<=tt+.012)fin();else v.requestVideoFrameCallback(chk)};
+ const onS=()=>{if(!v.requestVideoFrameCallback)fin()};
+ v.addEventListener('seeked',onS);if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(chk);
+ v.currentTime=tt;t1=setTimeout(fin,v.requestVideoFrameCallback?250:3000)})}
 function dock(v){if(v&&v.play&&!v.isConnected){v.style.cssText='position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none';document.body.append(v)}}
 const pick=async(list,test)=>{for(const x of list)try{if((await test(x)).supported)return x}catch{}return null};
 async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!window.VideoEncoder||!window.AudioEncoder)return play(0,true);
