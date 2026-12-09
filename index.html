@@ -369,7 +369,7 @@ const side=document.createElement('div');side.className='dockside';
 const pb=document.createElement('div');pb.id='dockbtns';pb.append($('play'),$('stop'));
 side.append(msg,pb);aside.appendChild(side);bar.remove();
 // pages : [projets+son] [effet] [paroles] [style] [export]
-const pages=[[secs[0],secs[1]],[secs[2]],[secs[3]],[secs[4]],[s5]];
+const pages=[[secs[1]],[secs[2]],[secs[3]],[secs[4]],[s5,secs[0]]];
 const names=['Son','Effet','Paroles','Style','Export'];
 const nav=document.createElement('nav');nav.id='steps';
 names.forEach((n,i)=>{const b=document.createElement('button');b.innerHTML='<i>'+(i+1)+'</i>'+n;b.onclick=()=>go(i);nav.appendChild(b)});
