@@ -224,9 +224,19 @@ $('bg').onchange=e=>{setBg([...e.target.files]);save()};
 function setBg(files,meta){bgFiles=files;clips=files.map((f,i)=>meta&&meta[i]||{d:3,s:0});clipList();bgs=files.map(f=>{const u=URL.createObjectURL(f);
  if(f.type.startsWith('video')){const v=document.createElement('video');v.src=u;v.muted=v.loop=v.playsInline=true;v.onseeked=()=>{if(!session)draw(0)};v.preload='auto';v.onloadeddata=()=>draw(0);return v}
  const i=new Image();i.onload=()=>draw(0);i.src=u;return i});draw(0)}
+
+// corrections apprises : le site corrige tout seul les mots que Scribe rate souvent
+const norm=t=>t.toLocaleLowerCase('fr').replace(/[^\p{L}\p{N}'’-]/gu,'');
+let FIX={};try{fetch('/api/corrections').then(r=>r.json()).then(j=>{FIX=j.fix||{}}).catch(()=>{})}catch(e){}
+function applyFix(t){const m=t.match(/^(\P{L}*)(.+?)(\P{L}*)$/u);if(!m)return t;const to=FIX[norm(m[2])];if(!to)return t;
+ const c=m[2][0]!==m[2][0].toLocaleLowerCase('fr')?to[0].toLocaleUpperCase('fr')+to.slice(1):to;return m[1]+c+m[3]}
+const pending=new Map();let flushT;
+function queueFix(w){if(!w.o)return;const f=norm(w.o),t=norm(w.t);if(f&&t&&f!==t&&!/\s/.test(w.t.trim()))pending.set(f,t);else pending.delete(f);clearTimeout(flushT);flushT=setTimeout(flushFix,4000)}
+function flushFix(){if(!pending.size)return;const pairs=[...pending];pending.clear();try{fetch('/api/corrections',{method:'POST',body:JSON.stringify({pairs}),keepalive:true}).catch(()=>{})}catch(e){}}
+addEventListener('pagehide',flushFix);
 function list(){const box=$('words');box.innerHTML='';words.forEach((w,i)=>{const row=document.createElement('div');row.className='w';
  const mk=(k,type)=>{const el=document.createElement('input');el.type=type;if(type==='number'){el.step=0.05;el.value=w[k].toFixed(2)}else el.value=w[k];
-  el.oninput=()=>{w[k]=type==='number'?parseFloat(el.value)||0:el.value;draw(w.a)};row.append(el)};
+  el.oninput=()=>{w[k]=type==='number'?parseFloat(el.value)||0:el.value;draw(w.a)};if(k==='t')el.onchange=()=>queueFix(w);row.append(el)};
  mk('t','text');mk('a','number');mk('b','number');
  for(const [txt,fn] of [[w.g?'★':'☆',()=>{w.g=!w.g;list();save()}],['▶',()=>play(w.a/num('speed'))],['✕',()=>{words.splice(i,1);list()}]]){const b=document.createElement('button');b.textContent=txt;b.onclick=fn;row.append(b)}
  box.append(row)});draw(0)}
@@ -308,7 +318,7 @@ $('autolyr').onclick=async()=>{if(!buf)return say("Importe d'abord un son.");con
    r=await (key?fetch('https://api.elevenlabs.io/v1/speech-to-text',{method:'POST',headers:{'xi-api-key':key},body:fd}):fetch('/api/scribe',{method:'POST',body:fd}));j=await r.json().catch(()=>({}));if(r.ok||r.status===401)break}
   if(!r.ok)throw new Error(r.status===401?'clé API refusée':(j.detail&&(j.detail.message||j.detail))||('erreur '+r.status));
   const ws=(j.words||[]).filter(w=>w.type==='word'&&w.text.trim());if(!ws.length)throw new Error('aucune parole entendue');
-  words=ws.map((w,i)=>({t:w.text.trim(),g:false,a:w.start,b:Math.min(ws[i+1]?.start??d,Math.max(w.end,w.start+.1))}));autoBig();
+  words=ws.map((w,i)=>({o:w.text.trim(),t:applyFix(w.text.trim()),g:false,a:w.start,b:Math.min(ws[i+1]?.start??d,Math.max(w.end,w.start+.1))}));autoBig();
   $('paste').value=words.map(w=>w.t).join(' ');list();save();say(words.length+' mots trouvés et calés. Corrige ceux qui sont faux dans la liste.')}
  catch(e){console.error(e);say('Paroles automatiques impossibles : '+e.message)}finally{btn.disabled=false}};
 $('auto').onclick=async()=>{if(!buf)return say("Importe d'abord un son.");const t=$('paste').value.trim().split(/\s+/).filter(Boolean);if(!t.length)return say('Colle les paroles du passage.');
