@@ -105,12 +105,15 @@ section:nth-of-type(2){animation-delay:.05s}section:nth-of-type(3){animation-del
 #dockbtns{display:flex;gap:8px;margin-top:8px}
 #dockbtns button{margin:0;flex:1}
 @media(max-width:900px){
- body{padding-bottom:calc(36vh + 30px)}
- aside{position:fixed!important;top:auto!important;left:0;right:0;bottom:0;z-index:50;display:flex;flex-direction:row;align-items:center;gap:14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(8,8,14,.88);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);height:36vh;box-sizing:border-box}
- aside .phone{flex:0 0 auto;height:100%;aspect-ratio:9/16;max-width:none!important;margin:0!important;padding:6px;border-radius:24px;box-sizing:border-box}
- aside .phone::before{top:10px;width:36px;height:10px}
- aside canvas{height:100%;width:100%;border-radius:18px;object-fit:contain}
- aside .dockside{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+ main>div:not(.hero){display:contents}
+ .hero,#steps{order:0}
+ main section{order:1}
+ aside{position:static!important;order:2;display:block;height:auto;padding:0;background:none;border:0;backdrop-filter:none}
+ aside .phone{width:min(66%,260px);aspect-ratio:auto;height:auto;margin:6px auto 12px!important;padding:8px;border-radius:32px}
+ aside canvas{height:auto;width:100%;border-radius:24px}
+ aside .dockside{display:block}
+ #pager{order:3}
+ #dockbtns{margin-bottom:6px}
  #msg{margin:0;font-size:12px;padding:8px 10px}
 }
 @media(min-width:901px){aside .dockside{display:block}aside .phone{width:min(100%,calc((100vh - 340px)*9/16 + 22px));margin-left:auto;margin-right:auto}}
