@@ -388,6 +388,13 @@ try{if(window.claude){$('scribe').hidden=true;$('dl').hidden=true;$('share').tex
  claude.use('downloads').then(d=>{dls=d;if(!d)say("Enregistrement de fichiers indisponible dans cette vue.")}).catch(()=>{})}}catch(e){}
 draw(0);
 $('start').addEventListener('input',()=>{if(introV&&buf&&!session)introV.currentTime=seg().s+.01});
+// iPhone : le son Web Audio est coupé par le bouton silencieux -> on force la catégorie "lecture"
+(function(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ try{const n=8000,b=new DataView(new ArrayBuffer(44+n*2)),w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,16000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);
+  const a=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));a.loop=true;a.setAttribute('playsinline','');
+  const unlock=()=>{try{ctx().resume()}catch(e){}a.play().catch(()=>{})};
+  ['touchstart','touchend','click'].forEach(e=>document.addEventListener(e,unlock,{passive:true}))}catch(e){}})();
 const redraw=()=>{if(!session)draw(words.length?words[0].a+.001:0)};
 ['input','change'].forEach(e=>document.addEventListener(e,redraw));document.addEventListener('click',()=>setTimeout(redraw,60));
 if(document.fonts)document.fonts.ready.then(redraw);
