@@ -89,6 +89,31 @@ canvas{width:100%;border-radius:30px;background:#000;display:block}
 section,.hero,.phone{animation:up .6s cubic-bezier(.2,.8,.2,1) both}
 section:nth-of-type(2){animation-delay:.05s}section:nth-of-type(3){animation-delay:.1s}section:nth-of-type(4){animation-delay:.15s}section:nth-of-type(5){animation-delay:.2s}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== assistant par pages ===== */
+.off{display:none!important}
+#steps{grid-column:1/-1;display:flex;gap:6px;margin:-8px 0 14px;overflow-x:auto;scrollbar-width:none}
+#steps::-webkit-scrollbar{display:none}
+#steps button{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 12px;border-radius:99px;font-size:13px;margin:0;background:var(--glass);border:1px solid var(--line);color:var(--mute,#9a9ab0);box-shadow:none}
+#steps button i{font-style:normal;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.1);font-size:11px;font-weight:800}
+#steps button.on{color:#fff;background:linear-gradient(135deg,rgba(255,59,107,.35),rgba(138,92,255,.35));border-color:rgba(255,255,255,.28)}
+#steps button.on i{background:var(--grad);color:#fff}
+#steps button.done i{background:rgba(39,224,255,.25);color:#27e0ff}
+#pager{display:flex;gap:10px;margin-top:6px}
+#pager button{flex:1;margin:0;padding:15px;font-size:15px}
+#pager #prev{flex:0 0 36%}
+#dockbtns{display:flex;gap:8px;margin-top:8px}
+#dockbtns button{margin:0;flex:1}
+@media(max-width:900px){
+ body{padding-bottom:calc(36vh + 30px)}
+ aside{position:fixed!important;top:auto!important;left:0;right:0;bottom:0;z-index:50;display:flex;flex-direction:row;align-items:center;gap:14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(8,8,14,.88);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);height:36vh;box-sizing:border-box}
+ aside .phone{flex:0 0 auto;height:100%;aspect-ratio:9/16;max-width:none!important;margin:0!important;padding:6px;border-radius:24px;box-sizing:border-box}
+ aside .phone::before{top:10px;width:36px;height:10px}
+ aside canvas{height:100%;width:100%;border-radius:18px;object-fit:contain}
+ aside .dockside{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+ #msg{margin:0;font-size:12px;padding:8px 10px}
+}
+@media(min-width:901px){aside .dockside{display:block}aside .phone{width:min(100%,calc((100vh - 340px)*9/16 + 22px));margin-left:auto;margin-right:auto}}
 </style></head><body><main>
 <div class="hero"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3" fill="#fff"/><circle cx="18" cy="16" r="3" fill="#fff"/></svg></div><div><h1>Studio Lyrics<small>v9</small></h1><p class="sub">Tes vidéos lyrics speed up, paroles trouvées et calées toutes seules.</p></div></div>
 <div>
@@ -327,4 +352,34 @@ try{const o=indexedDB.open('studio-lyrics',1);o.onupgradeneeded=()=>o.result.cre
 if(window.claude){$('scribe').hidden=true;$('dl').hidden=true;$('share').textContent='Enregistrer la vidéo';
  claude.use('downloads').then(d=>{dls=d;if(!d)say("Enregistrement de fichiers indisponible dans cette vue.")})}
 draw(0);
+
+/* ===== assistant par pages ===== */
+(function(){
+const main=document.querySelector('main'),box=main.querySelector(':scope > div:not(.hero)'),secs=[...box.querySelectorAll(':scope > section')];
+const aside=document.querySelector('aside'),bar=aside.querySelector('.bar'),exp=$('export'),res=$('result'),msg=$('msg');
+// page 5 : export
+const s5=document.createElement('section');s5.innerHTML='<h2><i class="n">5</i>Exporter</h2>';
+const opts=document.createElement('div');opts.className='row';opts.style.marginBottom='14px';
+[...bar.querySelectorAll('label')].forEach(l=>opts.appendChild(l));s5.append(opts,exp,res);box.appendChild(s5);
+// dock : lecture / stop + message à côté du téléphone
+const side=document.createElement('div');side.className='dockside';
+const pb=document.createElement('div');pb.id='dockbtns';pb.append($('play'),$('stop'));
+side.append(msg,pb);aside.appendChild(side);bar.remove();
+// pages : [projets+son] [effet] [paroles] [style] [export]
+const pages=[[secs[0],secs[1]],[secs[2]],[secs[3]],[secs[4]],[s5]];
+const names=['Son','Effet','Paroles','Style','Export'];
+const nav=document.createElement('nav');nav.id='steps';
+names.forEach((n,i)=>{const b=document.createElement('button');b.innerHTML='<i>'+(i+1)+'</i>'+n;b.onclick=()=>go(i);nav.appendChild(b)});
+main.insertBefore(nav,box);
+const pager=document.createElement('div');pager.id='pager';
+pager.innerHTML='<button id="prev">← Retour</button><button id="next" class="go">Suivant →</button>';box.appendChild(pager);
+let cur=0;
+function go(i){cur=Math.max(0,Math.min(pages.length-1,i));
+ secs.concat([s5]).forEach(x=>x.classList.add('off'));pages[cur].forEach(x=>x.classList.remove('off'));
+ [...nav.children].forEach((b,k)=>{b.classList.toggle('on',k==cur);b.classList.toggle('done',k<cur)});
+ $('prev').classList.toggle('off',cur==0);$('next').classList.toggle('off',cur==pages.length-1);
+ {const b=nav.children[cur];nav.scrollLeft=b.offsetLeft-nav.clientWidth/2+b.offsetWidth/2}window.scrollTo({top:0,behavior:'smooth'});}
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+go(0);
+})();
 </script></body></html>
