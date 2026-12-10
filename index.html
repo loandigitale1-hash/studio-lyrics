@@ -148,11 +148,11 @@ body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:r
   <h2>Studio Lyrics</h2><p>Quel est ton pseudo ?</p>
   <input id="gpseudo" maxlength="24" placeholder="Ton pseudo" autocomplete="off" autocapitalize="off"><button class="go" id="gok">Continuer</button></div>
  <div class="step" id="g2"><div class="logo">✨</div><p style="margin:0">Bienvenue</p><div class="hello" id="ghello"></div>
-  <p>Pour accéder à l'outil, envoie ta candidature.</p>
-  <button class="go" id="gcand">Demander ma candidature</button>
-  <div class="sep">— ou —</div>
-  <input id="gcode" placeholder="J'ai un code d'accès" autocomplete="off" autocapitalize="characters"><div class="err" id="gerr"></div>
-  <button class="ghost" id="gunlock">Entrer</button></div>
+  <p id="gtxt">Entre ton numéro pour continuer.</p>
+  <input id="gphone" type="tel" inputmode="tel" placeholder="Ton numéro (06 12 34 56 78)" autocomplete="tel"><div class="err" id="gerr"></div>
+  <button class="go" id="gunlock">Continuer</button>
+  <button class="go" id="gcand" style="display:none">Demander ma candidature</button>
+  <p id="gwait" style="display:none;font-size:13px">En attente de validation… tu entreras automatiquement dès que c'est accepté.</p></div>
 </div></div>
 <main>
 <div class="hero"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3" fill="#fff"/><circle cx="18" cy="16" r="3" fill="#fff"/></svg></div><div><h1>Studio Lyrics<small>v9</small></h1><p class="sub">Tes vidéos lyrics speed up, paroles trouvées et calées toutes seules.</p></div></div>
@@ -204,18 +204,40 @@ body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:r
 (function(){try{
 const $=id=>document.getElementById(id),g=$('gate');if(!g)return;
 const NUM='33766572049',ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
-const open=()=>{g.classList.add('out');setTimeout(()=>g.remove(),600)};
-const check=async c=>{try{const r=await fetch('/api/access',{method:'POST',body:JSON.stringify({code:c})});return r.ok&&(await r.json()).ok}catch(e){return false}};
-window.__code=ls.get('sl_code')||'';
-const saved=ls.get('sl_code');if(saved)check(saved).then(ok=>{if(ok)open();else{ls.set('sl_code','');window.__code=''}});
+let dev=ls.get('sl_dev');if(!dev){dev=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/[^\w-]/g,'');ls.set('sl_dev',dev)}
+const api=async o=>{try{const r=await fetch('/api/auth',{method:'POST',body:JSON.stringify(o)});return await r.json()}catch(e){return{err:'Réseau indisponible.'}}};
+window.__token=ls.get('sl_token')||'';window.__admin=false;let poll;
+const open=admin=>{clearInterval(poll);window.__admin=admin;g.classList.add('out');setTimeout(()=>g.remove(),600);if(admin)adminUI()};
 const show=n=>{g.querySelectorAll('.step').forEach(s=>s.classList.toggle('on',s.id===n))};
+const saved=ls.get('sl_token');if(saved)api({action:'me',token:saved}).then(r=>{if(r.status==='approved')open(r.admin);else if(r.err==='session'){ls.set('sl_token','');window.__token=''}});
 let pseudo=ls.get('sl_pseudo')||'';if(pseudo)$('gpseudo').value=pseudo;
 const next=()=>{pseudo=$('gpseudo').value.trim();if(!pseudo){$('gpseudo').focus();return}ls.set('sl_pseudo',pseudo);
- const h=$('ghello');h.innerHTML='';[...pseudo].forEach((ch,i)=>{const s=document.createElement('span');s.textContent=ch===' '?'\u00a0':ch;s.style.animationDelay=(.25+i*.06)+'s';h.append(s)});show('g2')};
+ const h=$('ghello');h.innerHTML='';[...pseudo].forEach((ch,i)=>{const s=document.createElement('span');s.textContent=ch===' '?' ':ch;s.style.animationDelay=(.25+i*.06)+'s';h.append(s)});$('gphone').value=ls.get('sl_phone')||'';show('g2')};
 $('gok').onclick=next;$('gpseudo').addEventListener('keydown',e=>{if(e.key==='Enter')next()});
 $('gcand').onclick=()=>{const t='Bonjour, je suis « '+pseudo+' ». Je souhaite intégrer le site Studio Lyrics.';location.href='https://wa.me/'+NUM+'?text='+encodeURIComponent(t)};
-const unlock=async()=>{const c=$('gcode').value.trim();if(!c)return;$('gerr').textContent='';if(await check(c)){ls.set('sl_code',c);window.__code=c;open()}else $('gerr').textContent='Code invalide.'};
-$('gunlock').onclick=unlock;$('gcode').addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});
+const login=async()=>{const p=$('gphone').value.trim();if(!p)return;$('gerr').textContent='';$('gunlock').disabled=true;
+ const r=await api({action:'login',phone:p,pseudo,dev});$('gunlock').disabled=false;
+ if(r.err){$('gerr').textContent=r.err;return}
+ ls.set('sl_phone',p);ls.set('sl_token',r.token);window.__token=r.token;
+ if(r.status==='approved')return open(r.admin);
+ $('gtxt').textContent='Ton compte est créé. Envoie ta candidature pour être accepté.';$('gphone').style.display='none';$('gunlock').style.display='none';$('gcand').style.display='';$('gwait').style.display='';
+ poll=setInterval(async()=>{const m=await api({action:'me',token:r.token});if(m.status==='approved')open(m.admin)},4000)};
+$('gunlock').onclick=login;$('gphone').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+/* ===== espace admin ===== */
+function adminUI(){
+ const st=document.createElement('style');st.textContent='#admbtn{position:fixed;right:12px;top:12px;z-index:50;padding:8px 14px;border-radius:999px;border:0;font:700 13px system-ui;color:#fff;background:linear-gradient(90deg,#ff3b6b,#8a5cff)}#adm{position:fixed;inset:0;z-index:60;background:rgba(6,6,10,.94);color:#fff;font-family:system-ui;overflow:auto;padding:18px;display:none}#adm.on{display:block}#adm h2{margin:0 0 12px}#adm .u{display:flex;gap:8px;align-items:center;padding:10px 12px;margin:6px 0;border-radius:12px;background:rgba(255,255,255,.07);font-size:14px}#adm .u b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#adm .u small{opacity:.6;display:block;font-weight:400}#adm button{border:0;border-radius:9px;padding:7px 11px;font-weight:700;color:#fff;background:#333}#adm button.ok{background:#1fae6b}#adm button.no{background:#c43d4b}';document.head.append(st);
+ const b=document.createElement('button');b.id='admbtn';b.textContent='Admin';const p=document.createElement('div');p.id='adm';document.body.append(b,p);
+ const call=o=>api({...o,token:window.__token});
+ const render=async()=>{const r=await call({action:'list'});const us=r.users||[];
+  p.innerHTML='<h2>Espace admin</h2><p style="opacity:.7;margin:0 0 10px">Candidatures et membres ('+us.length+')</p><div style="display:flex;gap:8px;margin-bottom:10px"><button id="admview">👁 Voir comme un utilisateur</button><button id="admx">Fermer</button></div><div id="admlist"></div>';
+  const L=p.querySelector('#admlist');us.forEach(u=>{const d=document.createElement('div');d.className='u';d.innerHTML='<b>'+(u.pseudo||'?').replace(/</g,'&lt;')+'<small>+'+u.phone+' · '+(u.status==='admin'?'admin':u.status==='approved'?'accepté':'en attente')+'</small></b>';
+   if(u.status!=='admin'){const mk=(t,c,f)=>{const x=document.createElement('button');x.textContent=t;x.className=c;x.onclick=async()=>{await f();render()};d.append(x)};
+    if(u.status==='approved')mk('Retirer','no',()=>call({action:'set',phone:u.phone,status:'pending'}));else mk('Accepter','ok',()=>call({action:'set',phone:u.phone,status:'approved'}));
+    mk('✕','no',()=>call({action:'del',phone:u.phone}))}
+   L.append(d)});
+  p.querySelector('#admx').onclick=()=>p.classList.remove('on');
+  p.querySelector('#admview').onclick=()=>{p.classList.remove('on');b.style.display='none';const back=document.createElement('button');back.id='admbtn';back.textContent='Retour admin';back.onclick=()=>{back.remove();b.style.display='';render();p.classList.add('on')};document.body.append(back)}};
+ b.onclick=()=>{p.classList.add('on');render()}}
 }catch(e){}})();
 </script>
 <script>
@@ -363,7 +385,7 @@ $('autolyr').onclick=async()=>{if(!buf)return say("Importe d'abord un son.");con
  try{const {s,d}=seg(),off=new OfflineAudioContext(1,Math.ceil(d*16000),16000),src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start(0,s,d);
   const pcm=(await off.startRendering()).getChannelData(0);let r,j;
   for(const model of ['scribe_v3','scribe_v2']){say('Écoute des paroles…');const fd=new FormData();fd.append('model_id',model);fd.append('file',wav16(pcm),'passage.wav');fd.append('language_code',$('lang').value);fd.append('timestamps_granularity','word');fd.append('tag_audio_events','false');
-   r=await (key?fetch('https://api.elevenlabs.io/v1/speech-to-text',{method:'POST',headers:{'xi-api-key':key},body:fd}):fetch('/api/scribe',{method:'POST',body:fd,headers:{'x-code':window.__code||''}}));j=await r.json().catch(()=>({}));if(r.ok||r.status===401)break}
+   r=await (key?fetch('https://api.elevenlabs.io/v1/speech-to-text',{method:'POST',headers:{'xi-api-key':key},body:fd}):fetch('/api/scribe',{method:'POST',body:fd,headers:{'x-token':window.__token||''}}));j=await r.json().catch(()=>({}));if(r.ok||r.status===401)break}
   if(!r.ok)throw new Error(r.status===401?'clé API refusée':(j.detail&&(j.detail.message||j.detail))||('erreur '+r.status));
   const ws=(j.words||[]).filter(w=>w.type==='word'&&w.text.trim());if(!ws.length)throw new Error('aucune parole entendue');
   words=ws.map((w,i)=>({o:w.text.trim(),t:applyFix(w.text.trim()),g:false,a:w.start,b:Math.min(ws[i+1]?.start??d,Math.max(w.end,w.start+.1))}));autoBig();
