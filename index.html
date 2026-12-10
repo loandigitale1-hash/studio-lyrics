@@ -124,7 +124,37 @@ body::before{width:62vmax;height:62vmax;left:-18vmax;top:-20vmax;background:radi
 body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:radial-gradient(circle,rgba(255,59,107,.65),transparent 65%);animation:blobB 20s ease-in-out infinite alternate}
 @keyframes blobA{0%{transform:translate(0,0) scale(1);filter:blur(90px) hue-rotate(0)}50%{transform:translate(35vw,22vh) scale(1.15)}100%{transform:translate(12vw,48vh) scale(.95);filter:blur(90px) hue-rotate(70deg)}}
 @keyframes blobB{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-40vw,-20vh) scale(1.2);filter:blur(90px) hue-rotate(-60deg)}100%{transform:translate(-14vw,-46vh) scale(1);filter:blur(90px) hue-rotate(40deg)}}
-</style></head><body><main>
+
+/* porte d'entrée */
+#gate{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(6,6,10,.82);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);transition:opacity .5s,visibility .5s}
+#gate.out{opacity:0;visibility:hidden}
+#gate .card{width:min(420px,100%);text-align:center;padding:34px 26px;border-radius:28px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+#gate .logo{width:64px;height:64px;margin:0 auto 18px;border-radius:20px;display:grid;place-items:center;background:var(--grad);box-shadow:0 12px 40px rgba(138,92,255,.5);animation:gfloat 3.2s ease-in-out infinite}
+@keyframes gfloat{50%{transform:translateY(-8px) rotate(-4deg)}}
+#gate h2{margin:0 0 6px;font-size:26px}
+#gate p{margin:0 0 20px;color:#a8a8bd;font-size:15px;line-height:1.45}
+#gate input{width:100%;box-sizing:border-box;text-align:center;font-size:18px;padding:15px;margin:0 0 12px}
+#gate button{width:100%;margin:0;padding:15px;font-size:16px}
+#gate .step{display:none}#gate .step.on{display:block;animation:gin .6s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes gin{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
+#gate .hello{font-size:34px;font-weight:800;line-height:1.15;margin:4px 0 8px;color:#fff}
+#gate .hello span{display:inline-block;color:#fff;text-shadow:0 0 18px #ff3b6b,0 0 34px #8a5cff;animation:gpop .7s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes gpop{from{opacity:0;transform:translateY(24px) scale(.5)}to{opacity:1;transform:none}}
+#gate .sep{margin:18px 0 12px;color:#7d7d92;font-size:13px}
+#gate .err{color:#ff7a95;font-size:14px;min-height:18px;margin:-4px 0 10px}
+#gate .ghost{background:rgba(255,255,255,.08);box-shadow:none}
+</style></head><body><div id="gate"><div class="card">
+ <div class="step on" id="g1"><div class="logo"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+  <h2>Studio Lyrics</h2><p>Quel est ton pseudo ?</p>
+  <input id="gpseudo" maxlength="24" placeholder="Ton pseudo" autocomplete="off" autocapitalize="off"><button class="go" id="gok">Continuer</button></div>
+ <div class="step" id="g2"><div class="logo">✨</div><p style="margin:0">Bienvenue</p><div class="hello" id="ghello"></div>
+  <p>Pour accéder à l'outil, envoie ta candidature.</p>
+  <button class="go" id="gcand">Demander ma candidature</button>
+  <div class="sep">— ou —</div>
+  <input id="gcode" placeholder="J'ai un code d'accès" autocomplete="off" autocapitalize="characters"><div class="err" id="gerr"></div>
+  <button class="ghost" id="gunlock">Entrer</button></div>
+</div></div>
+<main>
 <div class="hero"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3" fill="#fff"/><circle cx="18" cy="16" r="3" fill="#fff"/></svg></div><div><h1>Studio Lyrics<small>v9</small></h1><p class="sub">Tes vidéos lyrics speed up, paroles trouvées et calées toutes seules.</p></div></div>
 <div>
 <section><h2><i class="n s">★</i>Mes projets <small style="font:600 12px system-ui;margin-left:4px">sauvegarde automatique</small></h2>
@@ -170,6 +200,24 @@ body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:r
 <div id="result" hidden><h2>Ta vidéo</h2><video id="out" controls playsinline style="width:100%;border-radius:12px"></video>
 <p><button id="share" class="go">Enregistrer / Partager</button> <a id="dl" style="color:#fff">Télécharger</a></p></div></aside>
 </main>
+<script>
+(function(){try{
+const $=id=>document.getElementById(id),g=$('gate');if(!g)return;
+const NUM='33766572049',ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const open=()=>{g.classList.add('out');setTimeout(()=>g.remove(),600)};
+const check=async c=>{try{const r=await fetch('/api/access',{method:'POST',body:JSON.stringify({code:c})});return r.ok&&(await r.json()).ok}catch(e){return false}};
+window.__code=ls.get('sl_code')||'';
+const saved=ls.get('sl_code');if(saved)check(saved).then(ok=>{if(ok)open();else{ls.set('sl_code','');window.__code=''}});
+const show=n=>{g.querySelectorAll('.step').forEach(s=>s.classList.toggle('on',s.id===n))};
+let pseudo=ls.get('sl_pseudo')||'';if(pseudo)$('gpseudo').value=pseudo;
+const next=()=>{pseudo=$('gpseudo').value.trim();if(!pseudo){$('gpseudo').focus();return}ls.set('sl_pseudo',pseudo);
+ const h=$('ghello');h.innerHTML='';[...pseudo].forEach((ch,i)=>{const s=document.createElement('span');s.textContent=ch===' '?'\u00a0':ch;s.style.animationDelay=(.25+i*.06)+'s';h.append(s)});show('g2')};
+$('gok').onclick=next;$('gpseudo').addEventListener('keydown',e=>{if(e.key==='Enter')next()});
+$('gcand').onclick=()=>{const t='Bonjour, je suis « '+pseudo+' ». Je souhaite intégrer le site Studio Lyrics.';location.href='https://wa.me/'+NUM+'?text='+encodeURIComponent(t)};
+const unlock=async()=>{const c=$('gcode').value.trim();if(!c)return;$('gerr').textContent='';if(await check(c)){ls.set('sl_code',c);window.__code=c;open()}else $('gerr').textContent='Code invalide.'};
+$('gunlock').onclick=unlock;$('gcode').addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});
+}catch(e){}})();
+</script>
 <script>
 /* ===== assistant par pages ===== */
 (function(){try{
@@ -315,7 +363,7 @@ $('autolyr').onclick=async()=>{if(!buf)return say("Importe d'abord un son.");con
  try{const {s,d}=seg(),off=new OfflineAudioContext(1,Math.ceil(d*16000),16000),src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start(0,s,d);
   const pcm=(await off.startRendering()).getChannelData(0);let r,j;
   for(const model of ['scribe_v3','scribe_v2']){say('Écoute des paroles…');const fd=new FormData();fd.append('model_id',model);fd.append('file',wav16(pcm),'passage.wav');fd.append('language_code',$('lang').value);fd.append('timestamps_granularity','word');fd.append('tag_audio_events','false');
-   r=await (key?fetch('https://api.elevenlabs.io/v1/speech-to-text',{method:'POST',headers:{'xi-api-key':key},body:fd}):fetch('/api/scribe',{method:'POST',body:fd}));j=await r.json().catch(()=>({}));if(r.ok||r.status===401)break}
+   r=await (key?fetch('https://api.elevenlabs.io/v1/speech-to-text',{method:'POST',headers:{'xi-api-key':key},body:fd}):fetch('/api/scribe',{method:'POST',body:fd,headers:{'x-code':window.__code||''}}));j=await r.json().catch(()=>({}));if(r.ok||r.status===401)break}
   if(!r.ok)throw new Error(r.status===401?'clé API refusée':(j.detail&&(j.detail.message||j.detail))||('erreur '+r.status));
   const ws=(j.words||[]).filter(w=>w.type==='word'&&w.text.trim());if(!ws.length)throw new Error('aucune parole entendue');
   words=ws.map((w,i)=>({o:w.text.trim(),t:applyFix(w.text.trim()),g:false,a:w.start,b:Math.min(ws[i+1]?.start??d,Math.max(w.end,w.start+.1))}));autoBig();
