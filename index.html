@@ -126,12 +126,22 @@ body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:r
 @keyframes blobB{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-40vw,-20vh) scale(1.2);filter:blur(90px) hue-rotate(-60deg)}100%{transform:translate(-14vw,-46vh) scale(1);filter:blur(90px) hue-rotate(40deg)}}
 
 /* porte d'entrée */
-#gate{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(6,6,10,.82);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);transition:opacity .5s,visibility .5s}
+#gate{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:#06060a;transition:opacity .5s,visibility .5s}
 #gate.out{opacity:0;visibility:hidden}
-#gate .card{width:min(420px,100%);text-align:center;padding:34px 26px;border-radius:28px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+#gate .card{width:min(420px,100%);text-align:center;padding:34px 26px;border-radius:28px;background:rgba(14,14,22,.78);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 80px rgba(0,0,0,.5)}
 #gate .logo{width:64px;height:64px;margin:0 auto 18px;border-radius:20px;display:grid;place-items:center;background:var(--grad);box-shadow:0 12px 40px rgba(138,92,255,.5);animation:gfloat 3.2s ease-in-out infinite}
 @keyframes gfloat{50%{transform:translateY(-8px) rotate(-4deg)}}
-#gate h2{margin:0 0 6px;font-size:26px}
+#gate h2{margin:0 0 6px;font-size:26px;display:block!important;text-align:center!important;width:100%;justify-content:center}
+#gate .card{position:relative;z-index:2}
+#gate .glow{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+#gate .glow i{position:absolute;border-radius:50%;filter:blur(80px);opacity:.38;mix-blend-mode:screen}
+#gate .glow i:nth-child(1){width:60vmax;height:60vmax;left:-15vmax;top:-10vmax;background:#ff3b6b;animation:gl1 11s ease-in-out infinite alternate}
+#gate .glow i:nth-child(2){width:55vmax;height:55vmax;right:-18vmax;bottom:-12vmax;background:#8a5cff;animation:gl2 13s ease-in-out infinite alternate}
+#gate .glow i:nth-child(3){width:40vmax;height:40vmax;left:25%;top:35%;background:#27e0ff;opacity:.22;animation:gl3 9s ease-in-out infinite alternate}
+#gate .glow b{position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;background:conic-gradient(from 0deg,transparent 0 80deg,rgba(255,255,255,.10) 100deg,transparent 125deg 260deg,rgba(138,92,255,.16) 285deg,transparent 310deg);animation:gspin 16s linear infinite}
+@keyframes gl1{to{transform:translate(35vw,30vh) scale(1.25)}}@keyframes gl2{to{transform:translate(-38vw,-28vh) scale(1.15)}}@keyframes gl3{to{transform:translate(-22vw,20vh) scale(1.4)}}@keyframes gspin{to{transform:rotate(360deg)}}
+#gate .card::before{content:'';position:absolute;inset:-2px;border-radius:30px;z-index:-1;background:conic-gradient(from var(--ga,0deg),#ff3b6b,#8a5cff,#27e0ff,#ff3b6b);filter:blur(14px);opacity:.5;animation:gborder 6s linear infinite}
+@property --ga{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes gborder{to{--ga:360deg}}
 #gate p{margin:0 0 20px;color:#a8a8bd;font-size:15px;line-height:1.45}
 #gate input{width:100%;box-sizing:border-box;text-align:center;font-size:18px;padding:15px;margin:0 0 12px}
 #gate button{width:100%;margin:0;padding:15px;font-size:16px}
@@ -143,7 +153,7 @@ body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:r
 #gate .sep{margin:18px 0 12px;color:#7d7d92;font-size:13px}
 #gate .err{color:#ff7a95;font-size:14px;min-height:18px;margin:-4px 0 10px}
 #gate .ghost{background:rgba(255,255,255,.08);box-shadow:none}
-</style></head><body><div id="gate"><div class="card">
+</style></head><body><div id="gate"><div class="glow"><i></i><i></i><i></i><b></b></div><div class="card">
  <div class="step on" id="g1"><div class="logo"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
   <h2>Studio Lyrics</h2><p>Quel est ton pseudo ?</p>
   <input id="gpseudo" maxlength="24" placeholder="Ton pseudo" autocomplete="off" autocapitalize="off"><button class="go" id="gok">Continuer</button></div>
