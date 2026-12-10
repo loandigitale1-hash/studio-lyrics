@@ -412,11 +412,14 @@ function drawIn(src,fadeOn){const W=cv.width,H=cv.height,sp=num('speed'),t=src/s
  g.fillStyle=`rgba(0,0,0,${num('dark')})`;g.fillRect(0,0,W,H);
  {const FC={bleu:'#2f9bff',orange:'#ff8a1f',rouge:'#ff1f2d',violet:'#8a3dff',rose:'#ff4fa8'},fc=FC[$('filt').value];if(fc){const k=num('fint')/100;g.save();g.globalCompositeOperation='color';g.globalAlpha=Math.min(1,k*.75);g.fillStyle=fc;g.fillRect(0,0,W,H);g.globalCompositeOperation='soft-light';g.globalAlpha=Math.min(1,k*.8);g.fillRect(0,0,W,H);g.restore()}}
  const cd=p.i>=0?clips[p.i].d:(p.i===-2?(introV&&introV.duration)||9:9),half=(cd<=5?.8:1)/2;if(half&&fadeOn){const gap=Math.min(p.gap,outLen()-t,t+half);if(gap<half){g.fillStyle=`rgba(0,0,0,${Math.min(1,1-gap/half)})`;g.fillRect(0,0,W,H)}}
- {if($('rain').value==='1'){const R=num('rint')/100,sc=W/1080,N=Math.round(70+260*R),T=t;g.save();g.lineCap='round';
+ {if($('rain').value==='1'){const R=num('rint')/100,sc=W/1080,N=Math.round(35+120*R),T=t;g.save();g.lineCap='round';
   const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
-  for(let i=0;i<N;i++){const x0=rnd(i)*1.3-.15,y0=rnd(i+999),sp=.55+rnd(i+333)*.9,len=(26+rnd(i+555)*70)*sc,al=(.10+rnd(i+777)*.30)*(.5+R*.8),wd=(.8+rnd(i+111)*1.6)*sc,sl=.22;
-   const yy=((y0+T*sp)%1.25)-.12,xx=x0-yy*sl*H/W*.9;const X=xx*W,Y=yy*H;
-   g.strokeStyle=`rgba(220,230,255,${Math.min(.7,al)})`;g.lineWidth=wd;g.beginPath();g.moveTo(X,Y);g.lineTo(X-len*sl,Y-len);g.stroke()}
+  for(let i=0;i<N;i++){const ty=rnd(i+222),x0=rnd(i)*1.3-.15,y0=rnd(i+999),sl=.2;let sp,len,al,wd;
+   if(ty<.45){sp=.35+rnd(i+333)*.4;len=(5+rnd(i+555)*11)*sc;al=.35+rnd(i+777)*.35;wd=(1.4+rnd(i+111)*1.6)*sc}      /* petites gouttes */
+   else if(ty<.8){sp=.6+rnd(i+333)*.6;len=(28+rnd(i+555)*40)*sc;al=.18+rnd(i+777)*.25;wd=(1+rnd(i+111)*1.2)*sc}   /* gouttes moyennes */
+   else{sp=1.3+rnd(i+333)*.9;len=(100+rnd(i+555)*110)*sc;al=.10+rnd(i+777)*.18;wd=(.8+rnd(i+111)*.9)*sc}           /* longues gouttes qui tombent vite */
+   al*=(.55+R*.7);const yy=((y0+T*sp)%1.3)-.15,xx=x0-yy*sl*H/W*.9,X=xx*W,Y=yy*H;
+   g.strokeStyle=`rgba(225,235,255,${Math.min(.75,al)})`;g.lineWidth=wd;g.beginPath();g.moveTo(X,Y);g.lineTo(X-len*sl,Y-len);g.stroke()}
   for(let i=0;i<Math.round(40*R*2);i++){const x=rnd(i+4000)*W,y=((rnd(i+4500)+T*(.08+rnd(i+4700)*.15))%1)*H,a=.25+.5*Math.abs(Math.sin(T*3+i));g.fillStyle=`rgba(255,255,255,${a*.6})`;g.beginPath();g.arc(x,y,(.7+rnd(i+4900)*1.4)*sc,0,7);g.fill()}
   g.restore()}}
  let w;for(const x of words)if(src>=x.a)w=x;if(!w&&!words.length&&!session)w={t:'Ton texte ici',g:1,a:0,b:1e9};if(!w||src>w.b+.05)return;
