@@ -293,7 +293,7 @@ const pager=document.createElement('div');pager.id='pager';
 pager.innerHTML='<button id="prev">← Retour</button><button id="next" class="go">Suivant →</button>';box.appendChild(pager);
 let cur=0;
 function go(i){cur=Math.max(0,Math.min(pages.length-1,i));
- secs.concat([s5]).forEach(x=>x.classList.add('off'));pages[cur].forEach(x=>x.classList.remove('off'));
+ secs.concat([s5,sF]).forEach(x=>x.classList.add('off'));pages[cur].forEach(x=>x.classList.remove('off'));
  [...nav.children].forEach((b,k)=>{b.classList.toggle('on',k==cur);b.classList.toggle('done',k<cur)});
  $('prev').classList.toggle('off',cur==0);$('next').classList.toggle('off',cur==pages.length-1);
  {const b=nav.children[cur];nav.scrollLeft=b.offsetLeft-nav.clientWidth/2+b.offsetWidth/2}window.scrollTo({top:0,behavior:'smooth'});}
