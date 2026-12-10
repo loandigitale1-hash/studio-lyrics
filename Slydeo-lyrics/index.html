@@ -272,6 +272,9 @@ const main=document.querySelector('main'),box=main.querySelector(':scope > div:n
 const aside=document.querySelector('aside'),bar=aside.querySelector('.bar'),exp=$('export'),res=$('result'),msg=$('msg');
 // page filtre (à construire ensemble)
 const sF=document.createElement('section');sF.innerHTML='<h2><i class="n">5</i>Filtre</h2><p style="color:#a8a8bd;margin:0">Ici on réglera la couleur de la vidéo selon l\'ADA du compte. À construire ensemble.</p>';box.appendChild(sF);
+sF.innerHTML='<h2><i class="n">5</i>Filtre</h2><input type="hidden" id="filt" value="none"><div id="fchips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div><label>Intensité <input type="range" id="fint" min="0" max="100" value="60"></label>';
+[['none','Normal','#9a9aae'],['bleu','Bleu','#4fb3ff'],['orange','Orange','#ff8a1f'],['rouge','Rouge','#ff2a2a'],['violet','Violet','#8a3dff'],['rose','Rose','#ff4fa8']].forEach(([k,n,c])=>{const b=document.createElement('button');b.type='button';b.dataset.k=k;b.innerHTML='<i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:'+c+';margin-right:7px;vertical-align:-1px"></i>'+n;b.onclick=()=>{$('filt').value=k;$('filt').dispatchEvent(new Event('change',{bubbles:true}));mark()};$('fchips').appendChild(b)});
+const mark=()=>[...$('fchips').children].forEach(b=>{const on=b.dataset.k===$('filt').value;b.style.outline=on?'2px solid #fff':'none'});setInterval(mark,300);mark();
 // page 5 : export
 const s5=document.createElement('section');s5.innerHTML='<h2><i class="n">6</i>Exporter</h2>';
 const opts=document.createElement('div');opts.className='row';opts.style.marginBottom='14px';
@@ -405,6 +408,7 @@ function draw(src,fadeOn=!!session){try{drawIn(src,fadeOn)}catch(e){console.erro
 function drawIn(src,fadeOn){const W=cv.width,H=cv.height,sp=num('speed'),t=src/sp,p=plan(t);g.fillStyle='#000';g.fillRect(0,0,W,H);
  if(p.i===-2)cover(introV);else if(p.i>=0)cover(bgs[p.i]);else{const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#1b2a38');gr.addColorStop(1,'#050507');g.fillStyle=gr;g.fillRect(0,0,W,H)}
  g.fillStyle=`rgba(0,0,0,${num('dark')})`;g.fillRect(0,0,W,H);
+ {const FC={bleu:'#2f9bff',orange:'#ff8a1f',rouge:'#ff1f2d',violet:'#8a3dff',rose:'#ff4fa8'},fc=FC[$('filt').value];if(fc){const k=num('fint')/100;g.save();g.globalCompositeOperation='color';g.globalAlpha=Math.min(1,k*.75);g.fillStyle=fc;g.fillRect(0,0,W,H);g.globalCompositeOperation='soft-light';g.globalAlpha=Math.min(1,k*.8);g.fillRect(0,0,W,H);g.restore()}}
  const cd=p.i>=0?clips[p.i].d:(p.i===-2?(introV&&introV.duration)||9:9),half=(cd<=5?.8:1)/2;if(half&&fadeOn){const gap=Math.min(p.gap,outLen()-t,t+half);if(gap<half){g.fillStyle=`rgba(0,0,0,${Math.min(1,1-gap/half)})`;g.fillRect(0,0,W,H)}}
  let w;for(const x of words)if(src>=x.a)w=x;if(!w&&!words.length&&!session)w={t:'Ton texte ici',g:1,a:0,b:1e9};if(!w||src>w.b+.05)return;
  let text=$('upper').checked?w.t.toLocaleUpperCase('fr'):w.t;const u=W/1080;let px=num('size')*(w.g?1:.5)*u;
@@ -529,7 +533,7 @@ document.fonts.load('800 50px "League Spartan"').then(()=>draw(0));
 document.querySelectorAll('section input,section select').forEach(el=>el.addEventListener('input',()=>{if(!session)draw(words[0]?.a||0)}));
 
 let dls=null,audioFile=null,bgFiles=[],pid=Date.now(),db=null,timer,loading=false;
-const FIELDS=['start','dur','intro','speed','reverb','cut','fade','dark','lang','paste','font','color','size','group','pop','res','fps'];
+const FIELDS=['start','dur','intro','speed','reverb','cut','fade','dark','filt','fint','lang','paste','font','color','size','group','pop','res','fps'];
 const req=r=>new Promise((ok,ko)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 const store=m=>db.transaction('p',m).objectStore('p');
 const noSave=()=>$('saved').textContent="Sauvegarde impossible sur ce navigateur.";
