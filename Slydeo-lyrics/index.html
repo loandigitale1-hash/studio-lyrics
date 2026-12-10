@@ -218,15 +218,23 @@ const NUM='33766572049',ls={get:k=>{try{return localStorage.getItem(k)}catch(e){
 let dev=ls.get('sl_dev');if(!dev){dev=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/[^\w-]/g,'');ls.set('sl_dev',dev)}
 const api=async o=>{try{const r=await fetch('/api/auth',{method:'POST',body:JSON.stringify(o)});return await r.json()}catch(e){return{err:'Réseau indisponible.'}}};
 window.__token=ls.get('sl_token')||'';window.__admin=false;let poll;
-const open=admin=>{clearInterval(poll);window.__admin=admin;g.classList.add('out');setTimeout(()=>g.remove(),600);if(admin)adminUI()};
+window.__q={left:1,plan:'free'};
+window.__consume=async()=>{const r=await api({action:'consume',token:window.__token});if(r.ok){window.__q=r;return true}if(r.err==='quota'){window.__q=r;window.__paywall();return false}const m=document.getElementById('msg');if(m)m.textContent='Connexion impossible, réessaie.';return false};
+window.__blocked=()=>{if(window.__admin||(window.__q&&window.__q.left>0))return false;window.__paywall();return true};
+window.__paywall=()=>{if(document.getElementById('pw'))return;const q=window.__q||{},d=document.createElement('div');d.id='pw';
+ const when=q.plan==='pro'?'Reviens demain.':q.resetAt?'Ta prochaine vidéo gratuite : '+new Date(q.resetAt).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+'.':'';
+ d.innerHTML='<style>#pw{position:fixed;inset:0;z-index:2000;background:rgba(6,6,10,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:grid;place-items:center;padding:20px;font-family:system-ui;animation:gin .4s}#pw .c{display:block!important;width:min(380px,100%);box-sizing:border-box;text-align:center;color:#fff;padding:28px 22px;border-radius:26px;background:rgba(18,18,28,.96);border:1px solid rgba(255,255,255,.16);box-shadow:0 0 60px rgba(138,92,255,.4)}#pw .c>*{display:block!important;width:100%;box-sizing:border-box;position:static!important}#pw h3{margin:0 0 8px;font-size:23px}#pw p{margin:0 0 16px;color:#b6b6ca;font-size:15px;line-height:1.45}#pw .pr{font-size:30px;font-weight:800;margin:0 0 14px;background:linear-gradient(90deg,#ff3b6b,#8a5cff,#27e0ff);-webkit-background-clip:text;background-clip:text;color:transparent}#pw button{width:100%;height:54px!important;padding:0 12px!important;line-height:1.2;display:flex!important;align-items:center;justify-content:center;border:0;border-radius:14px;font:700 16px system-ui;color:#fff;margin-top:8px;background:linear-gradient(90deg,#ff3b6b,#8a5cff,#27e0ff)}#pw button.g{background:rgba(255,255,255,.1)}</style><div class="c"><h3>🔒 Débloque la version Pro</h3><p>Tu as utilisé ta vidéo gratuite. '+when+'<br><br>Avec le Pro : <b>2 vidéos par jour</b>.</p><div class="pr">9,99 € / mois</div><button id="pwsend">Envoyer ma demande</button><button class="g" id="pwx">Plus tard</button></div>';
+ document.body.append(d);d.querySelector('#pwx').onclick=()=>d.remove();
+ d.querySelector('#pwsend').onclick=()=>{location.href='https://wa.me/'+NUM+'?text='+encodeURIComponent('Bonjour, je suis « '+pseudo+' ». Je souhaite intégrer le Pro pour 9,99 €/mois (2 vidéos par jour).')}};
+const open=(admin,q)=>{clearInterval(poll);window.__admin=admin;if(q)window.__q=q;g.classList.add('out');setTimeout(()=>g.remove(),600);if(admin)adminUI()};
 const show=n=>{g.querySelectorAll('.step').forEach(s=>s.classList.toggle('on',s.id===n))};
-const saved=ls.get('sl_token');if(saved)api({action:'me',token:saved}).then(r=>{if(r.status==='approved')open(r.admin);else if(r.err==='session'){ls.set('sl_token','');window.__token=''}});
+const saved=ls.get('sl_token');if(saved)api({action:'me',token:saved}).then(r=>{if(r.status==='approved')open(r.admin,r);else if(r.err==='session'){ls.set('sl_token','');window.__token=''}});
 let pseudo=ls.get('sl_pseudo')||'';if(pseudo)$('gpseudo').value=pseudo;
 const next=()=>{pseudo=$('gpseudo').value.trim();if(!pseudo){$('gpseudo').focus();return}ls.set('sl_pseudo',pseudo);
  const h=$('ghello');h.innerHTML='';[...pseudo].forEach((ch,i)=>{const s=document.createElement('span');s.textContent=ch===' '?' ':ch;s.style.animationDelay=(.25+i*.06)+'s';h.append(s)});show('g2')};
 $('gok').onclick=next;$('gpseudo').addEventListener('keydown',e=>{if(e.key==='Enter')next()});
-const finish=r=>{ls.set('sl_token',r.token);window.__token=r.token;if(r.status==='approved')return open(r.admin);
- $('gwait').style.display='';clearInterval(poll);poll=setInterval(async()=>{const m=await api({action:'me',token:r.token});if(m.status==='approved')open(m.admin)},4000)};
+const finish=r=>{ls.set('sl_token',r.token);window.__token=r.token;if(r.status==='approved')return open(r.admin,r);
+ $('gwait').style.display='';clearInterval(poll);poll=setInterval(async()=>{const m=await api({action:'me',token:r.token});if(m.status==='approved')open(m.admin,m)},4000)};
 $('gcand').onclick=async()=>{const t='Bonjour, je suis « '+pseudo+' ». Je souhaite intégrer le site Studio Lyrics.';
  const url='https://wa.me/'+NUM+'?text='+encodeURIComponent(t);
  const r=await api({action:'login',pseudo,dev});
@@ -245,9 +253,10 @@ function adminUI(){
  const call=o=>api({...o,token:window.__token});
  const render=async()=>{const r=await call({action:'list'});const us=r.users||[];
   p.innerHTML='<h2>Espace admin</h2><p style="opacity:.7;margin:0 0 10px">Candidatures et membres ('+us.length+')</p><div style="display:flex;gap:8px;margin-bottom:10px"><button id="admview">👁 Voir comme un utilisateur</button><button id="admx">Fermer</button></div><div id="admlist"></div>';
-  const L=p.querySelector('#admlist');us.forEach(u=>{const d=document.createElement('div');d.className='u';d.innerHTML='<b>'+(u.pseudo||'?').replace(/</g,'&lt;')+'<small>'+(/^\d+$/.test(u.phone)?'+'+u.phone+' · ':'')+(u.status==='admin'?'admin':u.status==='approved'?'accepté':'en attente')+'</small></b>';
+  const L=p.querySelector('#admlist');us.forEach(u=>{const d=document.createElement('div');d.className='u';d.innerHTML='<b>'+(u.pseudo||'?').replace(/</g,'&lt;')+'<small>'+(/^\d+$/.test(u.phone)?'+'+u.phone+' · ':'')+(u.status==='admin'?'admin':u.status==='approved'?'accepté · '+(u.plan==='pro'?'PRO':'gratuit'):'en attente')+'</small></b>';
    if(u.status!=='admin'){const mk=(t,c,f)=>{const x=document.createElement('button');x.textContent=t;x.className=c;x.onclick=async()=>{await f();render()};d.append(x)};
     if(u.status==='approved')mk('Retirer','no',()=>call({action:'set',phone:u.phone,status:'pending'}));else mk('Accepter','ok',()=>call({action:'set',phone:u.phone,status:'approved'}));
+    mk(u.plan==='pro'?'Pro ✓':'Pro','ok',()=>call({action:'plan',phone:u.phone,plan:u.plan==='pro'?'free':'pro'}));
     mk('✕','no',()=>call({action:'del',phone:u.phone}))}
    L.append(d)});
   p.querySelector('#admx').onclick=()=>p.classList.remove('on');
@@ -437,9 +446,9 @@ $('play').onclick=e=>{e.target.blur();play(0)};$('stop').onclick=stop;
  const PL='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',PA='<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
  let shown=false,tm;const sync=()=>{if(!session){b.innerHTML=PL;b.classList.add('on');shown=false}else if(shown){b.innerHTML=PA;b.classList.add('on')}else b.classList.remove('on')};
  const prime=()=>{try{ctx().resume()}catch(e){}[introV,...bgs].forEach(v=>{if(v&&v.play){v.muted=true;const p=v.play();if(p&&p.then)p.then(()=>{if(!session)v.pause()}).catch(()=>{})}})};
- b.onclick=e=>{e.stopPropagation();if(session){shown=false;stop()}else{prime();play(0).then(()=>{if(ac&&ac.state!=='running')say('Son bloqué : retouche le téléphone une fois.')})}sync()};
+ b.onclick=e=>{e.stopPropagation();if(session){shown=false;stop()}else{if(window.__blocked&&window.__blocked())return;prime();play(0).then(()=>{if(ac&&ac.state!=='running')say('Son bloqué : retouche le téléphone une fois.')})}sync()};
  ph.addEventListener('click',e=>{if(e.target===b||!session)return;shown=!shown;clearTimeout(tm);if(shown)tm=setTimeout(()=>{shown=false;sync()},2500);sync()});
- setInterval(sync,150);sync()})();$('export').onclick=()=>exportVideo();
+ setInterval(sync,150);sync()})();$('export').onclick=async()=>{if(!(await window.__consume()))return;exportVideo()};
 function wav16(pcm){const b=new ArrayBuffer(44+pcm.length*2),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
  w(0,'RIFF');v.setUint32(4,36+pcm.length*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,pcm.length*2,true);
  for(let i=0;i<pcm.length;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,pcm[i]))*32767,true);return new Blob([b],{type:'audio/wav'})}

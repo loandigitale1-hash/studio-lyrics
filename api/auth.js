@@ -19,6 +19,15 @@ const verify = async (tok) => {
   const user = await getUser(phone);
   return user && user.dev === dev ? { phone, user } : null;
 };
+const WEEK = 7 * 864e5, DAY = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+// quota : gratuit = 1 vidéo par semaine glissante depuis l'acceptation ; pro = 2 par jour ; admin = illimité
+const quota = (phone, u) => {
+  if (phone === OWNER) return { plan: 'admin', left: 99 };
+  const now = Date.now(), used = (u.used || []).filter(t => now - t < 3 * WEEK);
+  if (u.plan === 'pro') { const today = used.filter(t => DAY(t) === DAY(now)).length; return { plan: 'pro', left: Math.max(0, 2 - today) }; }
+  const ap = u.apAt || now, start = ap + Math.floor((now - ap) / WEEK) * WEEK, n = used.filter(t => t >= start).length;
+  return { plan: 'free', left: Math.max(0, 1 - n), resetAt: start + WEEK };
+};
 const allowed = (a) => a && (a.phone === OWNER || a.user.status === 'approved');
 module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
@@ -36,21 +45,28 @@ module.exports = async (req, res) => {
       if (u && u.dev !== dev) return res.json({ err: 'Numéro déjà utilisé.' });
       if (!u) { u = { pseudo, dev, status: phone === OWNER ? 'approved' : 'pending', at: Date.now() }; await setUser(phone, u); }
       else if (u.pseudo !== pseudo) { u.pseudo = pseudo; await setUser(phone, u); }
-      return res.json({ token: sign(phone, dev), status: phone === OWNER ? 'approved' : u.status, admin: phone === OWNER });
+      return res.json({ token: sign(phone, dev), status: phone === OWNER ? 'approved' : u.status, admin: phone === OWNER, ...quota(phone, u) });
     }
     const a = await verify(b.token);
     if (!a) return res.json({ err: 'session' });
-    if (b.action === 'me') return res.json({ status: a.phone === OWNER ? 'approved' : a.user.status, admin: a.phone === OWNER });
+    if (b.action === 'me') return res.json({ status: a.phone === OWNER ? 'approved' : a.user.status, admin: a.phone === OWNER, ...quota(a.phone, a.user) });
+    if (b.action === 'consume') {
+      if (!allowed(a)) return res.json({ err: 'accès' });
+      const q = quota(a.phone, a.user); if (q.left <= 0) return res.json({ err: 'quota', ...q });
+      if (a.phone !== OWNER) { a.user.used = [...(a.user.used || []).filter(t => Date.now() - t < 3 * WEEK), Date.now()]; await setUser(a.phone, a.user); }
+      return res.json({ ok: true, ...quota(a.phone, a.user) });
+    }
     if (a.phone !== OWNER) return res.status(403).json({ err: 'admin' });
     if (b.action === 'list') {
       const [ids] = await redis([['SMEMBERS', 'uidx']]);
       const vals = ids.length ? (await redis([['MGET', ...ids.map(i => 'u:' + i)]]))[0] : [];
-      const users = ids.map((p, i) => { const u = vals[i] ? JSON.parse(vals[i]) : {}; return { phone: p, pseudo: u.pseudo, status: p === OWNER ? 'admin' : u.status, at: u.at }; }).sort((x, y) => (y.at || 0) - (x.at || 0));
+      const users = ids.map((p, i) => { const u = vals[i] ? JSON.parse(vals[i]) : {}; return { phone: p, pseudo: u.pseudo, status: p === OWNER ? 'admin' : u.status, at: u.at, plan: u.plan || 'free' }; }).sort((x, y) => (y.at || 0) - (x.at || 0));
       return res.json({ users });
     }
     const phone = /^dev-[\w-]+$/.test(String(b.phone || '')) ? String(b.phone) : norm(b.phone);
     if (!phone || phone === OWNER) return res.json({ err: 'numéro' });
-    if (b.action === 'set') { const u = await getUser(phone); if (u) { u.status = b.status === 'approved' ? 'approved' : 'pending'; await setUser(phone, u); } return res.json({ ok: true }); }
+    if (b.action === 'set') { const u = await getUser(phone); if (u) { u.status = b.status === 'approved' ? 'approved' : 'pending'; if (u.status === 'approved' && !u.apAt) u.apAt = Date.now(); await setUser(phone, u); } return res.json({ ok: true }); }
+    if (b.action === 'plan') { const u = await getUser(phone); if (u) { u.plan = b.plan === 'pro' ? 'pro' : 'free'; await setUser(phone, u); } return res.json({ ok: true }); }
     if (b.action === 'del') { await redis([['DEL', 'u:' + phone], ['SREM', 'uidx', phone]]); return res.json({ ok: true }); }
     res.json({ err: 'action' });
   } catch (e) { res.status(500).json({ err: 'serveur' }); }
