@@ -272,13 +272,17 @@ const main=document.querySelector('main'),box=main.querySelector(':scope > div:n
 const aside=document.querySelector('aside'),bar=aside.querySelector('.bar'),exp=$('export'),res=$('result'),msg=$('msg');
 // page filtre (à construire ensemble)
 const sF=document.createElement('section');sF.innerHTML='<h2><i class="n">5</i>Filtre</h2><p style="color:#a8a8bd;margin:0">Ici on réglera la couleur de la vidéo selon l\'ADA du compte. À construire ensemble.</p>';box.appendChild(sF);
-sF.innerHTML='<h2><i class="n">5</i>Filtre</h2><input type="hidden" id="filt" value="none"><div id="fchips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div><label>Intensité <input type="range" id="fint" min="0" max="100" value="45"></label><div style="height:14px"></div><input type="hidden" id="rain" value="0"><button type="button" id="rainb">🌧 Pluie : non</button><label style="margin-top:10px">Pluie (force) <input type="range" id="rint" min="10" max="100" value="55"></label>';
+sF.innerHTML='<h2><i class="n">5</i>Filtre</h2><input type="hidden" id="filt" value="none"><div id="fchips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div><label>Intensité <input type="range" id="fint" min="0" max="100" value="45"></label><div style="height:14px"></div><input type="hidden" id="rain" value="0"><button type="button" id="rainb">🌧 Filtre pluie : non</button><label style="margin-top:10px">Pluie (force) <input type="range" id="rint" min="10" max="100" value="55"></label>';
 [['none','Normal','#9a9aae'],['bleu','Bleu','#4fb3ff'],['orange','Orange','#ff8a1f'],['rouge','Rouge','#ff2a2a'],['violet','Violet','#8a3dff'],['rose','Rose','#ff4fa8']].forEach(([k,n,c])=>{const b=document.createElement('button');b.type='button';b.dataset.k=k;b.innerHTML='<i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:'+c+';margin-right:7px;vertical-align:-1px"></i>'+n;b.onclick=()=>{$('filt').value=k;$('filt').dispatchEvent(new Event('change',{bubbles:true}));mark()};$('fchips').appendChild(b)});
-const mark=()=>{[...$('fchips').children].forEach(b=>{const on=b.dataset.k===$('filt').value;b.style.outline=on?'2px solid #fff':'none'});const r=$('rain').value==='1';$('rainb').textContent='🌧 Pluie : '+(r?'oui':'non');$('rainb').style.outline=r?'2px solid #fff':'none'};setInterval(mark,300);mark();
+const mark=()=>{[...$('fchips').children].forEach(b=>{const on=b.dataset.k===$('filt').value;b.style.outline=on?'2px solid #fff':'none'});const r=$('rain').value==='1';$('rainb').textContent='🌧 Filtre pluie : '+(r?'oui':'non');$('rainb').style.outline=r?'2px solid #fff':'none'};setInterval(mark,300);mark();
 $('rainb').onclick=()=>{$('rain').value=$('rain').value==='1'?'0':'1';$('rain').dispatchEvent(new Event('change',{bubbles:true}));mark()};
 const mk2=mark;
+// page anti-ban
+const sB=document.createElement('section');sB.innerHTML='<h2><i class="n">6</i>Éviter le ban TikTok</h2><input type="hidden" id="ban" value="0"><input type="hidden" id="banh" value="0"><p style="color:#a8a8bd;margin:0 0 14px">Change très légèrement les couleurs et retourne la vidéo de fond (effet miroir), sans abîmer la qualité. Le texte reste dans le bon sens.</p><button type="button" id="banb" class="go">Désactivé</button>';box.appendChild(sB);
+const banMark=()=>{const on=$('ban').value==='1';$('banb').textContent=on?'✅ Activé':'Désactivé — touche pour activer';$('banb').style.opacity=on?'1':'.75'};
+$('banb').onclick=()=>{const on=$('ban').value!=='1';$('ban').value=on?'1':'0';if(on)$('banh').value=String(Math.round(Math.random()*360));$('ban').dispatchEvent(new Event('change',{bubbles:true}));banMark()};setInterval(banMark,300);banMark();
 // page 5 : export
-const s5=document.createElement('section');s5.innerHTML='<h2><i class="n">6</i>Exporter</h2>';
+const s5=document.createElement('section');s5.innerHTML='<h2><i class="n">7</i>Exporter</h2>';
 const opts=document.createElement('div');opts.className='row';opts.style.marginBottom='14px';
 [...bar.querySelectorAll('label')].forEach(l=>opts.appendChild(l));s5.append(opts,exp,res);box.appendChild(s5);
 // dock : lecture / stop + message à côté du téléphone
@@ -286,8 +290,8 @@ const side=document.createElement('div');side.className='dockside';
 const pb=document.createElement('div');pb.id='dockbtns';pb.append($('play'),$('stop'));
 side.append(msg,pb);aside.appendChild(side);bar.remove();
 // pages : [projets+son] [effet] [paroles] [style] [export]
-const pages=[[secs[1]],[secs[2]],[secs[3]],[secs[4]],[sF],[s5,secs[0]]];
-const names=['Son','Effet','Paroles','Style','Filtre','Export'];
+const pages=[[secs[1]],[secs[2]],[secs[3]],[secs[4]],[sF],[sB],[s5,secs[0]]];
+const names=['Son','Effet','Paroles','Style','Filtre','Anti-ban','Export'];
 const nav=document.createElement('nav');nav.id='steps';
 names.forEach((n,i)=>{const b=document.createElement('button');b.innerHTML='<i>'+(i+1)+'</i>'+n;b.onclick=()=>go(i);nav.appendChild(b)});
 main.insertBefore(nav,box);
@@ -295,7 +299,7 @@ const pager=document.createElement('div');pager.id='pager';
 pager.innerHTML='<button id="prev">← Retour</button><button id="next" class="go">Suivant →</button>';box.appendChild(pager);
 let cur=0;
 function go(i){cur=Math.max(0,Math.min(pages.length-1,i));
- secs.concat([s5,sF]).forEach(x=>x.classList.add('off'));pages[cur].forEach(x=>x.classList.remove('off'));
+ secs.concat([s5,sF,sB]).forEach(x=>x.classList.add('off'));pages[cur].forEach(x=>x.classList.remove('off'));
  [...nav.children].forEach((b,k)=>{b.classList.toggle('on',k==cur);b.classList.toggle('done',k<cur)});
  $('prev').classList.toggle('off',cur==0);$('next').classList.toggle('off',cur==pages.length-1);
  {const b=nav.children[cur];nav.scrollLeft=b.offsetLeft-nav.clientWidth/2+b.offsetWidth/2}window.scrollTo({top:0,behavior:'smooth'});}
@@ -408,8 +412,11 @@ function plan(t){const I=introV?(bgs.length&&num('intro')>0?num('intro'):1e9):0;
 function base(t){if(!bgs.length)return{i:-1,n:0,gap:Infinity};let a=0,n=0;for(;;n++){const i=n%bgs.length,d=Math.max(.3,clips[i].d);if(t<a+d||n>500)return{i,n,gap:Math.min(n?t-a:Infinity,a+d-t),off:t-a};a+=d}}
 function draw(src,fadeOn=!!session){try{drawIn(src,fadeOn)}catch(e){console.error(e)}}
 function drawIn(src,fadeOn){const W=cv.width,H=cv.height,sp=num('speed'),t=src/sp,p=plan(t);g.fillStyle='#000';g.fillRect(0,0,W,H);
+ const BAN=$('ban').value==='1';if(BAN){g.save();g.translate(W/2,H/2);g.scale(-1.025,1.025);g.translate(-W/2,-H/2)}
  if(p.i===-2)cover(introV);else if(p.i>=0)cover(bgs[p.i]);else{const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#1b2a38');gr.addColorStop(1,'#050507');g.fillStyle=gr;g.fillRect(0,0,W,H)}
+ if(BAN)g.restore();
  g.fillStyle=`rgba(0,0,0,${num('dark')})`;g.fillRect(0,0,W,H);
+ if(BAN){const hu=+$('banh').value||0;g.save();g.globalCompositeOperation='color';g.globalAlpha=.07;g.fillStyle=`hsl(${hu},65%,50%)`;g.fillRect(0,0,W,H);g.globalCompositeOperation='soft-light';g.globalAlpha=.06;g.fillRect(0,0,W,H);g.restore()}
  {const FC={bleu:'#2f9bff',orange:'#ff8a1f',rouge:'#ff1f2d',violet:'#8a3dff',rose:'#ff4fa8'},fc=FC[$('filt').value];if(fc){const k=num('fint')/100;g.save();g.globalCompositeOperation='color';g.globalAlpha=Math.min(1,k*.75);g.fillStyle=fc;g.fillRect(0,0,W,H);g.globalCompositeOperation='soft-light';g.globalAlpha=Math.min(1,k*.8);g.fillRect(0,0,W,H);g.restore()}}
  const cd=p.i>=0?clips[p.i].d:(p.i===-2?(introV&&introV.duration)||9:9),half=(cd<=5?.8:1)/2;if(half&&fadeOn){const gap=Math.min(p.gap,outLen()-t,t+half);if(gap<half){g.fillStyle=`rgba(0,0,0,${Math.min(1,1-gap/half)})`;g.fillRect(0,0,W,H)}}
  {if($('rain').value==='1'){const R=num('rint')/100,sc=W/1080,N=Math.round(35+120*R),T=t;g.save();g.lineCap='round';
@@ -545,7 +552,7 @@ document.fonts.load('800 50px "League Spartan"').then(()=>draw(0));
 document.querySelectorAll('section input,section select').forEach(el=>el.addEventListener('input',()=>{if(!session)draw(words[0]?.a||0)}));
 
 let dls=null,audioFile=null,bgFiles=[],pid=Date.now(),db=null,timer,loading=false;
-const FIELDS=['start','dur','intro','speed','reverb','cut','fade','dark','filt','fint','rain','rint','lang','paste','font','color','size','group','pop','res','fps'];
+const FIELDS=['start','dur','intro','speed','reverb','cut','fade','dark','filt','fint','rain','rint','ban','banh','lang','paste','font','color','size','group','pop','res','fps'];
 const req=r=>new Promise((ok,ko)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 const store=m=>db.transaction('p',m).objectStore('p');
 const noSave=()=>$('saved').textContent="Sauvegarde impossible sur ce navigateur.";
