@@ -28,8 +28,9 @@ module.exports = async (req, res) => {
     let body = ''; for await (const c of req) { body += c; if (body.length > 4000) break; }
     const b = JSON.parse(body || '{}');
     if (b.action === 'login') {
-      const phone = norm(b.phone), dev = String(b.dev || '').replace(/[^\w-]/g, '').slice(0, 40), pseudo = String(b.pseudo || '').trim().slice(0, 24);
+      const dev0 = String(b.dev || '').replace(/[^\w-]/g, '').slice(0, 40), phone = b.phone ? norm(b.phone) : (dev0 ? 'dev-' + dev0 : ''), dev = String(b.dev || '').replace(/[^\w-]/g, '').slice(0, 40), pseudo = String(b.pseudo || '').trim().slice(0, 24);
       if (!phone) return res.json({ err: 'Numéro invalide.' });
+      if (b.phone === undefined || b.phone === '') { /* candidature sans numéro */ }
       if (!dev || !pseudo) return res.json({ err: 'Infos manquantes.' });
       let u = await getUser(phone);
       if (u && u.dev !== dev) return res.json({ err: 'Numéro déjà utilisé.' });
@@ -47,7 +48,7 @@ module.exports = async (req, res) => {
       const users = ids.map((p, i) => { const u = vals[i] ? JSON.parse(vals[i]) : {}; return { phone: p, pseudo: u.pseudo, status: p === OWNER ? 'admin' : u.status, at: u.at }; }).sort((x, y) => (y.at || 0) - (x.at || 0));
       return res.json({ users });
     }
-    const phone = norm(b.phone);
+    const phone = /^dev-[\w-]+$/.test(String(b.phone || '')) ? String(b.phone) : norm(b.phone);
     if (!phone || phone === OWNER) return res.json({ err: 'numéro' });
     if (b.action === 'set') { const u = await getUser(phone); if (u) { u.status = b.status === 'approved' ? 'approved' : 'pending'; await setUser(phone, u); } return res.json({ ok: true }); }
     if (b.action === 'del') { await redis([['DEL', 'u:' + phone], ['SREM', 'uidx', phone]]); return res.json({ ok: true }); }
