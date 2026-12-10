@@ -454,26 +454,26 @@ void main(){vec4 m=texture2D(dm,uv);float h=m.r;float r=m.b*24.;vec3 c=texture2D
  function init(R,W){
   const rnd=rng(1234567),m=W/1080;
   S={t:0,R,m,rnd,st:[],tr:[],tiny:[]};
-  const mkSt=(big)=>({x:rnd()*MW,y:rnd()*MH,r:(big?3+rnd()*3.4:1.2+rnd()*1.7)*m,life:2.5+rnd()*5,age:rnd()*5,big});
-  const n1=Math.round(1100*R),n2=Math.round(210*R);
+  const mkSt=(big)=>({x:rnd()*MW,y:rnd()*MH,r:(big?2.9+rnd()*1.2:1.1+rnd()*1.1)*m,life:2.5+rnd()*5,age:rnd()*5,big});
+  const n1=Math.round(420*R),n2=Math.round(50*R);
   for(let i=0;i<n1;i++)S.st.push(mkSt(false));for(let i=0;i<n2;i++)S.st.push(mkSt(true));
   S.mkSt=mkSt;
-  const mkTr=(small)=>({x:rnd()*MW,y:rnd()*MH,r:(small?3.4+rnd()*2.6:6+rnd()*5)*m,wait:rnd()*3.5,v:0,vt:0,tt:0,acc:0,small});
+  const mkTr=(small)=>({x:rnd()*MW,y:rnd()*MH*.85,r:(2.7+rnd()*.9)*m,wait:rnd()*5,v:0,vt:0,tt:0,acc:0,small,bud:(45+rnd()*85)*m});
   S.mkTr=mkTr;
-  for(let i=0;i<Math.round(16*R)+2;i++)S.tr.push(mkTr(false));
-  for(let i=0;i<Math.round(34*R)+2;i++)S.tr.push(mkTr(true));
+  for(let i=0;i<Math.round(14*R)+1;i++)S.tr.push(mkTr(false));
  }
  function step(){
   const {rnd,m}=S;S.t+=DT;
-  for(const d of S.st){d.age+=DT;if(d.age>d.life){Object.assign(d,S.mkSt(d.big));d.age=0}}
+  for(let i=S.st.length-1;i>=0;i--){const d=S.st[i];d.age+=DT;if(d.age>d.life){if(d.once){S.st.splice(i,1)}else{Object.assign(d,S.mkSt(d.big));d.age=0}}}
   for(let i=S.tiny.length-1;i>=0;i--){const d=S.tiny[i];d.age+=DT;if(d.age>d.life)S.tiny.splice(i,1)}
   for(const d of S.tr){
    if(d.wait>0){d.wait-=DT;continue}
-   d.tt-=DT;if(d.tt<=0){d.tt=.15+rnd()*.5;d.vt=rnd()<.28?rnd()*14:(55+rnd()*190)*m*(d.r/(7*m)>1.3?1.25:1)}
+   d.tt-=DT;if(d.tt<=0){d.tt=.1+rnd()*.25;d.vt=(260+rnd()*260)*m}
    d.v+=(d.vt-d.v)*Math.min(1,DT*7);
    const dy=d.v*DT;d.y+=dy;d.x+=Math.sin(d.y*.05+d.r)*.12*m;d.acc+=dy;
-   if(dy>0&&d.acc>(7+rnd()*8)*m&&S.tiny.length<1500){d.acc=0;S.tiny.push({x:d.x+(rnd()-.5)*1.2,y:d.y-d.r*.7,r:(.8+rnd()*1.5)*m*(d.small?.8:1),life:2+rnd()*4,age:0});d.r=Math.max(2.2*m,d.r-.035*m)}
-   if(d.y>MH+20||d.r<=2.3*m){Object.assign(d,S.mkTr(d.small));d.y=-rnd()*40;d.wait=rnd()*2.5}
+   if(dy>0&&d.acc>(2.6+rnd()*2.4)*m&&S.tiny.length<600){d.acc=0;S.tiny.push({x:d.x+(rnd()-.5)*1.2,y:d.y-d.r*.7,r:(.45+rnd()*.5)*m,life:1.2+rnd()*1.6,age:0})}
+   d.bud-=dy;if(d.bud<=0){S.st.push({x:d.x,y:d.y,r:d.r,life:3+rnd()*3,age:0,big:true,once:true});Object.assign(d,S.mkTr(false));d.y=rnd()*MH*.85;d.wait=1.5+rnd()*4;continue}
+   if(d.y>MH+20){Object.assign(d,S.mkTr(false));d.y=rnd()*MH*.5;d.wait=1+rnd()*3}
   }
  }
  function put(x,y,r,k){ // k=0..1 (apparition/disparition)
