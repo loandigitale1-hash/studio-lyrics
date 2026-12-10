@@ -154,6 +154,45 @@ body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:r
 #gate .err{color:#ff7a95;font-size:14px;min-height:18px;margin:-4px 0 10px}
 #gate .ghost{background:rgba(255,255,255,.08);box-shadow:none}
 @media(max-width:900px){html,body{overflow-x:hidden;max-width:100vw}main,main>*,section,.row{min-width:0;max-width:100%;box-sizing:border-box}.row{flex-wrap:wrap}.row input,.row select{flex:1 1 100%;width:100%;max-width:100%;text-overflow:ellipsis}.row button{flex:1 1 40%}#export,#result,#result video{max-width:100%;box-sizing:border-box}}
+
+#home{position:fixed;inset:0;z-index:50;background:#07070d;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#home[hidden]{display:none!important}
+#home:before{content:"";position:fixed;inset:0;background:radial-gradient(520px 380px at 12% -5%,rgba(91,59,255,.35),transparent 70%),radial-gradient(520px 420px at 100% 105%,rgba(255,61,139,.28),transparent 70%);pointer-events:none}
+.hwrap{position:relative;max-width:760px;margin:0 auto;padding:max(26px,env(safe-area-inset-top)) 18px 60px}
+.hlogo{font:900 15px system-ui;letter-spacing:3px;text-transform:uppercase;color:#a9a9c4;text-align:center;margin-bottom:18px}
+#hown{display:block;width:100%;padding:20px;font-size:19px;border-radius:18px;margin-bottom:6px}
+.hsub{text-align:center;color:#8d8da6;font:600 12.5px system-ui;margin:0 0 26px}
+#home h3{font:800 17px system-ui;margin:26px 0 12px;color:#fff}
+.hrow{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}.hrow::-webkit-scrollbar{display:none}
+.hgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.hcard{position:relative;flex:0 0 150px;aspect-ratio:9/14;border-radius:18px;overflow:hidden;background:#15151f;border:1px solid rgba(255,255,255,.1);cursor:pointer;padding:0}
+.hgrid .hcard{flex:none;width:100%}
+.hcard video,.hcard .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hcard .ph{background:linear-gradient(160deg,#5b3bff,#ff3d8b)}
+.hcard:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.82))}
+.hcard .t{position:absolute;left:10px;right:10px;bottom:10px;z-index:2;text-align:left}
+.hcard .t b{display:block;font:800 14px system-ui;color:#fff;line-height:1.15}
+.hcard .t small{font:600 11.5px system-ui;color:#c8c8dc}
+.hcard .tag{position:absolute;top:8px;left:8px;z-index:2;font:800 10px system-ui;background:rgba(0,0,0,.55);color:#fff;border-radius:20px;padding:4px 8px;letter-spacing:.5px}
+.hempty{color:#8d8da6;font:600 13px system-ui;padding:14px;border:1px dashed rgba(255,255,255,.15);border-radius:14px}
+#hsheet{position:fixed;inset:0;z-index:60;background:rgba(5,5,10,.72);display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(6px)}
+#hsheet[hidden]{display:none!important}
+#hsheet .sh{width:100%;max-width:760px;max-height:92vh;display:flex;flex-direction:column;background:#10101a;border:1px solid rgba(255,255,255,.1);border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+#hsheet .hd{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+#hsheet .hd b{font:800 17px system-ui;flex:1}
+#hsheet .hd button{padding:8px 12px}
+#hsheet .st{color:#9a9ab4;font:600 12.5px system-ui;margin:0 0 12px}
+#hsheet .gr{overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:2px}
+.tile{position:relative;aspect-ratio:9/16;border-radius:13px;overflow:hidden;background:#1a1a26;border:2px solid transparent;cursor:pointer;padding:0}
+.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile.on{border-color:#a78bff;box-shadow:0 0 0 2px rgba(167,139,255,.35)}
+.tile .nb{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:var(--grad,#7c5cff);color:#fff;font:800 13px/24px system-ui;text-align:center;display:none}
+.tile.on .nb{display:block}
+.tile .nm{position:absolute;left:6px;bottom:5px;font:700 10.5px system-ui;color:#fff;text-shadow:0 1px 4px #000}
+#hsheet .ft{margin-top:12px}#hsheet .ft button{width:100%;padding:15px;font-size:16px}
+#homebtn{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:40;padding:9px 14px;border-radius:30px;font:800 13px system-ui}
+#homebtn[hidden]{display:none!important}
+body:has(#homebtn:not([hidden])) .hero{margin-top:46px}
 </style></head><body><div id="gate"><div class="glow"><i></i><i></i><i></i><b></b></div><div class="card">
  <div class="step on" id="g1"><div class="logo"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
   <h2>Studio Lyrics</h2><p>Quel est ton pseudo ?</p>
@@ -304,7 +343,7 @@ function go(i){cur=Math.max(0,Math.min(pages.length-1,i));
  $('prev').classList.toggle('off',cur==0);$('next').classList.toggle('off',cur==pages.length-1);
  {const b=nav.children[cur];nav.scrollLeft=b.offsetLeft-nav.clientWidth/2+b.offsetWidth/2}window.scrollTo({top:0,behavior:'smooth'});}
 $('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
-go(0);
+go(0);window.__go=go;window.__pages=names;
 }catch(e){}})();
 </script>
 <script>
@@ -355,8 +394,9 @@ async function decodeViaWebCodecs(file){
 
 function seg(){const s=Math.min(Math.max(0,num('start')),Math.max(0,buf.duration-1));return{s,d:Math.min(Math.max(1,num('dur')),buf.duration-s)}}
 const outLen=()=>seg().d/num('speed');
-$('audio').onchange=async e=>{const f=e.target.files[0];if(!f)return;stop();say('Lecture du fichier…');
- try{try{buf=await ctx().decodeAudioData(await f.arrayBuffer())}catch(e1){say('Lecture du son…');buf=await decodeViaWebCodecs(f)}audioFile=f;setIntro();if(!$('pname').value)$('pname').value=f.name.replace(/\.[^.]+$/,'');words=[];list();best();save()}catch(x){console.error(x);say("Impossible de lire l'audio de ce fichier ("+(x&&x.message||x)+').')}};
+async function loadSound(f){stop();say('Lecture du fichier…');
+ try{try{buf=await ctx().decodeAudioData(await f.arrayBuffer())}catch(e1){say('Lecture du son…');buf=await decodeViaWebCodecs(f)}audioFile=f;setIntro();if(!$('pname').value)$('pname').value=f.name.replace(/\.[^.]+$/,'');words=[];list();best();save()}catch(x){console.error(x);say("Impossible de lire l'audio de ce fichier ("+(x&&x.message||x)+').')}}
+$('audio').onchange=e=>{const f=e.target.files[0];if(f)loadSound(f)};
 function best(){if(!buf)return say("Importe d'abord un son.");const d=buf.getChannelData(0),r=buf.sampleRate,e=[];
  for(let i=0;i<d.length;i+=r){let s=0,n=Math.min(r,d.length-i);for(let j=0;j<n;j+=20)s+=d[i+j]**2;e.push(s/n)}
  const L=Math.min(Math.round(num('dur')),e.length);let max=-1,at=0;
@@ -593,4 +633,71 @@ const redraw=()=>{if(!session)draw(words.length?words[0].a+.001:0)};
 ['input','change'].forEach(e=>document.addEventListener(e,redraw));document.addEventListener('click',()=>setTimeout(redraw,60));
 if(document.fonts)document.fonts.ready.then(redraw);
 
-</script></body></html>
+</script>
+<div id="home" hidden><div class="hwrap">
+ <div class="hlogo">Studio Lyrics</div>
+ <button class="go" id="hown">✨ Faire ma propre vidéo</button>
+ <p class="hsub">ou choisis un son et crée en quelques secondes</p>
+ <h3>🔥 Sons viraux du moment</h3><div class="hrow" id="hviral"></div>
+ <h3>🤝 Campagnes des agences</h3><div class="hgrid" id="hcamp"></div>
+</div>
+<div id="hsheet" hidden><div class="sh"><div class="hd"><button id="hback">←</button><b id="hst">Titre</b><button id="hx">✕</button></div><p class="st" id="hsd"></p><div class="gr" id="hgr"></div><div class="ft"><button class="go" id="hnext">Suivant</button></div></div></div>
+</div>
+<button id="homebtn" class="ghost" hidden>🏠 Accueil</button>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+let data=[],cur=null,startSel=null,aft=[],step=1;
+const show=()=>{$('home').hidden=false;$('homebtn').hidden=true;document.body.style.overflow='hidden'};
+const hide=()=>{$('home').hidden=true;$('homebtn').hidden=false;document.body.style.overflow=''};
+function vid(url,cls){const v=document.createElement('video');v.src=url+'#t=0.6';v.muted=true;v.playsInline=true;v.preload='metadata';if(cls)v.className=cls;return v}
+function card(c){const b=document.createElement('button');b.className='hcard';b.type='button';
+ const first=(c.cover)?null:(c.starts&&c.starts[0]);
+ if(c.cover){const i=new Image();i.src=c.cover;i.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';b.append(i)}
+ else if(first)b.append(vid(first.url));else{const d=document.createElement('div');d.className='ph';b.append(d)}
+ const tg=document.createElement('span');tg.className='tag';tg.textContent=c.demo?'EXEMPLE':(c.type==='viral'?'VIRAL':'CAMPAGNE');b.append(tg);
+ const t=document.createElement('div');t.className='t';const n=document.createElement('b');n.textContent=c.title;const a=document.createElement('small');a.textContent=c.artist||'';t.append(n,a);b.append(t);
+ b.onclick=()=>openSheet(c);return b}
+function render(){const v=$('hviral'),k=$('hcamp');v.replaceChildren();k.replaceChildren();
+ const V=data.filter(c=>c.type==='viral'),K=data.filter(c=>c.type!=='viral');
+ if(!V.length){const e=document.createElement('div');e.className='hempty';e.textContent='Bientôt : les sons du moment.';v.append(e)}else V.forEach(c=>v.append(card(c)));
+ if(!K.length){const e=document.createElement('div');e.className='hempty';e.textContent='Bientôt : les campagnes des agences.';k.append(e)}else K.forEach(c=>k.append(card(c)))}
+function tile(item,onTap){const b=document.createElement('button');b.type='button';b.className='tile';b.append(vid(item.url));const nb=document.createElement('span');nb.className='nb';b.append(nb);const nm=document.createElement('span');nm.className='nm';nm.textContent=item.name||'';b.append(nm);b.onclick=()=>onTap(item,b);return b}
+function paint(){const tiles=[...$('hgr').children];tiles.forEach(t=>{const it=t._it;let k=-1;if(step===1)k=(startSel===it)?0:-1;else k=aft.indexOf(it);t.classList.toggle('on',k>=0);t.querySelector('.nb').textContent=step===1?'✓':(k+1)});
+ $('hnext').disabled=step===1?!startSel:aft.length!==3;$('hnext').style.opacity=$('hnext').disabled?.45:1;
+ $('hnext').textContent=step===1?'Suivant':'Créer ma vidéo ('+aft.length+'/3)'}
+function grid(){const gr=$('hgr');gr.replaceChildren();
+ const list=step===1?cur.starts:cur.afters;
+ $('hst').textContent=step===1?'1. Choisis ton début':'2. Choisis 3 vidéos pour la suite';
+ $('hsd').textContent=step===1?cur.title+' — touche la vidéo qui ouvrira ta création.':'Touche 3 vidéos, dans l’ordre où tu les veux.';
+ list.forEach(it=>{const t=tile(it,(it,b)=>{if(step===1)startSel=it;else{const i=aft.indexOf(it);if(i>=0)aft.splice(i,1);else if(aft.length<3)aft.push(it)}paint()});t._it=it;gr.append(t)});paint()}
+function openSheet(c){cur=c;startSel=null;aft=[];step=1;if(!c.starts||!c.starts.length||!c.afters||c.afters.length<3){alert('Cette campagne n’est pas encore complète.');return}
+ $('hsheet').hidden=false;grid()}
+async function getFile(url,name){const r=await fetch(url);if(!r.ok)throw new Error('fichier introuvable');const b=await r.blob();const ext=(url.split('?')[0].split('.').pop()||'mp4').toLowerCase();const type=b.type&&b.type!=='application/octet-stream'?b.type:({mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm',mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',jpg:'image/jpeg',png:'image/png'}[ext]||'video/mp4');return new File([b],name||url.split('/').pop(),{type})}
+async function build(){
+ const nx=$('hnext');nx.disabled=true;nx.textContent='Préparation…';
+ try{
+  const sf=await getFile(startSel.url,(startSel.name||'debut')+'.'+(startSel.url.split('.').pop()||'mp4'));
+  const af=[];for(let i=0;i<aft.length;i++)af.push(await getFile(aft[i].url,(i+1)+'-'+(aft[i].name||'suite')+'.'+(aft[i].url.split('.').pop()||'mp4')));
+  $('hsheet').hidden=true;hide();
+  await loadSound(sf);
+  $('start').value=startSel.start||0;$('dur').value=startSel.dur||20;
+  if(!$('introbox').hidden)$('intro').value=startSel.intro||3;
+  $('pname').value=cur.title;
+  $('paste').value=cur.lyrics||'';
+  setBg(af,af.map(()=>({d:3,s:0})));
+  words=[];list();redraw();save();
+  window.__go&&window.__go(2);
+  say('Campagne chargée : cale les paroles, puis passe aux pages suivantes.');
+ }catch(e){console.error(e);nx.disabled=false;nx.textContent='Créer ma vidéo';alert('Impossible de charger la campagne ('+(e&&e.message||e)+').')}}
+$('hnext').onclick=()=>{if(step===1){if(!startSel)return;step=2;grid()}else if(aft.length===3)build()};
+$('hback').onclick=()=>{if(step===2){step=1;grid()}else $('hsheet').hidden=true};
+$('hx').onclick=()=>$('hsheet').hidden=true;
+$('hown').onclick=hide;
+$('homebtn').onclick=show;
+fetch('bank/campaigns.json?'+Date.now()).then(r=>r.ok?r.json():{campaigns:[]}).catch(()=>({campaigns:[]})).then(j=>{data=(j&&j.campaigns)||[];render()});
+const w=setInterval(()=>{if(!document.getElementById('gate')){clearInterval(w);show()}},150);
+})();
+</script>
+</body></html>
