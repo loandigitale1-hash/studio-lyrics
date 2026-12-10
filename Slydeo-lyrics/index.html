@@ -169,6 +169,12 @@ body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:r
 .sq small{font:600 11.5px system-ui;color:#b6b6cf}
 .sq.own{background:linear-gradient(135deg,#ff3b6b,#8a5cff 60%,#4da3ff);border-color:transparent;box-shadow:0 14px 34px -10px rgba(138,92,255,.7)}
 .sq.own small{color:#fff;opacity:.85}
+.sq .lock{position:absolute;top:10px;right:12px;font-size:17px;opacity:.9}
+.sq.lk{opacity:.62}
+#htoast{position:fixed;left:50%;bottom:calc(40px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:rgba(20,20,32,.96);border:1px solid rgba(255,255,255,.16);color:#fff;font:700 13.5px system-ui;padding:12px 18px;border-radius:30px;opacity:0;pointer-events:none;transition:.25s;z-index:80;white-space:nowrap}
+#htoast.on{opacity:1;transform:translateX(-50%)}
+.sq.shake{animation:shk .35s}
+@keyframes shk{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 .sq3 .sq:nth-child(3){grid-column:1/-1;width:calc(50% - 6px);justify-self:center}
 .hhd{display:flex;align-items:center;gap:12px;margin-bottom:16px}.hhd b{font:800 19px system-ui}.hhd button{padding:9px 14px}
 .hgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
@@ -306,7 +312,7 @@ function adminUI(){
     mk('✕','no',()=>call({action:'del',phone:u.phone}))}
    L.append(d)});
   p.querySelector('#admx').onclick=()=>p.classList.remove('on');
-  p.querySelector('#admview').onclick=()=>{p.classList.remove('on');b.style.display='none';const back=document.createElement('button');back.id='admbtn';back.textContent='Retour admin';back.onclick=()=>{back.remove();b.style.display='';render();p.classList.add('on')};document.body.append(back)}};
+  p.querySelector('#admview').onclick=()=>{window.__asUser=true;p.classList.remove('on');b.style.display='none';const back=document.createElement('button');back.id='admbtn';back.textContent='Retour admin';back.onclick=()=>{window.__asUser=false;back.remove();b.style.display='';render();p.classList.add('on')};document.body.append(back)}};
  b.onclick=()=>{p.classList.add('on');render()}}
 }catch(e){}})();
 </script>
@@ -645,11 +651,12 @@ if(document.fonts)document.fonts.ready.then(redraw);
  <div class="hlogo">Studio Lyrics</div>
  <div id="hmenu"><div class="sq3">
   <button class="sq own" id="hown" type="button"><i>✨</i><b>Créer ma propre vidéo</b><small>Je pars de zéro</small></button>
-  <button class="sq" id="hbv" type="button"><i>🔥</i><b>Son viral</b><small>Sons du moment</small></button>
-  <button class="sq" id="hbc" type="button"><i>🤝</i><b>Son de campagne</b><small>Campagnes d'agences</small></button>
+  <button class="sq" id="hbv" type="button"><i>🔥</i><b>Son viral</b><small>Sons du moment</small><span class="lock">🔒</span></button>
+  <button class="sq" id="hbc" type="button"><i>🤝</i><b>Son de campagne</b><small>Campagnes d'agences</small><span class="lock">🔒</span></button>
  </div></div>
  <div id="hlist" hidden><div class="hhd"><button id="hlb" type="button">←</button><b id="hlt">Titre</b></div><div class="hgrid" id="hgl"></div></div>
 </div></div>
+<div id="htoast">🔒 Bientôt disponible</div>
 <div id="hsheet" hidden><div class="sh"><div class="hd"><button id="hback">←</button><b id="hst">Titre</b><button id="hx">✕</button></div><p class="st" id="hsd"></p><div class="gr" id="hgr"></div><div class="ft"><button class="go" id="hnext">Suivant</button></div></div></div>
 </div>
 <button id="homebtn" class="ghost" hidden>🏠 Accueil</button>
@@ -658,7 +665,10 @@ if(document.fonts)document.fonts.ready.then(redraw);
 (()=>{
 const $=id=>document.getElementById(id);
 let data=[],cur=null,startSel=null,aft=[],step=1;
-const show=()=>{menu();$('home').hidden=false;$('homebtn').hidden=true};
+const locked=()=>!window.__admin||window.__asUser;
+const lockUI=()=>{const L=locked();for(const id of ['hbv','hbc']){const b=$(id);b.classList.toggle('lk',L);b.querySelector('.lock').hidden=!L}};
+function toast(b){const t=$('htoast');t.classList.add('on');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1800)}
+const show=()=>{menu();lockUI();$('home').hidden=false;$('homebtn').hidden=true};
 const hide=()=>{$('home').hidden=true;$('homebtn').hidden=false};
 function vid(url,cls){const v=document.createElement('video');v.src=url+'#t=0.6';v.muted=true;v.playsInline=true;v.preload='metadata';if(cls)v.className=cls;return v}
 function card(c){const b=document.createElement('button');b.className='hcard';b.type='button';
@@ -706,7 +716,7 @@ async function build(){
 $('hnext').onclick=()=>{if(step===1){if(!startSel)return;step=2;grid()}else if(aft.length===3)build()};
 $('hback').onclick=()=>{if(step===2){step=1;grid()}else $('hsheet').hidden=true};
 $('hx').onclick=()=>$('hsheet').hidden=true;
-$('hown').onclick=hide;$('hbv').onclick=()=>openList('viral');$('hbc').onclick=()=>openList('camp');$('hlb').onclick=menu;
+$('hown').onclick=hide;$('hbv').onclick=()=>{if(locked())return toast($('hbv'));openList('viral')};$('hbc').onclick=()=>{if(locked())return toast($('hbc'));openList('camp')};$('hlb').onclick=menu;
 $('homebtn').onclick=show;
 fetch('bank/campaigns.json?'+Date.now()).then(r=>r.ok?r.json():{campaigns:[]}).catch(()=>({campaigns:[]})).then(j=>{data=(j&&j.campaigns)||[];render()});
 const w=setInterval(()=>{if(!document.getElementById('gate')){clearInterval(w);show()}},150);
