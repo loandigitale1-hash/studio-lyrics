@@ -287,10 +287,51 @@ const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d');
 let ac,buf,words=[],bgs=[],session=null,asr={},tapping=null;
 const say=t=>$('msg').textContent=t, num=id=>parseFloat($(id).value)||0;
 const ctx=()=>ac||(ac=new AudioContext());
+/* secours : lecture de la piste audio d'un MP4/MOV via WebCodecs quand decodeAudioData échoue (iPhone) */
+async function decodeViaWebCodecs(file){
+ if(!window.AudioDecoder)throw new Error('no AudioDecoder');
+ const ab=await file.arrayBuffer(),dv=new DataView(ab),u8=new Uint8Array(ab);
+ const tag=o=>String.fromCharCode(u8[o],u8[o+1],u8[o+2],u8[o+3]);
+ const kids=(s,e)=>{const r=[];let o=s;while(o+8<=e){let sz=dv.getUint32(o),hl=8;if(sz===1){sz=Number(dv.getBigUint64(o+8));hl=16}else if(sz===0)sz=e-o;if(sz<hl)break;r.push({t:tag(o+4),s:o+hl,e:Math.min(o+sz,e),b:o});o+=sz}return r};
+ const find=(p,t)=>kids(p.s,p.e).find(k=>k.t===t);
+ const moov=kids(0,ab.byteLength).find(k=>k.t==='moov');if(!moov)throw new Error('no moov');
+ let trak=null;for(const k of kids(moov.s,moov.e)){if(k.t!=='trak')continue;const mdia=find(k,'mdia');if(!mdia)continue;const hd=find(mdia,'hdlr');if(hd&&tag(hd.s+8)==='soun'){trak=k;break}}
+ if(!trak)throw new Error('no audio track');
+ const mdia=find(trak,'mdia'),mdhd=find(mdia,'mdhd'),stbl=find(find(mdia,'minf'),'stbl');
+ const ts=dv.getUint32(mdhd.s+(dv.getUint8(mdhd.s)===1?20:12));
+ const stsd=find(stbl,'stsd'),ent=kids(stsd.s+8,stsd.e)[0];
+ if(ent.t!=='mp4a')throw new Error('codec '+ent.t);
+ const ver=dv.getUint16(ent.s+8),skip=ver===1?44:ver===2?64:28;
+ const deep=(s,e)=>{for(const k of kids(s,e)){if(k.t==='esds')return k;if(k.t==='wave'){const r=deep(k.s,k.e);if(r)return r}}return null};
+ const esds=deep(ent.s+skip,ent.e);if(!esds)throw new Error('no esds');
+ let o=esds.s+4,asc=null,aot=2;
+ const rl=()=>{let n=0,c;do{c=u8[o++];n=(n<<7)|(c&127)}while(c&128);return n};
+ while(o<esds.e){const t=u8[o++];const l=rl();if(t===3){o+=3}else if(t===4){aot=u8[o]===0x40?2:2;o+=13}else if(t===5){asc=u8.slice(o,o+l);break}else o+=l}
+ if(!asc)throw new Error('no asc');aot=asc[0]>>3;
+ const RATES=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000,7350],sr=RATES[((asc[0]&7)<<1)|(asc[1]>>7)]||44100,ch=(asc[1]>>3)&15||2;
+ const stsz=find(stbl,'stsz'),n=dv.getUint32(stsz.s+8),fix=dv.getUint32(stsz.s+4),sizes=new Array(n);
+ for(let i=0;i<n;i++)sizes[i]=fix||dv.getUint32(stsz.s+12+i*4);
+ const co=find(stbl,'stco')||find(stbl,'co64'),is64=co.t==='co64',nco=dv.getUint32(co.s+4),offs=[];
+ for(let i=0;i<nco;i++)offs.push(is64?Number(dv.getBigUint64(co.s+8+i*8)):dv.getUint32(co.s+8+i*4));
+ const stsc=find(stbl,'stsc'),nsc=dv.getUint32(stsc.s+4),sc=[];
+ for(let i=0;i<nsc;i++)sc.push([dv.getUint32(stsc.s+8+i*12)-1,dv.getUint32(stsc.s+12+i*12)]);
+ const samples=[];let si=0;
+ for(let c=0;c<nco;c++){let per=0;for(const r of sc)if(r[0]<=c)per=r[1];let off=offs[c];for(let j=0;j<per&&si<n;j++,si++){samples.push([off,sizes[si]]);off+=sizes[si]}}
+ const stts=find(stbl,'stts'),nt=dv.getUint32(stts.s+4),dur=[];
+ for(let i=0;i<nt;i++){const cnt=dv.getUint32(stts.s+8+i*8),d=dv.getUint32(stts.s+12+i*8);for(let j=0;j<cnt;j++)dur.push(d)}
+ const parts=[];let err=null;
+ const dec=new AudioDecoder({output:a=>{const c=a.numberOfChannels,f=a.numberOfFrames,pl=[];for(let k=0;k<c;k++){const x=new Float32Array(f);a.copyTo(x,{planeIndex:k,format:'f32-planar'});pl.push(x)}parts.push({sr:a.sampleRate,pl});a.close()},error:e=>{err=e}});
+ dec.configure({codec:'mp4a.40.'+aot,sampleRate:sr,numberOfChannels:ch,description:asc});
+ let t=0;for(let i=0;i<samples.length;i++){dec.decode(new EncodedAudioChunk({type:'key',timestamp:Math.round(t/ts*1e6),data:u8.subarray(samples[i][0],samples[i][0]+samples[i][1])}));t+=dur[i]||1024;if(i%200===0)await new Promise(r=>setTimeout(r));if(err)throw err}
+ await dec.flush();if(err)throw err;if(!parts.length)throw new Error('empty');
+ const total=parts.reduce((s,p)=>s+p.pl[0].length,0),rate=parts[0].sr,chs=parts[0].pl.length,out=ctx().createBuffer(chs,total,rate);
+ for(let k=0;k<chs;k++){const d=out.getChannelData(k);let p=0;for(const q of parts){d.set(q.pl[k],p);p+=q.pl[k].length}}
+ return out}
+
 function seg(){const s=Math.min(Math.max(0,num('start')),Math.max(0,buf.duration-1));return{s,d:Math.min(Math.max(1,num('dur')),buf.duration-s)}}
 const outLen=()=>seg().d/num('speed');
 $('audio').onchange=async e=>{const f=e.target.files[0];if(!f)return;stop();say('Lecture du fichier…');
- try{buf=await ctx().decodeAudioData(await f.arrayBuffer());audioFile=f;setIntro();if(!$('pname').value)$('pname').value=f.name.replace(/\.[^.]+$/,'');words=[];list();best();save()}catch(x){say("Impossible de lire l'audio de ce fichier.")}};
+ try{try{buf=await ctx().decodeAudioData(await f.arrayBuffer())}catch(e1){say('Lecture du son…');buf=await decodeViaWebCodecs(f)}audioFile=f;setIntro();if(!$('pname').value)$('pname').value=f.name.replace(/\.[^.]+$/,'');words=[];list();best();save()}catch(x){console.error(x);say("Impossible de lire l'audio de ce fichier ("+(x&&x.message||x)+').')}};
 function best(){if(!buf)return say("Importe d'abord un son.");const d=buf.getChannelData(0),r=buf.sampleRate,e=[];
  for(let i=0;i<d.length;i+=r){let s=0,n=Math.min(r,d.length-i);for(let j=0;j<n;j+=20)s+=d[i+j]**2;e.push(s/n)}
  const L=Math.min(Math.round(num('dur')),e.length);let max=-1,at=0;
