@@ -245,7 +245,7 @@ function adminUI(){
  const call=o=>api({...o,token:window.__token});
  const render=async()=>{const r=await call({action:'list'});const us=r.users||[];
   p.innerHTML='<h2>Espace admin</h2><p style="opacity:.7;margin:0 0 10px">Candidatures et membres ('+us.length+')</p><div style="display:flex;gap:8px;margin-bottom:10px"><button id="admview">👁 Voir comme un utilisateur</button><button id="admx">Fermer</button></div><div id="admlist"></div>';
-  const L=p.querySelector('#admlist');us.forEach(u=>{const d=document.createElement('div');d.className='u';d.innerHTML='<b>'+(u.pseudo||'?').replace(/</g,'&lt;')+'<small>'+(/^\d+$/.test(u.phone)?'+'+u.phone+' · ':'')+'+(u.status==='admin'?'admin':u.status==='approved'?'accepté':'en attente')+'</small></b>';
+  const L=p.querySelector('#admlist');us.forEach(u=>{const d=document.createElement('div');d.className='u';d.innerHTML='<b>'+(u.pseudo||'?').replace(/</g,'&lt;')+'<small>'+(/^\d+$/.test(u.phone)?'+'+u.phone+' · ':'')+(u.status==='admin'?'admin':u.status==='approved'?'accepté':'en attente')+'</small></b>';
    if(u.status!=='admin'){const mk=(t,c,f)=>{const x=document.createElement('button');x.textContent=t;x.className=c;x.onclick=async()=>{await f();render()};d.append(x)};
     if(u.status==='approved')mk('Retirer','no',()=>call({action:'set',phone:u.phone,status:'pending'}));else mk('Accepter','ok',()=>call({action:'set',phone:u.phone,status:'approved'}));
     mk('✕','no',()=>call({action:'del',phone:u.phone}))}
