@@ -272,7 +272,7 @@ const main=document.querySelector('main'),box=main.querySelector(':scope > div:n
 const aside=document.querySelector('aside'),bar=aside.querySelector('.bar'),exp=$('export'),res=$('result'),msg=$('msg');
 // page filtre (à construire ensemble)
 const sF=document.createElement('section');sF.innerHTML='<h2><i class="n">5</i>Filtre</h2><p style="color:#a8a8bd;margin:0">Ici on réglera la couleur de la vidéo selon l\'ADA du compte. À construire ensemble.</p>';box.appendChild(sF);
-sF.innerHTML='<h2><i class="n">5</i>Filtre</h2><input type="hidden" id="filt" value="none"><div id="fchips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div><label>Intensité <input type="range" id="fint" min="0" max="100" value="45"></label><div style="height:14px"></div><input type="hidden" id="rain" value="0"><button type="button" id="rainb">🌧 Filtre pluie : non</button><label style="margin-top:10px">Pluie (force) <input type="range" id="rint" min="10" max="100" value="55"></label>';
+sF.innerHTML='<h2><i class="n">5</i>Filtre</h2><input type="hidden" id="filt" value="none"><div id="fchips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div><label>Intensité <input type="range" id="fint" min="0" max="100" value="45"></label><div style="height:14px"></div><input type="hidden" id="rain" value="0"><button type="button" id="rainb">🌧 Filtre pluie : non</button><label style="margin-top:10px">Pluie (force) <input type="range" id="rint" min="10" max="100" value="60"></label>';
 [['none','Normal','#9a9aae'],['bleu','Bleu','#4fb3ff'],['orange','Orange','#ff8a1f'],['rouge','Rouge','#ff2a2a'],['violet','Violet','#8a3dff'],['rose','Rose','#ff4fa8']].forEach(([k,n,c])=>{const b=document.createElement('button');b.type='button';b.dataset.k=k;b.innerHTML='<i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:'+c+';margin-right:7px;vertical-align:-1px"></i>'+n;b.onclick=()=>{$('filt').value=k;$('filt').dispatchEvent(new Event('change',{bubbles:true}));mark()};$('fchips').appendChild(b)});
 const mark=()=>{[...$('fchips').children].forEach(b=>{const on=b.dataset.k===$('filt').value;b.style.outline=on?'2px solid #fff':'none'});const r=$('rain').value==='1';$('rainb').textContent='🌧 Filtre pluie : '+(r?'oui':'non');$('rainb').style.outline=r?'2px solid #fff':'none'};setInterval(mark,300);mark();
 $('rainb').onclick=()=>{$('rain').value=$('rain').value==='1'?'0':'1';$('rain').dispatchEvent(new Event('change',{bubbles:true}));mark()};
@@ -411,8 +411,95 @@ function setIntro(){introV=null;const f=audioFile;$('introbox').hidden=!(f&&f.ty
 function plan(t){const I=introV?(bgs.length&&num('intro')>0?num('intro'):1e9):0;if(I>0){if(t<I)return{i:-2,n:-1,gap:I-t,off:t};const p=base(t-I);if(!p.n)p.gap=Math.min(p.gap,t-I);return p}return base(t)}
 function base(t){if(!bgs.length)return{i:-1,n:0,gap:Infinity};let a=0,n=0;for(;;n++){const i=n%bgs.length,d=Math.max(.3,clips[i].d);if(t<a+d||n>500)return{i,n,gap:Math.min(n?t-a:Infinity,a+d-t),off:t-a};a+=d}}
 function draw(src,fadeOn=!!session){try{drawIn(src,fadeOn)}catch(e){console.error(e)}}
-let rainV=null;try{rainV=document.createElement('video');rainV.muted=rainV.loop=rainV.playsInline=true;rainV.preload='auto';rainV.src='rain.mp4';rainV.onloadeddata=()=>{if(!session)draw(words[0]?.a||0)};rainV.onerror=()=>{rainV=null}}catch(e){rainV=null}
+const rainV=null;
 const rainOn=()=>$('rain').value==='1';
+/* ===== Filtre pluie : gouttes sur une vitre (simulation + réfraction WebGL) ===== */
+const RFX=(()=>{
+ const o={ok:false},MW=540,MH=960,DT=1/30;let gl,pr,tb,td,rg,dm,dg,S=null,loc={};
+ try{
+  rg=document.createElement('canvas');gl=rg.getContext('webgl',{premultipliedAlpha:false,preserveDrawingBuffer:true,antialias:false});
+  if(gl){
+   const sh=(t,c)=>{const x=gl.createShader(t);gl.shaderSource(x,c);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x};
+   pr=gl.createProgram();
+   gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}'));
+   gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 uv;uniform sampler2D bg,dm;uniform vec2 px;uniform float K;
+void main(){vec4 m=texture2D(dm,uv);float h=m.r;float r=m.b*24.;vec3 c=texture2D(bg,uv).rgb;
+ if(h>.004){
+  float hx=texture2D(dm,uv+vec2(px.x,0.)).r-texture2D(dm,uv-vec2(px.x,0.)).r;
+  float hy=texture2D(dm,uv+vec2(0.,px.y)).r-texture2D(dm,uv-vec2(0.,px.y)).r;
+  vec2 n=vec2(hx,hy)*.5;
+  vec2 off=n*r*r*K*px;
+  vec3 s=texture2D(bg,uv+off).rgb;
+  float a=smoothstep(.004,.06,h);
+  float e=clamp(length(n)*r*.28,0.,1.);
+  s*=1.-.42*e;
+  float sp=max(dot(normalize(n+1e-5),normalize(vec2(1.,-1.))),0.);
+  s+=vec3(pow(sp,4.)*e*.55);
+  s+=vec3(.035*h);
+  c=mix(c,s,a);}
+ gl_FragColor=vec4(c,1.);}`));
+   gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error('link');
+   gl.useProgram(pr);
+   const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+   const pl=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(pl);gl.vertexAttribPointer(pl,2,gl.FLOAT,false,0,0);
+   const mk=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t};
+   tb=mk();td=mk();
+   gl.uniform1i(gl.getUniformLocation(pr,'bg'),0);gl.uniform1i(gl.getUniformLocation(pr,'dm'),1);
+   gl.uniform2f(gl.getUniformLocation(pr,'px'),1/MW,1/MH);gl.uniform1f(gl.getUniformLocation(pr,"K"),.45);
+   dm=document.createElement('canvas');dm.width=MW;dm.height=MH;dg=dm.getContext('2d');
+   o.ok=true;
+  }
+ }catch(e){o.ok=false;console.error('rain fx',e)}
+ const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ function init(R,W){
+  const rnd=rng(1234567),m=W/1080;
+  S={t:0,R,m,rnd,st:[],tr:[],tiny:[]};
+  const mkSt=(big)=>({x:rnd()*MW,y:rnd()*MH,r:(big?3+rnd()*3.4:1.2+rnd()*1.7)*m,life:2.5+rnd()*5,age:rnd()*5,big});
+  const n1=Math.round(1100*R),n2=Math.round(210*R);
+  for(let i=0;i<n1;i++)S.st.push(mkSt(false));for(let i=0;i<n2;i++)S.st.push(mkSt(true));
+  S.mkSt=mkSt;
+  const mkTr=(small)=>({x:rnd()*MW,y:rnd()*MH,r:(small?3.4+rnd()*2.6:6+rnd()*5)*m,wait:rnd()*3.5,v:0,vt:0,tt:0,acc:0,small});
+  S.mkTr=mkTr;
+  for(let i=0;i<Math.round(16*R)+2;i++)S.tr.push(mkTr(false));
+  for(let i=0;i<Math.round(34*R)+2;i++)S.tr.push(mkTr(true));
+ }
+ function step(){
+  const {rnd,m}=S;S.t+=DT;
+  for(const d of S.st){d.age+=DT;if(d.age>d.life){Object.assign(d,S.mkSt(d.big));d.age=0}}
+  for(let i=S.tiny.length-1;i>=0;i--){const d=S.tiny[i];d.age+=DT;if(d.age>d.life)S.tiny.splice(i,1)}
+  for(const d of S.tr){
+   if(d.wait>0){d.wait-=DT;continue}
+   d.tt-=DT;if(d.tt<=0){d.tt=.15+rnd()*.5;d.vt=rnd()<.28?rnd()*14:(55+rnd()*190)*m*(d.r/(7*m)>1.3?1.25:1)}
+   d.v+=(d.vt-d.v)*Math.min(1,DT*7);
+   const dy=d.v*DT;d.y+=dy;d.x+=Math.sin(d.y*.05+d.r)*.12*m;d.acc+=dy;
+   if(dy>0&&d.acc>(7+rnd()*8)*m&&S.tiny.length<1500){d.acc=0;S.tiny.push({x:d.x+(rnd()-.5)*1.2,y:d.y-d.r*.7,r:(.8+rnd()*1.5)*m*(d.small?.8:1),life:2+rnd()*4,age:0});d.r=Math.max(2.2*m,d.r-.035*m)}
+   if(d.y>MH+20||d.r<=2.3*m){Object.assign(d,S.mkTr(d.small));d.y=-rnd()*40;d.wait=rnd()*2.5}
+  }
+ }
+ function put(x,y,r,k){ // k=0..1 (apparition/disparition)
+  r*=k;if(r<.5)return;
+  const hg=dg.createRadialGradient(x,y,0,x,y,r);hg.addColorStop(0,'rgba(255,0,0,1)');hg.addColorStop(.55,'rgba(255,0,0,.9)');hg.addColorStop(.85,'rgba(255,0,0,.55)');hg.addColorStop(1,'rgba(255,0,0,0)');
+  dg.globalCompositeOperation='lighter';dg.fillStyle=hg;dg.fillRect(x-r,y-r,2*r,2*r);
+  dg.globalCompositeOperation='lighten';dg.fillStyle=`rgb(0,0,${Math.min(255,Math.round(r/24*255))})`;dg.beginPath();dg.arc(x,y,r*.98,0,6.2832);dg.fill();
+ }
+ o.draw=(t,R,g,W,H)=>{
+  if(!o.ok)return false;
+  if(!S||Math.abs(S.R-R)>.005||S.W!==W||t<S.t-1e-6||t-S.t>2){init(R,W);S.R=R;S.W=W;if(t>S.t+3)t=Math.min(t,400)}
+  let guard=0;while(S.t+DT<=t&&guard++<12000)step();
+  dg.globalCompositeOperation='source-over';dg.fillStyle='#000';dg.fillRect(0,0,MW,MH);
+  for(const d of S.st){const a=d.age,k=Math.min(1,a/.35)*Math.min(1,(d.life-a)/.7);put(d.x,d.y,d.r,Math.max(0,k))}
+  for(const d of S.tiny){const a=d.age;put(d.x,d.y,d.r,Math.max(0,Math.min(1,a/.2)*Math.min(1,(d.life-a)/.8)))}
+  for(const d of S.tr)put(d.x,d.y,d.r,1);
+  if(rg.width!==W||rg.height!==H){rg.width=W;rg.height=H}
+  gl.viewport(0,0,W,H);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tb);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,g.canvas);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,td);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,dm);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  g.drawImage(rg,0,0,W,H);return true;
+ };
+ return o;
+})();
 function drawIn(src,fadeOn){const W=cv.width,H=cv.height,sp=num('speed'),t=src/sp,p=plan(t);g.fillStyle='#000';g.fillRect(0,0,W,H);
  const BAN=$('ban').value==='1';if(BAN){g.save();g.translate(W/2,H/2);g.scale(-1.025,1.025);g.translate(-W/2,-H/2)}
  if(p.i===-2)cover(introV);else if(p.i>=0)cover(bgs[p.i]);else{const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#1b2a38');gr.addColorStop(1,'#050507');g.fillStyle=gr;g.fillRect(0,0,W,H)}
@@ -421,7 +508,7 @@ function drawIn(src,fadeOn){const W=cv.width,H=cv.height,sp=num('speed'),t=src/s
  if(BAN){const hu=+$('banh').value||0;g.save();g.globalCompositeOperation='color';g.globalAlpha=.07;g.fillStyle=`hsl(${hu},65%,50%)`;g.fillRect(0,0,W,H);g.globalCompositeOperation='soft-light';g.globalAlpha=.06;g.fillRect(0,0,W,H);g.restore()}
  {const FC={bleu:'#2f9bff',orange:'#ff8a1f',rouge:'#ff1f2d',violet:'#8a3dff',rose:'#ff4fa8'},fc=FC[$('filt').value];if(fc){const k=num('fint')/100;g.save();g.globalCompositeOperation='color';g.globalAlpha=Math.min(1,k*.75);g.fillStyle=fc;g.fillRect(0,0,W,H);g.globalCompositeOperation='soft-light';g.globalAlpha=Math.min(1,k*.8);g.fillRect(0,0,W,H);g.restore()}}
  const cd=p.i>=0?clips[p.i].d:(p.i===-2?(introV&&introV.duration)||9:9),half=(cd<=5?.8:1)/2;if(half&&fadeOn){const gap=Math.min(p.gap,outLen()-t,t+half);if(gap<half){g.fillStyle=`rgba(0,0,0,${Math.min(1,1-gap/half)})`;g.fillRect(0,0,W,H)}}
- {if($('rain').value==='1'&&rainV&&rainV.readyState>=2){const R=num('rint')/100;g.save();g.globalCompositeOperation='hard-light';g.globalAlpha=Math.min(1,.2+R*.8);cover(rainV);if(R>.7){g.globalAlpha=(R-.7)*2;cover(rainV)}g.restore()}
+ {if($('rain').value==='1'&&RFX.ok){RFX.draw(t,num('rint')/100,g,W,H)}
  else if($('rain').value==='1'){const R=num('rint')/100,sc=W/1080,N=Math.round(35+120*R),T=t;g.save();g.lineCap='round';
   const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
   for(let i=0;i<N;i++){const ty=rnd(i+222),x0=rnd(i)*1.3-.15,y0=rnd(i+999),sl=.2;let sp,len,al,wd;
