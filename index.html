@@ -155,18 +155,25 @@ body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:r
 #gate .ghost{background:rgba(255,255,255,.08);box-shadow:none}
 @media(max-width:900px){html,body{overflow-x:hidden;max-width:100vw}main,main>*,section,.row{min-width:0;max-width:100%;box-sizing:border-box}.row{flex-wrap:wrap}.row input,.row select{flex:1 1 100%;width:100%;max-width:100%;text-overflow:ellipsis}.row button{flex:1 1 40%}#export,#result,#result video{max-width:100%;box-sizing:border-box}}
 
-#home{position:fixed;inset:0;z-index:50;background:#07070d;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#home{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:50;background:#07070d;display:flex;flex-direction:column}
 #home[hidden]{display:none!important}
-#home:before{content:"";position:fixed;inset:0;background:radial-gradient(520px 380px at 12% -5%,rgba(91,59,255,.35),transparent 70%),radial-gradient(520px 420px at 100% 105%,rgba(255,61,139,.28),transparent 70%);pointer-events:none}
-.hwrap{position:relative;max-width:760px;margin:0 auto;padding:max(26px,env(safe-area-inset-top)) 18px 60px}
-.hlogo{font:900 15px system-ui;letter-spacing:3px;text-transform:uppercase;color:#a9a9c4;text-align:center;margin-bottom:18px}
-#hown{display:block;width:100%;padding:20px;font-size:19px;border-radius:18px;margin-bottom:6px}
-.hsub{text-align:center;color:#8d8da6;font:600 12.5px system-ui;margin:0 0 26px}
-#home h3{font:800 17px system-ui;margin:26px 0 12px;color:#fff}
-.hrow{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}.hrow::-webkit-scrollbar{display:none}
+#home:before{content:"";position:absolute;inset:0;background:radial-gradient(520px 380px at 12% -5%,rgba(91,59,255,.35),transparent 70%),radial-gradient(520px 420px at 100% 105%,rgba(255,61,139,.28),transparent 70%);pointer-events:none}
+.hscroll{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+.hwrap{max-width:560px;margin:0 auto;padding:max(26px,env(safe-area-inset-top)) 18px 70px}
+.hlogo{font:900 15px system-ui;letter-spacing:3px;text-transform:uppercase;color:#a9a9c4;text-align:center;margin-bottom:22px}
+#hmenu:not([hidden]){min-height:calc(100dvh - 140px);display:flex;align-items:center}#hmenu .sq3{width:100%}
+.sq3{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sq{position:relative;aspect-ratio:1/1;border-radius:22px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px;text-align:center;cursor:pointer;backdrop-filter:blur(8px)}
+.sq i{font-style:normal;font-size:38px;line-height:1}
+.sq b{font:800 15.5px system-ui;line-height:1.15}
+.sq small{font:600 11.5px system-ui;color:#b6b6cf}
+.sq.own{background:linear-gradient(135deg,#ff3b6b,#8a5cff 60%,#4da3ff);border-color:transparent;box-shadow:0 14px 34px -10px rgba(138,92,255,.7)}
+.sq.own small{color:#fff;opacity:.85}
+.sq3 .sq:nth-child(3){grid-column:1/-1;width:calc(50% - 6px);justify-self:center}
+.hhd{display:flex;align-items:center;gap:12px;margin-bottom:16px}.hhd b{font:800 19px system-ui}.hhd button{padding:9px 14px}
 .hgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .hcard{position:relative;flex:0 0 150px;aspect-ratio:9/14;border-radius:18px;overflow:hidden;background:#15151f;border:1px solid rgba(255,255,255,.1);cursor:pointer;padding:0}
-.hgrid .hcard{flex:none;width:100%}
+.hgrid .hcard{flex:none;width:100%;aspect-ratio:1/1}
 .hcard video,.hcard .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hcard .ph{background:linear-gradient(160deg,#5b3bff,#ff3d8b)}
 .hcard:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.82))}
@@ -634,13 +641,15 @@ const redraw=()=>{if(!session)draw(words.length?words[0].a+.001:0)};
 if(document.fonts)document.fonts.ready.then(redraw);
 
 </script>
-<div id="home" hidden><div class="hwrap">
+<div id="home" hidden><div class="hscroll"><div class="hwrap">
  <div class="hlogo">Studio Lyrics</div>
- <button class="go" id="hown">✨ Faire ma propre vidéo</button>
- <p class="hsub">ou choisis un son et crée en quelques secondes</p>
- <h3>🔥 Sons viraux du moment</h3><div class="hrow" id="hviral"></div>
- <h3>🤝 Campagnes des agences</h3><div class="hgrid" id="hcamp"></div>
-</div>
+ <div id="hmenu"><div class="sq3">
+  <button class="sq own" id="hown" type="button"><i>✨</i><b>Créer ma propre vidéo</b><small>Je pars de zéro</small></button>
+  <button class="sq" id="hbv" type="button"><i>🔥</i><b>Son viral</b><small>Sons du moment</small></button>
+  <button class="sq" id="hbc" type="button"><i>🤝</i><b>Son de campagne</b><small>Campagnes d'agences</small></button>
+ </div></div>
+ <div id="hlist" hidden><div class="hhd"><button id="hlb" type="button">←</button><b id="hlt">Titre</b></div><div class="hgrid" id="hgl"></div></div>
+</div></div>
 <div id="hsheet" hidden><div class="sh"><div class="hd"><button id="hback">←</button><b id="hst">Titre</b><button id="hx">✕</button></div><p class="st" id="hsd"></p><div class="gr" id="hgr"></div><div class="ft"><button class="go" id="hnext">Suivant</button></div></div></div>
 </div>
 <button id="homebtn" class="ghost" hidden>🏠 Accueil</button>
@@ -649,8 +658,8 @@ if(document.fonts)document.fonts.ready.then(redraw);
 (()=>{
 const $=id=>document.getElementById(id);
 let data=[],cur=null,startSel=null,aft=[],step=1;
-const show=()=>{$('home').hidden=false;$('homebtn').hidden=true;document.body.style.overflow='hidden'};
-const hide=()=>{$('home').hidden=true;$('homebtn').hidden=false;document.body.style.overflow=''};
+const show=()=>{menu();$('home').hidden=false;$('homebtn').hidden=true};
+const hide=()=>{$('home').hidden=true;$('homebtn').hidden=false};
 function vid(url,cls){const v=document.createElement('video');v.src=url+'#t=0.6';v.muted=true;v.playsInline=true;v.preload='metadata';if(cls)v.className=cls;return v}
 function card(c){const b=document.createElement('button');b.className='hcard';b.type='button';
  const first=(c.cover)?null:(c.starts&&c.starts[0]);
@@ -659,10 +668,13 @@ function card(c){const b=document.createElement('button');b.className='hcard';b.
  const tg=document.createElement('span');tg.className='tag';tg.textContent=c.demo?'EXEMPLE':(c.type==='viral'?'VIRAL':'CAMPAGNE');b.append(tg);
  const t=document.createElement('div');t.className='t';const n=document.createElement('b');n.textContent=c.title;const a=document.createElement('small');a.textContent=c.artist||'';t.append(n,a);b.append(t);
  b.onclick=()=>openSheet(c);return b}
-function render(){const v=$('hviral'),k=$('hcamp');v.replaceChildren();k.replaceChildren();
- const V=data.filter(c=>c.type==='viral'),K=data.filter(c=>c.type!=='viral');
- if(!V.length){const e=document.createElement('div');e.className='hempty';e.textContent='Bientôt : les sons du moment.';v.append(e)}else V.forEach(c=>v.append(card(c)));
- if(!K.length){const e=document.createElement('div');e.className='hempty';e.textContent='Bientôt : les campagnes des agences.';k.append(e)}else K.forEach(c=>k.append(card(c)))}
+function openList(kind){const gl=$('hgl');gl.replaceChildren();
+ const L=data.filter(c=>kind==='viral'?c.type==='viral':c.type!=='viral');
+ $('hlt').textContent=kind==='viral'?'🔥 Sons viraux':'🤝 Sons de campagne';
+ if(!L.length){const e=document.createElement('div');e.className='hempty';e.style.gridColumn='1/-1';e.textContent=kind==='viral'?'Bientôt : les sons du moment.':'Bientôt : les campagnes des agences.';gl.append(e)}else L.forEach(c=>gl.append(card(c)));
+ $('hmenu').hidden=true;$('hlist').hidden=false;$('home').querySelector('.hscroll').scrollTop=0}
+function menu(){$('hlist').hidden=true;$('hmenu').hidden=false}
+const render=()=>{};
 function tile(item,onTap){const b=document.createElement('button');b.type='button';b.className='tile';b.append(vid(item.url));const nb=document.createElement('span');nb.className='nb';b.append(nb);const nm=document.createElement('span');nm.className='nm';nm.textContent=item.name||'';b.append(nm);b.onclick=()=>onTap(item,b);return b}
 function paint(){const tiles=[...$('hgr').children];tiles.forEach(t=>{const it=t._it;let k=-1;if(step===1)k=(startSel===it)?0:-1;else k=aft.indexOf(it);t.classList.toggle('on',k>=0);t.querySelector('.nb').textContent=step===1?'✓':(k+1)});
  $('hnext').disabled=step===1?!startSel:aft.length!==3;$('hnext').style.opacity=$('hnext').disabled?.45:1;
@@ -694,7 +706,7 @@ async function build(){
 $('hnext').onclick=()=>{if(step===1){if(!startSel)return;step=2;grid()}else if(aft.length===3)build()};
 $('hback').onclick=()=>{if(step===2){step=1;grid()}else $('hsheet').hidden=true};
 $('hx').onclick=()=>$('hsheet').hidden=true;
-$('hown').onclick=hide;
+$('hown').onclick=hide;$('hbv').onclick=()=>openList('viral');$('hbc').onclick=()=>openList('camp');$('hlb').onclick=menu;
 $('homebtn').onclick=show;
 fetch('bank/campaigns.json?'+Date.now()).then(r=>r.ok?r.json():{campaigns:[]}).catch(()=>({campaigns:[]})).then(j=>{data=(j&&j.campaigns)||[];render()});
 const w=setInterval(()=>{if(!document.getElementById('gate')){clearInterval(w);show()}},150);
