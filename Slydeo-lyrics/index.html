@@ -194,11 +194,11 @@ body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:r
 <label>Police <select id="font"><option>League Spartan</option><option>Arial Black</option><option>Impact</option><option>Helvetica</option><option>Georgia</option><option>Courier New</option></select></label>
 <label>Couleur <input type="color" id="color" value="#66ffe6"></label>
 <button id="white">Blanc</button> <label>Taille <input type="range" id="size" min="50" max="160" value="100"></label>
-<label>Hauteur <input type="range" id="posy" min="0.15" max="0.85" step="0.01" value="0.513"></label>
+<label hidden>Hauteur <input type="range" id="posy" min="0.15" max="0.85" step="0.01" value="0.513"></label>
 <label hidden>Mots à l'écran <input type="number" id="group" value="1" min="1" max="5"></label>
-<label><input type="checkbox" id="upper" checked> Majuscules</label>
+<label hidden><input type="checkbox" id="upper" checked> Majuscules</label>
 <label hidden><input type="checkbox" id="pop"> Effet pop</label>
-<label><input type="checkbox" id="shadow" checked> Ombre</label></section>
+<label hidden><input type="checkbox" id="shadow" checked> Ombre</label></section>
 </div>
 <aside><div class="phone"><canvas id="cv" width="1080" height="1920"></canvas></div>
 <div id="msg">Importe un son pour commencer.</div>
@@ -462,7 +462,7 @@ document.fonts.load('800 50px "League Spartan"').then(()=>draw(0));
 document.querySelectorAll('section input,section select').forEach(el=>el.addEventListener('input',()=>{if(!session)draw(words[0]?.a||0)}));
 
 let dls=null,audioFile=null,bgFiles=[],pid=Date.now(),db=null,timer,loading=false;
-const FIELDS=['start','dur','intro','speed','reverb','cut','fade','dark','lang','paste','font','color','size','posy','group','upper','pop','shadow','res','fps'];
+const FIELDS=['start','dur','intro','speed','reverb','cut','fade','dark','lang','paste','font','color','size','group','pop','res','fps'];
 const req=r=>new Promise((ok,ko)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 const store=m=>db.transaction('p',m).objectStore('p');
 const noSave=()=>$('saved').textContent="Sauvegarde impossible sur ce navigateur.";
