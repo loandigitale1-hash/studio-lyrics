@@ -270,8 +270,10 @@ function adminUI(){
 const $=id=>document.getElementById(id);
 const main=document.querySelector('main'),box=main.querySelector(':scope > div:not(.hero)'),secs=[...box.querySelectorAll(':scope > section')];
 const aside=document.querySelector('aside'),bar=aside.querySelector('.bar'),exp=$('export'),res=$('result'),msg=$('msg');
+// page filtre (à construire ensemble)
+const sF=document.createElement('section');sF.innerHTML='<h2><i class="n">5</i>Filtre</h2><p style="color:#a8a8bd;margin:0">Ici on réglera la couleur de la vidéo selon l\'ADA du compte. À construire ensemble.</p>';box.appendChild(sF);
 // page 5 : export
-const s5=document.createElement('section');s5.innerHTML='<h2><i class="n">5</i>Exporter</h2>';
+const s5=document.createElement('section');s5.innerHTML='<h2><i class="n">6</i>Exporter</h2>';
 const opts=document.createElement('div');opts.className='row';opts.style.marginBottom='14px';
 [...bar.querySelectorAll('label')].forEach(l=>opts.appendChild(l));s5.append(opts,exp,res);box.appendChild(s5);
 // dock : lecture / stop + message à côté du téléphone
@@ -279,8 +281,8 @@ const side=document.createElement('div');side.className='dockside';
 const pb=document.createElement('div');pb.id='dockbtns';pb.append($('play'),$('stop'));
 side.append(msg,pb);aside.appendChild(side);bar.remove();
 // pages : [projets+son] [effet] [paroles] [style] [export]
-const pages=[[secs[1]],[secs[2]],[secs[3]],[secs[4]],[s5,secs[0]]];
-const names=['Son','Effet','Paroles','Style','Export'];
+const pages=[[secs[1]],[secs[2]],[secs[3]],[secs[4]],[sF],[s5,secs[0]]];
+const names=['Son','Effet','Paroles','Style','Filtre','Export'];
 const nav=document.createElement('nav');nav.id='steps';
 names.forEach((n,i)=>{const b=document.createElement('button');b.innerHTML='<i>'+(i+1)+'</i>'+n;b.onclick=()=>go(i);nav.appendChild(b)});
 main.insertBefore(nav,box);
