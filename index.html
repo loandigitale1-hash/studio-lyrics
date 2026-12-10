@@ -179,7 +179,7 @@ body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:r
 <label>Vitesse <select id="speed"><option value="1.12">Speed up</option><option value="1" selected>Normal</option><option value="0.92">Slowed</option></select></label>
 <label>Reverb <input type="range" id="reverb" min="0" max="1" step="0.05" value="0"></label><br>
 <label>Fonds (vidéos ou images) <input type="file" id="bg" accept="video/*,image/*" multiple></label><br>
-<div id="clips"></div><label hidden><input type="number" id="cut" value="3"></label><label>Fondu au noir (s) <input type="number" id="fade" value="0.8" min="0" max="3" step="0.1"></label>
+<div id="clips"></div><label hidden><input type="number" id="cut" value="3"></label><label hidden><input type="number" id="fade" value="0.8"></label>
 <label>Assombrir <input type="range" id="dark" min="0" max="0.8" step="0.05" value="0"></label><p>Le 1er clip de la liste ouvre la vidéo. Colonnes : durée à l'écran, puis seconde de départ dans le clip.</p></section>
 <section><h2><i class="n">3</i>Paroles</h2>
 <div id="scribe"><button id="autolyr" class="go">Trouver les paroles automatiquement</button>
@@ -348,7 +348,7 @@ function draw(src,fadeOn=!!session){try{drawIn(src,fadeOn)}catch(e){console.erro
 function drawIn(src,fadeOn){const W=cv.width,H=cv.height,sp=num('speed'),t=src/sp,p=plan(t);g.fillStyle='#000';g.fillRect(0,0,W,H);
  if(p.i===-2)cover(introV);else if(p.i>=0)cover(bgs[p.i]);else{const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#1b2a38');gr.addColorStop(1,'#050507');g.fillStyle=gr;g.fillRect(0,0,W,H)}
  g.fillStyle=`rgba(0,0,0,${num('dark')})`;g.fillRect(0,0,W,H);
- const half=num('fade')/2;if(half&&fadeOn){const gap=Math.min(p.gap,outLen()-t,t+half);if(gap<half){g.fillStyle=`rgba(0,0,0,${Math.min(1,1-gap/half)})`;g.fillRect(0,0,W,H)}}
+ const cd=p.i>=0?clips[p.i].d:(p.i===-2?(introV&&introV.duration)||9:9),half=(cd<=5?.8:1)/2;if(half&&fadeOn){const gap=Math.min(p.gap,outLen()-t,t+half);if(gap<half){g.fillStyle=`rgba(0,0,0,${Math.min(1,1-gap/half)})`;g.fillRect(0,0,W,H)}}
  let w;for(const x of words)if(src>=x.a)w=x;if(!w&&!words.length&&!session)w={t:'Ton texte ici',g:1,a:0,b:1e9};if(!w||src>w.b+.05)return;
  let text=$('upper').checked?w.t.toLocaleUpperCase('fr'):w.t;const u=W/1080;let px=num('size')*(w.g?1:.5)*u;
  const font=()=>g.font=`800 ${px}px "${$('font').value}", sans-serif`;font();const wide=g.measureText(text).width*.92;if(wide>W*.92){px*=W*.92/wide;font()}
