@@ -384,7 +384,15 @@ async function play(from=0,record=false){if(!buf)return say("Importe d'abord un 
   const p=plan(t);if(p.n!==ses.last){if(introV){if(p.i===-2){introV.playbackRate=sp;introV.currentTime=s+t*sp;introV.play().catch(()=>{})}else introV.pause()}bgs.forEach((b,j)=>{if(!b.play)return;if(j===p.i){b.currentTime=clips[j].s;b.play().catch(()=>{})}else b.pause()});ses.last=p.n}
   }catch(e){console.error(e)}draw(t*sp);requestAnimationFrame(loop)})()}
 
-$('play').onclick=e=>{e.target.blur();play(0)};$('stop').onclick=stop;$('export').onclick=()=>exportVideo();
+$('play').onclick=e=>{e.target.blur();play(0)};$('stop').onclick=stop;
+(function(){const ph=document.querySelector('aside .phone');if(!ph)return;
+ const st=document.createElement('style');st.textContent='#dockbtns{display:none!important}.pbtn{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;border:0;display:none;place-items:center;color:#fff;background:rgba(10,10,16,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 0 0 2px rgba(255,255,255,.35),0 10px 30px rgba(0,0,0,.5);cursor:pointer;z-index:5;padding:0;animation:pin .25s ease-out}.pbtn.on{display:grid}.pbtn svg{width:32px;height:32px;fill:#fff}@keyframes pin{from{opacity:0;transform:scale(.7)}}';document.head.append(st);
+ const b=document.createElement('button');b.className='pbtn';b.setAttribute('aria-label','Lecture');ph.append(b);
+ const PL='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',PA='<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+ let shown=false,tm;const sync=()=>{if(!session){b.innerHTML=PL;b.classList.add('on');shown=false}else if(shown){b.innerHTML=PA;b.classList.add('on')}else b.classList.remove('on')};
+ b.onclick=e=>{e.stopPropagation();if(session){shown=false;stop()}else play(0);sync()};
+ ph.addEventListener('click',e=>{if(e.target===b||!session)return;shown=!shown;clearTimeout(tm);if(shown)tm=setTimeout(()=>{shown=false;sync()},2500);sync()});
+ setInterval(sync,150);sync()})();$('export').onclick=()=>exportVideo();
 function wav16(pcm){const b=new ArrayBuffer(44+pcm.length*2),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
  w(0,'RIFF');v.setUint32(4,36+pcm.length*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,pcm.length*2,true);
  for(let i=0;i<pcm.length;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,pcm[i]))*32767,true);return new Blob([b],{type:'audio/wav'})}
