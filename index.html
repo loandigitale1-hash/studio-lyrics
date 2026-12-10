@@ -172,9 +172,9 @@ body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:r
 <div class="row"><select id="plist"></select> <button id="open">Ouvrir</button> <button id="del">Supprimer</button></div><div id="saved"></div></section>
 <section><h2><i class="n">1</i>Ton son <small style="font:600 12px system-ui;margin-left:4px">MP3 ou vidéo</small></h2>
 <input type="file" id="audio" accept="audio/*,video/*"><br><br>
-<div id="introbox" hidden><label><b>Vidéo importée visible pendant (s)</b> <input type="number" id="intro" value="0" min="0" step="0.1"> <small>0 = pendant tout le son</small></label></div><label>Début (s) <input type="number" id="start" value="0" min="0" step="0.1"></label>
-<label>Durée (s) <input type="number" id="dur" value="20" min="3" max="180"></label>
-<button id="best">Passage le plus fort</button></section>
+<div id="introbox" hidden><label><b>Vidéo importée visible pendant (s)</b> <input type="number" id="intro" value="0" min="0" step="0.1"> <small>0 = pendant tout le son</small></label></div><div style="display:flex;gap:14px;flex-wrap:nowrap;align-items:flex-end"><label style="flex:1;min-width:0;white-space:nowrap">Début (s) <input type="number" id="start" value="0" min="0" step="0.1" style="width:100%;box-sizing:border-box"></label>
+<label style="flex:1;min-width:0;white-space:nowrap">Durée (s) <input type="number" id="dur" value="20" min="3" max="180" style="width:100%;box-sizing:border-box"></label></div>
+<button id="best" hidden>Passage le plus fort</button></section>
 <section><h2><i class="n">2</i>Effet et fond</h2>
 <label>Vitesse <select id="speed"><option value="1.25">Speed up</option><option value="1.15">Speed up léger</option><option value="1" selected>Normal</option><option value="0.85">Slowed</option></select></label>
 <label>Reverb <input type="range" id="reverb" min="0" max="1" step="0.05" value="0"></label><br>
