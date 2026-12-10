@@ -28,9 +28,11 @@ module.exports = async (req, res) => {
       return res.status(204).end();
     }
     const fix = { ...MANUAL };
+    let suivies = 0;
     if (URL_ && TOKEN) {
       const [keys] = await redis([['SMEMBERS', 'cidx']]);
       const list = (keys || []).slice(0, 3000);
+      suivies = list.length;
       if (list.length) {
         const counts = await redis(list.map(k => ['SCARD', 'cv:' + k]));
         const best = {};
@@ -39,7 +41,7 @@ module.exports = async (req, res) => {
       }
     }
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
-    res.status(200).json({ fix });
+    res.status(200).json({ fix, base: Boolean(URL_ && TOKEN), suivies });
   } catch (e) {
     res.status(200).json({ fix: { ...MANUAL } });
   }
