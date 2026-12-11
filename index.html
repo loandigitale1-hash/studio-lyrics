@@ -654,7 +654,7 @@ async function play(from=0,record=false){if(!buf)return say("Importe d'abord un 
  const wet=num('reverb');if(wet){const n=Math.floor(ac.sampleRate*2.2),ir=ac.createBuffer(2,n,ac.sampleRate);
   for(let c=0;c<2;c++){const x=ir.getChannelData(c);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**3}
   const cvn=ac.createConvolver(),wg=ac.createGain();cvn.buffer=ir;wg.gain.value=wet;src.connect(cvn).connect(wg).connect(out)}
- const comp=ac.createDynamicsCompressor();comp.threshold.value=-6;out.connect(comp);
+ let comp=out;if(num('reverb')){comp=ac.createDynamicsCompressor();comp.threshold.value=-6;out.connect(comp)}
  const ses={src,out:comp,len,last:-2};
  if(record){const q=+$('res').value;cv.width=q;cv.height=q*16/9;const dest=ac.createMediaStreamDestination();comp.connect(dest);
   const stream=new MediaStream([...cv.captureStream(+$('fps').value).getVideoTracks(),...dest.stream.getAudioTracks()]);
@@ -765,7 +765,7 @@ async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!w
   const wet=num('reverb');if(wet){const n=Math.floor(sr*2.2),ir=off.createBuffer(2,n,sr);for(let c=0;c<2;c++){const x=ir.getChannelData(c);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**3}
    const cvn=off.createConvolver(),wg=off.createGain();cvn.buffer=ir;wg.gain.value=wet;src.connect(cvn).connect(wg).connect(out)}
   const comp=off.createDynamicsCompressor();comp.threshold.value=-6;{const F=Math.min(1,len);out.gain.setValueAtTime(1,Math.max(0,len-F));out.gain.linearRampToValueAtTime(0,len)}
-  out.connect(comp).connect(off.destination);src.start(0,s,d);const ab=await off.startRendering();
+  if(wet)out.connect(comp).connect(off.destination);else out.connect(off.destination);src.start(0,s,d);const ab=await off.startRendering();
   const {Muxer,ArrayBufferTarget}=await import('./mp4-muxer.mjs'),target=new ArrayBufferTarget();
   const mux=new Muxer({target,video:{codec:vc[0],width:W,height:H,frameRate:fps},audio:{codec:acd[0],numberOfChannels:2,sampleRate:sr},fastStart:'in-memory',firstTimestampBehavior:'offset'});
   const ve=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>err=e});ve.configure({codec:vc[1],width:W,height:H,bitrate:vb,framerate:fps,...(vc[0]==='avc'?{avc:{format:'avc'}}:{})});
