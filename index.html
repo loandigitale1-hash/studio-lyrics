@@ -225,7 +225,17 @@ body:has(#homebtn:not([hidden])) .hero{margin-top:46px}
 <div class="row"><input id="pname" placeholder="Nom du projet"> <button id="new" class="go">+ Nouveau</button></div>
 <div class="row"><select id="plist"></select> <button id="open">Ouvrir</button> <button id="del">Supprimer</button></div><div id="saved"></div></section>
 <section><h2><i class="n">1</i>Ton son <small style="font:600 12px system-ui;margin-left:4px">MP3 ou vidéo</small></h2>
-<input type="file" id="audio" accept="audio/*,video/*"><br><br>
+<input type="file" id="audio" accept="audio/*,video/*">
+<div id="tl" hidden><style>
+#tlscroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border-radius:10px;background:#0d0d10;margin-top:10px;padding:6px 0;touch-action:pan-x}#tlin{padding:0 22px;width:max-content}
+#tlstrip{position:relative;height:60px}#tlcv{position:absolute;left:0;top:0;height:60px;border-radius:4px}
+#tlsel{position:absolute;top:0;bottom:0;border-top:3px solid #fff;border-bottom:3px solid #fff;box-shadow:0 0 0 2000px rgba(0,0,0,.6);pointer-events:none}
+#tlsel i{position:absolute;top:-3px;bottom:-3px;width:20px;background:#fff;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center}
+#tlsel i::after{content:"";width:3px;height:22px;border-radius:2px;background:#222}
+#tlsel .l{left:-20px;border-radius:8px 0 0 8px}#tlsel .r{right:-20px;border-radius:0 8px 8px 0}
+#tlinfo{display:flex;justify-content:space-between;font-size:12px;opacity:.75;margin-top:6px}
+</style><div id="tlscroll"><div id="tlin"><div id="tlstrip"><canvas id="tlcv"></canvas><div id="tlsel"><i class="l"></i><i class="r"></i></div></div></div></div>
+<div id="tlinfo"><span id="tla"></span><b id="tld"></b><span id="tlb"></span></div></div><br><br>
 <div id="introbox" hidden><label><b>Vidéo importée visible pendant (s)</b> <input type="number" id="intro" value="0" min="0" step="0.1"> <small>0 = pendant tout le son</small></label><br><label>Caler l'image sur le son (s) <input type="number" id="ioff" value="0" step="0.05" style="width:80px"> <small>si l'image est en retard, mets un nombre positif</small></label></div><div style="display:flex;gap:14px;flex-wrap:nowrap;align-items:flex-end"><label style="flex:1;min-width:0;white-space:nowrap">Début (s) <input type="number" id="start" value="0" min="0" step="0.1" style="width:100%;box-sizing:border-box"></label>
 <label style="flex:1;min-width:0;white-space:nowrap">Durée (s) <input type="number" id="dur" value="20" min="3" max="180" style="width:100%;box-sizing:border-box"></label></div>
 <button id="best" hidden>Passage le plus fort</button></section>
@@ -681,6 +691,32 @@ document.addEventListener('click',e=>{if(e.target.closest('#words,#spread,#add,#
 try{const o=indexedDB.open('studio-lyrics',1);o.onupgradeneeded=()=>o.result.createObjectStore('p',{keyPath:'id'});o.onsuccess=()=>{db=o.result;refresh()};o.onerror=noSave}catch{noSave()}
 try{if(window.claude){$('scribe').hidden=true;$('dl').hidden=true;$('share').textContent='Enregistrer la vidéo';
  claude.use('downloads').then(d=>{dls=d;if(!d)say("Enregistrement de fichiers indisponible dans cette vue.")}).catch(()=>{})}}catch(e){}
+// ---------- timeline façon CapCut : on garde la partie entre les 2 poignées ----------
+(function(){const box=$('tl'),sc=$('tlscroll'),strip=$('tlstrip'),c=$('tlcv'),sel=$('tlsel'),x=c.getContext('2d');let pps=40,dur=0,job=0,lastS,lastD;
+ const fmt=v=>{v=Math.max(0,v);const m=Math.floor(v/60),r=(v-m*60).toFixed(1);return m+':'+(r<10?'0':'')+r};
+ function place(){if(!dur)return;const s=Math.max(0,num('start')),d=Math.max(.5,num('dur')),dd=Math.min(d,dur-s);sel.style.left=s*pps+'px';sel.style.width=dd*pps+'px';
+  $('tla').textContent=fmt(s);$('tlb').textContent=fmt(s+dd);$('tld').textContent=dd.toFixed(1)+' s';lastS=$('start').value;lastD=$('dur').value}
+ async function build(){const my=++job;box.hidden=!buf;if(!buf)return;dur=buf.duration;pps=Math.min(40,15000/dur);const W=Math.ceil(dur*pps),H=60;
+  strip.style.width=W+'px';c.width=W;c.height=H;c.style.width=W+'px';x.fillStyle='#1d1d24';x.fillRect(0,0,W,H);
+  const wave=()=>{const d=buf.getChannelData(0),step=d.length/W;x.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<W;i++){let m=0;const a=Math.floor(i*step),b=Math.min(d.length,a+step);for(let j=a;j<b;j+=8)m=Math.max(m,Math.abs(d[j]));const h=Math.max(1,m*(H-8));x.fillRect(i,H-4-h,1,h)}};
+  place();sc.scrollLeft=Math.max(0,num('start')*pps-40);
+  const f=audioFile;if(!(f&&f.type.startsWith('video'))){wave();return}
+  // miniatures de la vidéo, comme dans CapCut
+  const v=document.createElement('video');v.muted=v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(f);
+  try{await new Promise((ok,ko)=>{v.onloadeddata=ok;v.onerror=ko;setTimeout(ok,5000)})}catch(e){wave();return}
+  const tw=Math.max(20,Math.round(H*(v.videoWidth/v.videoHeight||.5625))),n=Math.ceil(W/tw),every=Math.max(1,Math.ceil(n/45));
+  for(let k=0;k<n;k+=every){if(my!==job)return;const t=Math.min(dur-.05,(k*tw+tw/2)/pps);await new Promise(r=>{let done=0;const fin=()=>{if(!done){done=1;r()}};v.onseeked=fin;v.currentTime=t;setTimeout(fin,1500)});
+   for(let j=k;j<Math.min(n,k+every);j++)try{x.drawImage(v,j*tw,0,tw,H)}catch(e){}}
+  URL.revokeObjectURL(v.src)}
+ function drag(which){return e=>{e.preventDefault();e.stopPropagation();const h=e.currentTarget;h.setPointerCapture(e.pointerId);stop();
+  const s0=num('start'),d0=Math.min(num('dur'),dur-num('start')),x0=e.clientX;
+  const mv=ev=>{const dt=(ev.clientX-x0)/pps;let s=s0,d=d0;
+   if(which==='l'){s=Math.min(Math.max(0,s0+dt),s0+d0-.5);d=s0+d0-s}else d=Math.min(Math.max(.5,d0+dt),dur-s0);
+   $('start').value=s.toFixed(2);$('dur').value=d.toFixed(2);place()};
+  const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);$('start').dispatchEvent(new Event('input'));$('start').dispatchEvent(new Event('change'))};
+  h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)}}
+ sel.querySelector('.l').addEventListener('pointerdown',drag('l'));sel.querySelector('.r').addEventListener('pointerdown',drag('r'));
+ let seen=null;setInterval(()=>{if(buf!==seen){seen=buf;build()}else if(dur&&($('start').value!==lastS||$('dur').value!==lastD))place()},300)})();
 draw(0);
 $('start').addEventListener('input',()=>{if(introV&&buf&&!session)introV.currentTime=seg().s+.01});
 // iPhone : le son Web Audio est coupé par le bouton silencieux -> on force la catégorie "lecture"
