@@ -584,7 +584,7 @@ function mediaAt(t){const p=plan(t);if(p.i===-2&&introV)return{el:introV,lt:Math
 // on attend que l'image demandée soit vraiment décodée (sinon iPhone redonne l'ancienne image)
 // ---------- décodage image par image (WebCodecs + mp4box) : images exactes, pas de saccades ----------
 const FO=new Map();
-function coverVF(f,rot){const W=cv.width,H=cv.height,w=f.displayWidth,h=f.displayHeight,r=rot%180!==0,k=Math.max(W/(r?h:w),H/(r?w:h));
+function coverVF(f,rot){const W=cv.width,H=cv.height,w=f.displayWidth||f.width,h=f.displayHeight||f.height,r=rot%180!==0,k=Math.max(W/(r?h:w),H/(r?w:h));
  g.save();g.translate(W/2,H/2);g.rotate(rot*Math.PI/180);g.drawImage(f,-w*k/2,-h*k/2,w*k,h*k);g.restore()}
 async function demux(blob){
  if(!window.MP4Box||!window.VideoDecoder||!blob)return null;
@@ -594,8 +594,9 @@ async function demux(blob){
   mp.onSamples=(id,u,list)=>{for(const x of list)smp.push(x)};mp.setExtractionOptions(tr.id,null,{nbSamples:1e9});mp.start();mp.flush();
   if(!smp.length)return null;
   let desc;for(const e of mp.getTrackById(tr.id).mdia.minf.stbl.stsd.entries){const b=e.avcC||e.hvcC||e.vpcC||e.av1C;if(b){const DSc=window.DataStream||MP4Box.DataStream,ds=new DSc(undefined,0,DSc.BIG_ENDIAN);b.write(ds);desc=new Uint8Array(ds.buffer,8)}}
-  const cfg={codec:tr.codec,codedWidth:tr.video.width,codedHeight:tr.video.height};if(desc)cfg.description=desc;
-  if(!(await VideoDecoder.isConfigSupported(cfg)).supported)return null;
+  const c0=tr.codec,cands=[c0];if(/^(hvc1|hev1)/.test(c0)){const b=c0.slice(4);for(const p of ['hvc1','hev1'])for(const x of ['','.B0','.90','.00','.B0.00'])cands.push(p+b+x)}
+  let cfg=null;for(const cd of cands){const t={codec:cd,codedWidth:tr.video.width,codedHeight:tr.video.height};if(desc)t.description=desc;try{if((await VideoDecoder.isConfigSupported(t)).supported){cfg=t;break}}catch(e){}}
+  if(!cfg)return null;
   const m=tr.matrix||[65536,0,0,0,65536,0],rot=((Math.round(Math.atan2(m[1],m[0])*180/Math.PI/90)*90)%360+360)%360;
   let off=0;try{const el=mp.getTrackById(tr.id).edts?.elst?.entries;if(el&&el.length){const e0=el.find(e=>e.media_time>=0);if(e0)off=e0.media_time*1e6/tr.timescale-(el[0].media_time<0?el[0].segment_duration*1e6/info.timescale:0)}}catch(e){}
   return{cfg,rot,S:smp.map(x=>({ts:x.cts*1e6/x.timescale-off,dur:x.duration*1e6/x.timescale,key:x.is_sync,data:x.data}))}}
@@ -608,6 +609,16 @@ function reader(D,t0){const T0=t0*1e6;let i=0;for(let k=0;k<D.S.length;k++)if(D.
   await new Promise(r=>setTimeout(r,1))}}
  return{async get(t){const T=t*1e6+800;if(!cur&&!nxt)nxt=await pull();while(nxt&&nxt.timestamp<=T){if(cur)cur.close();cur=nxt;nxt=await pull()}return cur||nxt},
   close(){try{dec.close()}catch(e){}out.forEach(f=>f.close());cur&&cur.close();nxt&&nxt.close()}}}
+function player(el,t0,H){const fr=[];let ended=false,stopped=false,cb=0;
+ const want=()=>{if(stopped)return;cb=el.requestVideoFrameCallback(async(now,m)=>{if(stopped)return;want();try{const k=Math.min(1,H/(el.videoHeight||H));fr.push({t:m.mediaTime,b:await createImageBitmap(el,{resizeWidth:Math.round((el.videoWidth||1)*k),resizeHeight:Math.round((el.videoHeight||1)*k)})})}catch(e){}
+  if(fr.length>10&&!el.paused)el.pause()})};
+ el.onended=()=>{ended=true};
+ const ready=(async()=>{el.pause();el.playbackRate=.25;await new Promise(r=>{let d=0;const f=()=>{if(!d){d=1;r()}};el.addEventListener('seeked',f,{once:true});el.currentTime=t0;setTimeout(f,1500)});want();try{await el.play()}catch(e){}})();
+ return{async get(t){await ready;const T=t+.004,lim=performance.now()+4000;
+   while(!ended&&performance.now()<lim&&!(fr.length&&fr[fr.length-1].t>=T)){if(el.paused&&fr.length<=10)el.play().catch(()=>{});await new Promise(r=>setTimeout(r,5))}
+   while(fr.length>1&&fr[1].t<=T){fr.shift().b.close()}
+   if(fr.length<=4&&el.paused&&!ended)el.play().catch(()=>{});return fr[0]&&fr[0].b},
+  close(){stopped=true;try{el.cancelVideoFrameCallback(cb)}catch(e){}el.pause();fr.forEach(f=>f.b.close())}}}
 function seekTo(v,tt){return new Promise(ok=>{if(Math.abs(v.currentTime-tt)<.004&&v.readyState>=2)return ok();let done=false,t1;
  const fin=()=>{if(done)return;done=true;clearTimeout(t1);v.removeEventListener('seeked',onS);ok()};
  // on exige une image dont l'heure correspond bien à la cible (sinon le navigateur redonne l'ancienne image : saccades)
@@ -644,9 +655,10 @@ async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!w
   const DM=new Map(),RD=new Map();say('Préparation des vidéos…');
   for(const v of [introV,...bgs])if(v&&v.play&&v._file&&!DM.has(v))DM.set(v,await demux(v._file));
   if(rainOn()&&rainV){try{DM.set(rainV,await demux(await (await fetch(rainV.currentSrc||rainV.src)).blob()))}catch(e){}}
-  const grab=async(el,lt)=>{const D=DM.get(el);if(!D){await seekTo(el,lt);return}
-   let r=RD.get(el);if(!r||lt<r.last-.001||lt>r.last+1.5){if(r)r.rd.close();r={rd:reader(D,lt),last:lt};RD.set(el,r)}
-   r.last=lt;FO.set(el,{vf:await r.rd.get(lt),rot:D.rot})};
+  const grab=async(el,lt)=>{const D=DM.get(el);
+   if(!D&&!el.requestVideoFrameCallback){await seekTo(el,lt);return}
+   let r=RD.get(el);if(!r||lt<r.last-.001||lt>r.last+1.5){if(r)r.rd.close();r={rd:D?reader(D,lt):player(el,lt,H),last:lt};RD.set(el,r)}
+   r.last=lt;const f=await r.rd.get(lt);if(f)FO.set(el,{vf:f,rot:D?D.rot:0});else await seekTo(el,lt)};
   try{
   for(let i=0;i<N;i++){if(err)throw err;const t=i/fps,m=mediaAt(t);if(m.el)await grab(m.el,m.lt);if(rainOn()&&rainV&&rainV.duration)await grab(rainV,t%rainV.duration);draw(t*sp,true);
    const vf=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});ve.encode(vf,{keyFrame:i%(fps*2)===0});vf.close();
