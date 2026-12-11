@@ -571,9 +571,9 @@ function flushFix(){if(!pending.size)return;const pairs=[...pending];pending.cle
 addEventListener('pagehide',flushFix);
 function list(){const box=$('words');box.innerHTML='';words.forEach((w,i)=>{const row=document.createElement('div');row.className='w';
  const mk=(k,type)=>{const el=document.createElement('input');el.type=type;if(type==='number'){el.step=0.05;el.value=w[k].toFixed(2)}else el.value=w[k];
-  el.oninput=()=>{w[k]=type==='number'?parseFloat(el.value)||0:el.value;draw(w.a)};if(k==='t')el.onchange=()=>queueFix(w);row.append(el)};
+  el.oninput=()=>{w[k]=type==='number'?parseFloat(el.value)||0:el.value;if(k==='t'){w.ed=true;$('paste').value=words.map(x=>x.t).join(' ')}draw(w.a)};if(k==='t')el.onchange=()=>queueFix(w);row.append(el)};
  mk('t','text');mk('a','number');mk('b','number');
- for(const [txt,fn] of [[w.g?'★':'☆',()=>{w.g=!w.g;list();save()}],['▶',()=>play(w.a/num('speed'))],['✕',()=>{words.splice(i,1);list()}]]){const b=document.createElement('button');b.textContent=txt;b.onclick=fn;row.append(b)}
+ for(const [txt,fn] of [[w.g?'★':'☆',()=>{w.g=!w.g;list();save()}],['▶',()=>play(w.a/num('speed'))],['✕',()=>{words.splice(i,1);$('paste').value=words.map(x=>x.t).join(' ');list()}]]){const b=document.createElement('button');b.textContent=txt;b.onclick=fn;row.append(b)}
  box.append(row)});draw(0)}
 const PETITS=new Set("le la les l un une des de du d au aux à a en et ou où mais donc or ni car que qu qui quoi dont ce c cet cette ces se s sa son ses ma mon mes ta ton tes notre nos votre vos leur leurs je j tu il elle on nous vous ils elles me m te t lui y ne n pas plus si dans sur sous avec sans pour par chez vers est es suis sont était ai as ont avait fait fais va vais vas peu très trop bien comme quand là ça cette tout tous toute dis dit moi toi eux the an of to in on and or but i you he she it we they my your is are was be me so".split(' '));
 function bare(t){return t.toLocaleLowerCase('fr').replace(/[^\p{L}\p{N}'’-]/gu,'').replace(/^(j|l|d|c|s|t|m|n|qu)['’]/,'')}
@@ -700,10 +700,39 @@ $('auto').onclick=async()=>{if(!buf)return say("Importe d'abord un son.");const 
  const btn=$('auto');btn.disabled=true;stop();
  try{const {s,d}=seg(),off=new OfflineAudioContext(1,Math.ceil(d*16000),16000),src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start(0,s,d);
   const pcm=(await off.startRendering()).getChannelData(0),{alignLyrics}=await import('./align.js');
+  if(words.length&&words.every(w=>isFinite(w.a))){const r=await realignChanged(t,pcm,d,alignLyrics);if(r!==null){list();save();say(r?r+' mot'+(r>1?'s':'')+' modifié'+(r>1?'s':'')+' recalé'+(r>1?'s':'')+', les autres n’ont pas bougé.':'Aucun mot modifié : rien à recaler.');return}}
   const st=await alignLyrics(pcm,t.map(w=>w.replace(/\*/g,'')),$('lang').value,say);
   words=t.map((w,i)=>({t:w.replace(/\*/g,''),g:w.includes('*'),a:st[i],b:Math.min(st[i+1]??d,st[i]+1.2)}));if(!t.some(w=>w.includes('*')))autoBig();list();save();
   say(words.length+' mots calés en écoutant le son. Lance la lecture pour vérifier.')}
  catch(e){console.error(e);say('Calage impossible : '+e.message)}finally{btn.disabled=false}};
+// recalage partiel : on garde les mots inchangés, on n'écoute que les passages modifiés
+async function realignChanged(t,pcm,d,alignLyrics){
+ const nt=t.map(w=>w.replace(/\*/g,'')),K=x=>bare(x)||x.toLowerCase(),O=words,n=O.length,m=nt.length;
+ const L=Array.from({length:n+1},()=>new Int32Array(m+1));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=(!O[i].ed&&K(O[i].t)===K(nt[j]))?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ const pairs=[];for(let i=0,j=0;i<n&&j<m;){if(!O[i].ed&&K(O[i].t)===K(nt[j])){pairs.push([i,j]);i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+ if(pairs.length<Math.max(1,Math.min(n,m)*.3))return null; // trop de changements : calage complet
+ const res=new Array(m);pairs.forEach(([i,j])=>{const w=O[i];res[j]={t:nt[j],o:w.o,g:t[j].includes('*')||w.g,a:w.a,b:w.b}});
+ const gaps=[];let pi=-1,pj=-1;for(const [i,j] of [...pairs,[n,m]]){if(j-pj>1||i-pi>1)gaps.push({pi,ci:i,j0:pj+1,j1:j});pi=i;pj=j}
+ let changed=0;
+ for(const G of gaps){const k=G.j1-G.j0;if(!k){const p=G.pi>=0?res[pairs.find(x=>x[0]===G.pi)[1]]:null,nx=G.ci<n?O[G.ci]:null;if(p&&nx)p.b=Math.min(Math.max(p.b,p.a+.1),nx.a);continue}
+  changed+=k;const prev=G.pi>=0?O[G.pi]:null,next=G.ci<n?O[G.ci]:null,rem=O.slice(G.pi+1,G.ci);
+  if(rem.length){// mots remplacés : on reprend leur place exacte (même nombre) ou on partage leur durée
+   const a0=rem[0].a,a1=Math.max(rem.at(-1).b,a0+.05*k),tk=nt.slice(G.j0,G.j1);let A;
+   if(rem.length===k)A=rem.map(w=>[w.a,w.b]);else{const wt=tk.map(x=>bare(x).length+1),S=wt.reduce((p,q)=>p+q,0);let c=a0;A=wt.map(v=>{const r=[c,c+(a1-a0)*v/S];c=r[1];return r})}
+   for(let x=0;x<k;x++){const j=G.j0+x,ow=rem.length===k?rem[x]:null;res[j]={t:nt[j],g:t[j].includes('*')||(ow?ow.g:(()=>{const b=bare(nt[j]);return b.length>=3&&!PETITS.has(b)})()),a:A[x][0],b:A[x][1]}}
+   continue}
+  const lo=prev?prev.a+.06:0,hi=next?next.a-.03:Math.min(d,(G.ci-1>G.pi&&O[G.ci-1]?O[G.ci-1].b:d))-.05;
+  const ws=Math.max(0,(prev?prev.a:0)-.25),we=Math.min(d,(next?next.b:d)+.25);
+  const toks=[...(prev?[prev.t]:[]),...nt.slice(G.j0,G.j1),...(next?[next.t]:[])];let st=null;
+  try{say('Écoute du passage modifié…');st=(await alignLyrics(pcm.subarray(Math.round(ws*16000),Math.round(we*16000)),toks,$('lang').value,()=>{})).slice(prev?1:0,(prev?1:0)+k).map(v=>v+ws)}catch(e){console.error(e)}
+  let A;const room=hi-lo;
+  if(st&&room>.04*k&&st.every((v,x)=>v>=lo-.15&&v<=hi+.15&&(!x||v>st[x-1]))){A=st.map(v=>Math.min(hi,Math.max(lo,v)));for(let x=1;x<k;x++)if(A[x]<=A[x-1])A[x]=A[x-1]+.02}
+  else{const a0=prev?Math.min(lo,(prev.a+prev.b)/2):Math.max(0,lo),span=Math.max(.05*k,(hi>a0?hi:a0+.3*k)-a0);A=nt.slice(G.j0,G.j1).map((_,x)=>a0+span*x/k)}
+  for(let x=0;x<k;x++){const j=G.j0+x;res[j]={t:nt[j],g:t[j].includes('*')||(()=>{const b=bare(nt[j]);return b.length>=3&&!PETITS.has(b)})(),a:A[x],b:0}}
+  if(prev){const pr=res[pairs.find(x=>x[0]===G.pi)[1]];pr.b=Math.min(pr.b,A[0])}}
+ for(let j=0;j<m;j++)if(!res[j].b||res[j].b<=res[j].a){const nx=res[j+1];res[j].b=Math.min(nx?nx.a:d,res[j].a+1.2);if(res[j].b<=res[j].a)res[j].b=res[j].a+.05}
+ words=res;return changed}
 function mediaAt(t){const p=plan(t);if(p.i===-2&&introV)return{el:introV,lt:Math.min(Math.max(0,seg().s+t*num('speed')+num('ioff')),(introV.duration||1e9)-.15)};
  if(p.i>=0&&bgs[p.i].play){const el=bgs[p.i],D=(el.duration||1e9)-.15;let lt=clips[p.i].s+p.off;if(lt>D)lt=lt%Math.max(.1,D);return{el,lt}}return{}}
 // on attend que l'image demandée soit vraiment décodée (sinon iPhone redonne l'ancienne image)
