@@ -289,7 +289,50 @@ window.__paywall=()=>{if(document.getElementById('pw'))return;const q=window.__q
  d.innerHTML='<style>#pw{position:fixed;inset:0;z-index:2000;background:rgba(6,6,10,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:grid;place-items:center;padding:20px;font-family:system-ui;animation:gin .4s}#pw .c{display:block!important;width:min(380px,100%);box-sizing:border-box;text-align:center;color:#fff;padding:28px 22px;border-radius:26px;background:rgba(18,18,28,.96);border:1px solid rgba(255,255,255,.16);box-shadow:0 0 60px rgba(138,92,255,.4)}#pw .c>*{display:block!important;width:100%;box-sizing:border-box;position:static!important}#pw h3{margin:0 0 8px;font-size:23px}#pw p{margin:0 0 16px;color:#b6b6ca;font-size:15px;line-height:1.45}#pw .pr{font-size:30px;font-weight:800;margin:0 0 14px;background:linear-gradient(90deg,#ff3b6b,#8a5cff,#27e0ff);-webkit-background-clip:text;background-clip:text;color:transparent}#pw button{width:100%;height:54px!important;padding:0 12px!important;line-height:1.2;display:flex!important;align-items:center;justify-content:center;border:0;border-radius:14px;font:700 16px system-ui;color:#fff;margin-top:8px;background:linear-gradient(90deg,#ff3b6b,#8a5cff,#27e0ff)}#pw button.g{background:rgba(255,255,255,.1)}</style><div class="c"><h3>🔒 Débloque la version Pro</h3><p>Tu as utilisé ta vidéo gratuite. '+when+'<br><br>Avec le Pro : <b>2 vidéos par jour</b>.</p><div class="pr">9,99 € / mois</div><button id="pwsend">Envoyer ma demande</button><button class="g" id="pwx">Plus tard</button></div>';
  document.body.append(d);d.querySelector('#pwx').onclick=()=>d.remove();
  d.querySelector('#pwsend').onclick=()=>{location.href='https://wa.me/'+NUM+'?text='+encodeURIComponent('Bonjour, je suis « '+pseudo+' ». Je souhaite intégrer le Pro pour 9,99 €/mois (2 vidéos par jour).')}};
-const open=(admin,q)=>{clearInterval(poll);window.__admin=admin;if(q)window.__q=q;g.classList.add('out');setTimeout(()=>g.remove(),600);if(admin)adminUI()};
+const open=(admin,q)=>{clearInterval(poll);window.__admin=admin;if(q)window.__q=q;if(!admin&&ls.get('sl_welcome')!=='1'){window.__welcome(pseudo||ls.get('sl_pseudo')||'',()=>ls.set('sl_welcome','1'))}g.classList.add('out');setTimeout(()=>g.remove(),600);if(admin)adminUI()};
+/* ===== animation de bienvenue (une seule fois, quand le compte est accepté) ===== */
+window.__welcome=(name,done)=>{if(document.getElementById('wlx'))return;const st=document.createElement('style');st.textContent=WLCSS;document.head.append(st);
+ const w=document.createElement('div');w.id='wlx';
+ w.innerHTML='<div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><canvas></canvas><div class="ic"><svg viewBox="0 0 24 24" fill="#fff"><path d="M9 18.5a3 3 0 1 1-2-2.83V6.2a1 1 0 0 1 .76-.97l10-2.5A1 1 0 0 1 19 3.7v11.8a3 3 0 1 1-2-2.83V7.28l-8 2v9.22Z"/></svg></div><h1></h1><div class="nm"></div><div class="ur">sur <b>lyrics.slydeo.app</b></div><div class="bd"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12"/><path d="M6.5 12.5l3.6 3.4 7.4-7.6"/></svg>Ton compte est validé</div><button class="cta">C\'est parti</button>';
+ w.querySelector('h1').innerHTML=[...'Bienvenue'].map((c,i)=>'<span style="animation-delay:'+(1+i*.06).toFixed(2)+'s">'+c+'</span>').join('');
+ w.querySelector('.nm').textContent=String(name||'').slice(0,24);document.body.append(w);
+ const cv=w.querySelector('canvas'),g=cv.getContext('2d'),t0=performance.now();let P=[],fired=false,alive=true;
+ const fit=()=>{const d=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*d;cv.height=innerHeight*d;g.setTransform(d,0,0,d,0,0)};fit();addEventListener('resize',fit);
+ const C=['#ff3d7f','#a855f7','#3b82f6','#ffd1ea','#ffffff'];
+ (function loop(now){if(!alive)return;if(!fired&&now-t0>2550){fired=true;const r=w.querySelector('.ic').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+   for(let i=0;i<110;i++){const a=Math.random()*Math.PI*2,s=4+Math.random()*9;P.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s-3,r:3+Math.random()*5,c:C[i%5],rot:Math.random()*6,vr:(Math.random()-.5)*.4,n:i%9===0,l:1})}}
+  g.clearRect(0,0,innerWidth,innerHeight);
+  for(const p of P){p.vy+=.22;p.vx*=.985;p.vy*=.985;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;p.l-=.007;if(p.l<=0)continue;g.save();g.globalAlpha=Math.min(1,p.l*1.5);g.translate(p.x,p.y);g.rotate(p.rot);g.fillStyle=p.c;
+   if(p.n){g.font='800 '+(p.r*4)+'px system-ui';g.fillText('♪',-p.r,p.r)}else g.fillRect(-p.r,-p.r/2,p.r*2,p.r);g.restore()}
+  P=P.filter(p=>p.l>0&&p.y<innerHeight+40);requestAnimationFrame(loop)})(t0);
+ w.querySelector('.cta').onclick=()=>{w.style.opacity=0;w.style.transform='scale(1.08)';setTimeout(()=>{alive=false;removeEventListener('resize',fit);w.remove();st.remove();done&&done()},500)}};
+const WLCSS=`#wlx{position:fixed;inset:0;z-index:3000;background:#07050c;color:#fff;font-family:"League Spartan",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;perspective:900px;padding:env(safe-area-inset-top) 24px env(safe-area-inset-bottom);text-align:center;transition:opacity .5s,transform .5s}
+#wlx .orb{position:absolute;border-radius:50%;filter:blur(60px);opacity:0;animation:wlOrb 1.6s ease-out forwards,wlDrift 9s ease-in-out infinite alternate}
+#wlx .o1{width:70vmax;height:70vmax;background:radial-gradient(circle,#ff3d7f,transparent 65%);left:-30vmax;top:-25vmax}
+#wlx .o2{width:65vmax;height:65vmax;background:radial-gradient(circle,#a855f7,transparent 65%);right:-30vmax;top:20vh;animation-delay:.2s,0s}
+#wlx .o3{width:60vmax;height:60vmax;background:radial-gradient(circle,#3b82f6,transparent 65%);left:-10vmax;bottom:-35vmax;animation-delay:.4s,0s}
+@keyframes wlOrb{to{opacity:.55}}@keyframes wlDrift{to{transform:translate(6vmax,-5vmax) scale(1.12)}}
+#wlx canvas{position:absolute;inset:0;width:100%!important;height:100%!important;pointer-events:none;background:transparent!important;border-radius:0!important;box-shadow:none!important;border:0!important;max-width:none!important}
+#wlx .ic{position:relative;width:118px;height:118px;border-radius:32px;background:linear-gradient(135deg,#ff3d7f,#a855f7 55%,#3b82f6);display:grid;place-items:center;box-shadow:0 24px 60px rgba(168,85,247,.55),inset 0 2px 0 rgba(255,255,255,.35);transform:rotateY(90deg) scale(.4);opacity:0;animation:wlFlip 1s cubic-bezier(.2,1.4,.4,1) .35s forwards}
+#wlx .ic svg{width:62px;height:62px}
+#wlx .ic::after{content:"";position:absolute;inset:-14px;border-radius:44px;border:3px solid rgba(255,255,255,.7);opacity:0;animation:wlRing 1.4s ease-out 1.05s}
+@keyframes wlFlip{60%{opacity:1}to{transform:rotateY(0) scale(1);opacity:1}}@keyframes wlRing{0%{opacity:.9;transform:scale(.85)}to{opacity:0;transform:scale(1.5)}}
+#wlx h1{margin:34px 0 0;font-weight:800;font-size:clamp(52px,16vw,96px);letter-spacing:-.02em;line-height:1}
+#wlx h1 span{display:inline-block;opacity:0;transform:translateY(-40px) rotateX(-95deg);transform-origin:50% 100%;animation:wlDrop .7s cubic-bezier(.2,1.5,.4,1) forwards;background:linear-gradient(180deg,#fff 30%,#ffd6ec);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #c13ad8) drop-shadow(0 2px 0 #a62fc4) drop-shadow(0 3px 0 #8a27b0) drop-shadow(0 4px 0 #6f1f98) drop-shadow(0 5px 0 #571a80) drop-shadow(0 14px 18px rgba(0,0,0,.55))}
+@keyframes wlDrop{to{opacity:1;transform:none}}
+#wlx .nm{margin-top:10px;font-weight:800;font-size:clamp(34px,10vw,58px);background:linear-gradient(90deg,#ff3d7f,#a855f7,#3b82f6,#ff3d7f);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;transform:translateY(16px) scale(.9);animation:wlUp .6s cubic-bezier(.2,1.3,.4,1) 1.75s forwards,wlShine 3s linear 2.2s infinite;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@keyframes wlUp{to{opacity:1;transform:none}}@keyframes wlShine{to{background-position:-300% 0}}
+#wlx .ur{margin-top:22px;font-weight:800;font-size:clamp(17px,4.8vw,24px);color:rgba(255,255,255,.75);opacity:0;animation:wlUp .5s ease-out 2.35s forwards}
+#wlx .ur b{display:inline-block;clip-path:inset(0 100% 0 0);animation:wlWipe .8s cubic-bezier(.6,0,.2,1) 2.6s forwards;background:linear-gradient(90deg,#fff,#ffd1ea);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes wlWipe{to{clip-path:inset(0 0 0 0)}}
+#wlx .bd{margin-top:28px;display:inline-flex;align-items:center;gap:10px;padding:11px 18px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-weight:800;font-size:16px;opacity:0;transform:scale(.6);animation:wlPop .55s cubic-bezier(.2,1.6,.4,1) 3.3s forwards}
+#wlx .bd svg{width:24px;height:24px}#wlx .bd circle{fill:#22c55e}#wlx .bd path{fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;animation:wlTick .45s ease-out 3.65s forwards}
+@keyframes wlPop{to{opacity:1;transform:none}}@keyframes wlTick{to{stroke-dashoffset:0}}
+#wlx .cta{position:relative;overflow:hidden;margin-top:34px;border:0;border-radius:18px;padding:18px 46px;font:800 20px "League Spartan",system-ui;color:#fff;cursor:pointer;background:linear-gradient(90deg,#ff3d7f,#a855f7,#3b82f6);box-shadow:0 14px 40px rgba(255,61,127,.45);opacity:0;transform:translateY(24px);animation:wlUp .6s cubic-bezier(.2,1.3,.4,1) 4.1s forwards}
+#wlx .cta::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:wlSweep 2.4s ease-in-out 4.8s infinite}
+@keyframes wlSweep{0%{left:-60%}45%,100%{left:130%}}
+@media (prefers-reduced-motion:reduce){#wlx *,#wlx *::before,#wlx *::after{animation-duration:.01s!important;animation-delay:0s!important}}`;
+
 const show=n=>{g.querySelectorAll('.step').forEach(s=>s.classList.toggle('on',s.id===n))};
 const saved=ls.get('sl_token');if(saved)api({action:'me',token:saved}).then(r=>{if(r.status==='approved')open(r.admin,r);else if(r.err==='session'){ls.set('sl_token','');window.__token=''}});
 let pseudo=ls.get('sl_pseudo')||'';if(pseudo)$('gpseudo').value=pseudo;
