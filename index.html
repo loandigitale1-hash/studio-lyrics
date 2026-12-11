@@ -289,7 +289,7 @@ window.__paywall=()=>{if(document.getElementById('pw'))return;const q=window.__q
  d.innerHTML='<style>#pw{position:fixed;inset:0;z-index:2000;background:rgba(6,6,10,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:grid;place-items:center;padding:20px;font-family:system-ui;animation:gin .4s}#pw .c{display:block!important;width:min(380px,100%);box-sizing:border-box;text-align:center;color:#fff;padding:28px 22px;border-radius:26px;background:rgba(18,18,28,.96);border:1px solid rgba(255,255,255,.16);box-shadow:0 0 60px rgba(138,92,255,.4)}#pw .c>*{display:block!important;width:100%;box-sizing:border-box;position:static!important}#pw h3{margin:0 0 8px;font-size:23px}#pw p{margin:0 0 16px;color:#b6b6ca;font-size:15px;line-height:1.45}#pw .pr{font-size:30px;font-weight:800;margin:0 0 14px;background:linear-gradient(90deg,#ff3b6b,#8a5cff,#27e0ff);-webkit-background-clip:text;background-clip:text;color:transparent}#pw button{width:100%;height:54px!important;padding:0 12px!important;line-height:1.2;display:flex!important;align-items:center;justify-content:center;border:0;border-radius:14px;font:700 16px system-ui;color:#fff;margin-top:8px;background:linear-gradient(90deg,#ff3b6b,#8a5cff,#27e0ff)}#pw button.g{background:rgba(255,255,255,.1)}</style><div class="c"><h3>🔒 Débloque la version Pro</h3><p>Tu as utilisé ta vidéo gratuite. '+when+'<br><br>Avec le Pro : <b>2 vidéos par jour</b>.</p><div class="pr">9,99 € / mois</div><button id="pwsend">Envoyer ma demande</button><button class="g" id="pwx">Plus tard</button></div>';
  document.body.append(d);d.querySelector('#pwx').onclick=()=>d.remove();
  d.querySelector('#pwsend').onclick=()=>{location.href='https://wa.me/'+NUM+'?text='+encodeURIComponent('Bonjour, je suis « '+pseudo+' ». Je souhaite intégrer le Pro pour 9,99 €/mois (2 vidéos par jour).')}};
-const open=(admin,q)=>{clearInterval(poll);window.__admin=admin;if(q)window.__q=q;{const needOnb=!admin&&ls.get('sl_onb')!=='1';if(!admin&&ls.get('sl_welcome')!=='1'){window.__welcome(pseudo||ls.get('sl_pseudo')||'',()=>{ls.set('sl_welcome','1');if(needOnb)window.__onboard()})}else if(needOnb)setTimeout(()=>window.__onboard(),650)}g.classList.add('out');setTimeout(()=>g.remove(),600);if(admin)adminUI()};
+const open=(admin,q)=>{clearInterval(poll);window.__admin=admin;if(q)window.__q=q;{const needOnb=!admin&&ls.get('sl_onb')!=='1';let mid=null;try{mid=JSON.parse(sessionStorage.getItem('onb_state')||'null')}catch(e){}if(needOnb&&mid&&!mid.demo){ls.set('sl_welcome','1')}if(!admin&&ls.get('sl_welcome')!=='1'){window.__welcome(pseudo||ls.get('sl_pseudo')||'',()=>{ls.set('sl_welcome','1');if(needOnb)window.__onboard()})}else if(needOnb)setTimeout(()=>window.__onboard(),650)}g.classList.add('out');setTimeout(()=>g.remove(),600);if(admin)adminUI()};
 /* ===== parcours d'arrivée : agences de clipping + tuto ===== */
 const AGENCES=[
  {id:'naiart',n:'Naiart',c:'#ff3d7f',u:'https://clipping.naiart.fr/ref/CLIP-2A5A52717D',d:'Publie des clips sur leurs campagnes, fais des vues et sois payé. Tu gardes 100 % de tes gains.'},
@@ -307,7 +307,8 @@ window.__onboard=(demo)=>{if(document.getElementById('onb'))return;const st=docu
  +'<section class="scr" data-s="5"><div class="top"><span></span>'+dots(3)+'<span></span></div><h2>Comment marche <em>le site</em></h2><p class="s">1 minute pour tout comprendre : son, paroles, clips, style et export.</p><video src="tuto.mp4" poster="tuto.jpg" controls playsinline preload="metadata"></video><div class="cta2"><button class="btn" data-end>Commencer</button><button class="btn ghost" data-end>Passer</button></div></section><div class="toast"></div>';
  document.body.append(o);
  const sel=new Set(),inp=o.querySelector('.other input'),ok=o.querySelector('[data-ok]'),toast=m=>{const t=o.querySelector('.toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)};
- const go=n=>{o.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x.dataset.s===String(n)));o.querySelectorAll('video').forEach(v=>{if(String(n)!=='5')v.pause()});
+ const keep=n=>{try{sessionStorage.setItem('onb_state',JSON.stringify({n:String(n),sel:[...sel],other:inp.value,demo:!!demo}))}catch(e){}};
+ const go=n=>{keep(n);o.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x.dataset.s===String(n)));o.querySelectorAll('video').forEach(v=>{if(String(n)!=='5')v.pause()});
   if(String(n)==='3'){const r=AGENCES.filter(a=>!sel.has(a.id));o.querySelector('[data-rest]').innerHTML=r.length?r.map(card).join(''):'<div class="card"><b>Tu as déjà toutes nos agences 🔥</b><p style="margin:8px 0 0">Tu es prêt pour toutes les campagnes.</p></div>'}};
  const upd=()=>{ok.disabled=!sel.size&&!inp.value.trim()};
  o.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-ag],[data-add],[data-ok],[data-end],.join');if(!t)return;
@@ -317,9 +318,15 @@ window.__onboard=(demo)=>{if(document.getElementById('onb'))return;const st=docu
   else if(t.hasAttribute('data-ok')){if(inp.value.trim())toast('« '+inp.value.trim()+' » envoyée à l\'équipe ✓');go(3)}
   else if(t.classList.contains('join')){t.textContent='✓ Inscription ouverte';t.classList.add('done')}
   else if(t.hasAttribute('data-end')){if(!demo){api({action:'onboard',token:window.__token,ag:[...sel],other:inp.value.trim()});ls.set('sl_onb','1')}
+   try{sessionStorage.removeItem('onb_state')}catch(e){}removeEventListener('pageshow',repaint);document.removeEventListener('visibilitychange',repaint);
    o.style.transition='opacity .45s';o.style.opacity=0;setTimeout(()=>{o.remove();st.remove()},450)}});
- inp.addEventListener('input',upd);go(1)};
-if(/[?&]demo=bienvenue/.test(location.search))setTimeout(()=>window.__welcome(ls.get('sl_pseudo')||'Loan',()=>window.__onboard(true)),300);
+ inp.addEventListener('input',()=>{upd();keep(o.querySelector('.scr.on')?.dataset.s||1)});
+ // au retour depuis la page d'une agence, iPhone peut laisser l'écran noir : on force le réaffichage
+ const repaint=()=>{if(document.visibilityState==='hidden'||!o.isConnected)return;o.style.display='none';void o.offsetHeight;o.style.display='';o.querySelectorAll('.st').forEach(x=>{x.style.opacity=1;x.style.transform='none'})};
+ addEventListener('pageshow',repaint);document.addEventListener('visibilitychange',repaint);
+ let saved=null;try{saved=JSON.parse(sessionStorage.getItem('onb_state')||'null')}catch(e){}
+ if(saved&&!!saved.demo===!!demo){(saved.sel||[]).forEach(id=>{sel.add(id);o.querySelector('[data-ag="'+id+'"]')?.classList.add('sel')});if(saved.other){inp.value=saved.other;o.querySelector('.other').classList.add('on')}upd();go(saved.n||1)}else go(1)};
+if(/[?&]demo=bienvenue/.test(location.search))setTimeout(()=>{let st=null;try{st=JSON.parse(sessionStorage.getItem('onb_state')||'null')}catch(e){}if(st&&st.demo)window.__onboard(true);else window.__welcome(ls.get('sl_pseudo')||'Loan',()=>window.__onboard(true))},300);
 const ONBCSS=`#onb{position:fixed;inset:0;z-index:2990;background:#07050c;color:#fff;font-family:"League Spartan",system-ui,sans-serif}
 #onb .scr{position:absolute;inset:0;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 22px) 22px calc(env(safe-area-inset-bottom) + 22px);overflow-y:auto;max-width:560px;margin:0 auto}
 #onb .scr.on{display:flex;animation:onbIn .45s cubic-bezier(.2,1,.4,1)}
