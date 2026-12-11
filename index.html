@@ -226,7 +226,7 @@ body:has(#homebtn:not([hidden])) .hero{margin-top:46px}
 <div class="row"><select id="plist"></select> <button id="open">Ouvrir</button> <button id="del">Supprimer</button></div><div id="saved"></div></section>
 <section><h2><i class="n">1</i>Ton son <small style="font:600 12px system-ui;margin-left:4px">MP3 ou vidéo</small></h2>
 <input type="file" id="audio" accept="audio/*,video/*"><br><br>
-<div id="introbox" hidden><label><b>Vidéo importée visible pendant (s)</b> <input type="number" id="intro" value="0" min="0" step="0.1"> <small>0 = pendant tout le son</small></label></div><div style="display:flex;gap:14px;flex-wrap:nowrap;align-items:flex-end"><label style="flex:1;min-width:0;white-space:nowrap">Début (s) <input type="number" id="start" value="0" min="0" step="0.1" style="width:100%;box-sizing:border-box"></label>
+<div id="introbox" hidden><label><b>Vidéo importée visible pendant (s)</b> <input type="number" id="intro" value="0" min="0" step="0.1"> <small>0 = pendant tout le son</small></label><br><label>Caler l'image sur le son (s) <input type="number" id="ioff" value="0" step="0.05" style="width:80px"> <small>si l'image est en retard, mets un nombre positif</small></label></div><div style="display:flex;gap:14px;flex-wrap:nowrap;align-items:flex-end"><label style="flex:1;min-width:0;white-space:nowrap">Début (s) <input type="number" id="start" value="0" min="0" step="0.1" style="width:100%;box-sizing:border-box"></label>
 <label style="flex:1;min-width:0;white-space:nowrap">Durée (s) <input type="number" id="dur" value="20" min="3" max="180" style="width:100%;box-sizing:border-box"></label></div>
 <button id="best" hidden>Passage le plus fort</button></section>
 <section><h2><i class="n">2</i>Effet et fond</h2>
@@ -263,6 +263,7 @@ body:has(#homebtn:not([hidden])) .hero{margin-top:46px}
 <div id="result" hidden><h2>Ta vidéo</h2><video id="out" controls playsinline style="width:100%;border-radius:12px"></video>
 <p><button id="share" class="go">Enregistrer / Partager</button> <a id="dl" style="color:#fff">Télécharger</a></p></div></aside>
 </main>
+<script src="mp4box.all.min.js"></script>
 <script>
 (function(){try{
 const $=id=>document.getElementById(id),g=$('gate');if(!g)return;
@@ -421,7 +422,7 @@ $('start').onchange=$('dur').onchange=()=>{stop();words=[];list();say('Passage m
 $('speed').onchange=()=>stop();
 $('bg').onchange=e=>{setBg([...e.target.files]);save()};
 function setBg(files,meta){bgFiles=files;clips=files.map((f,i)=>meta&&meta[i]||{d:3,s:0});clipList();bgs=files.map(f=>{const u=URL.createObjectURL(f);
- if(f.type.startsWith('video')){const v=document.createElement('video');v.src=u;v.muted=v.loop=v.playsInline=true;v.onseeked=()=>{if(!session)draw(0)};v.preload='auto';v.onloadeddata=()=>draw(0);return v}
+ if(f.type.startsWith('video')){const v=document.createElement('video');v._file=f;v.src=u;v.muted=v.loop=v.playsInline=true;v.onseeked=()=>{if(!session)draw(0)};v.preload='auto';v.onloadeddata=()=>draw(0);return v}
  const i=new Image();i.onload=()=>draw(0);i.src=u;return i});draw(0)}
 
 // corrections apprises : le site corrige tout seul les mots que Scribe rate souvent
@@ -452,7 +453,7 @@ function mark(){if(tapping===null||!session)return;
 addEventListener('keydown',e=>{if(e.code==='Space'&&tapping!==null){e.preventDefault();mark()}});
 $('tapbtn').onpointerdown=e=>{e.preventDefault();mark()};
 $('add').onclick=()=>{const a=words.length?words.at(-1).b:0;words.push({t:'mot',a,b:a+0.5});list()};
-function cover(m){const W=cv.width,H=cv.height,w=m.videoWidth||m.naturalWidth,h=m.videoHeight||m.naturalHeight;if(!w)return;const k=Math.max(W/w,H/h);g.drawImage(m,(W-w*k)/2,(H-h*k)/2,w*k,h*k)}
+function cover(m){const fo=FO.get(m);if(fo&&fo.vf){coverVF(fo.vf,fo.rot);return}const W=cv.width,H=cv.height,w=m.videoWidth||m.naturalWidth,h=m.videoHeight||m.naturalHeight;if(!w)return;const k=Math.max(W/w,H/h);g.drawImage(m,(W-w*k)/2,(H-h*k)/2,w*k,h*k)}
 let clips=[];
 function clipList(){$('clips').replaceChildren(...bgFiles.map((f,i)=>{const r=document.createElement('div');r.className='c';const n=document.createElement('span');n.textContent=(i+1)+'. '+f.name;r.append(n);
  for(const k of ['d','s']){const e=document.createElement('input');e.type='number';e.step=0.1;e.min=k==='d'?0.3:0;e.value=clips[i][k];e.oninput=()=>{clips[i][k]=parseFloat(e.value)||0;save()};r.append(e)}
@@ -460,7 +461,7 @@ function clipList(){$('clips').replaceChildren(...bgFiles.map((f,i)=>{const r=do
 // quel clip à l'instant t, et à quelle distance de la coupe la plus proche
 let introV=null;
 function setIntro(){introV=null;const f=audioFile;$('introbox').hidden=!(f&&f.type.startsWith('video'));if($('introbox').hidden)return;
- const v=document.createElement('video');v.muted=v.playsInline=true;v.preload='auto';v.onloadeddata=()=>{if(!buf)return;v.currentTime=seg().s+.01};v.onseeked=()=>{if(!session)draw(0)};v.src=URL.createObjectURL(f);introV=v}
+ const v=document.createElement('video');v.muted=v.playsInline=true;v.preload='auto';v.onloadeddata=()=>{if(!buf)return;v.currentTime=seg().s+.01};v.onseeked=()=>{if(!session)draw(0)};v._file=f;v.src=URL.createObjectURL(f);introV=v}
 function plan(t){const I=introV?(bgs.length&&num('intro')>0?num('intro'):1e9):0;if(I>0){if(t<I)return{i:-2,n:-1,gap:I-t,off:t};const p=base(t-I);if(!p.n)p.gap=Math.min(p.gap,t-I);return p}return base(t)}
 function base(t){if(!bgs.length)return{i:-1,n:0,gap:Infinity};let a=0,n=0;for(;;n++){const i=n%bgs.length,d=Math.max(.3,clips[i].d);if(t<a+d||n>500)return{i,n,gap:Math.min(n?t-a:Infinity,a+d-t),off:t-a};a+=d}}
 
@@ -481,7 +482,7 @@ const rcv=document.createElement('canvas'),ocv=document.createElement('canvas');
 const rg2=rcv.getContext('2d',{willReadFrequently:true}),og=ocv.getContext('2d');const rimg=og.createImageData(720,1280),r32=new Uint32Array(rimg.data.buffer);
 function rainDraw(R,W,H){
  try{
-  rg2.drawImage(rainV,0,0,720,1280);const d=rg2.getImageData(0,0,720,1280).data,N=720*1280;
+  {const fo=FO.get(rainV);if(fo&&fo.vf)rg2.drawImage(fo.vf,0,0,720,1280);else rg2.drawImage(rainV,0,0,720,1280)}const d=rg2.getImageData(0,0,720,1280).data,N=720*1280;
   const sm=new Uint8Array(1500);for(let i=0;i<1500;i++)sm[i]=d[((i*617)%N)*4];sm.sort();const n=sm[750];
   const k=Math.max(0,R)*.012,WH=0x00ffffff,BK=0;
   for(let i=0;i<N;i++){const v=d[i*4]-n;if(v>3){const a=Math.min(255,(v-3)*k*255);r32[i]=a<1?0:((a<<24|WH)>>>0)}else if(v<-3){const a=Math.min(255,(-v-3)*k*255*.7);r32[i]=a<1?0:((a<<24|BK)>>>0)}else r32[i]=0}
@@ -531,7 +532,7 @@ async function play(from=0,record=false){if(!buf)return say("Importe d'abord un 
  {const F=Math.min(1,len),rem=Math.max(.01,len-from),n0=ac.currentTime;out.gain.setValueAtTime(Math.min(1,rem/F),n0);out.gain.setValueAtTime(Math.min(1,rem/F),n0+Math.max(0,rem-F));out.gain.linearRampToValueAtTime(0,n0+rem)}
  session=ses;ses.t0=ac.currentTime-from;src.start(0,s+from*sp,Math.max(0,d-from*sp));
  (function loop(){if(session!==ses)return;const t=now();try{if(t>=len){ses.done=true;return stop()}
-  if(rainOn()&&rainV&&rainV.paused)rainV.play().catch(()=>{});const p=plan(t);if(p.n!==ses.last){if(introV){if(p.i===-2){introV.playbackRate=sp;introV.currentTime=s+t*sp;introV.play().catch(()=>{})}else introV.pause()}bgs.forEach((b,j)=>{if(!b.play)return;if(j===p.i){b.currentTime=clips[j].s;b.play().catch(()=>{})}else b.pause()});ses.last=p.n}
+  if(rainOn()&&rainV&&rainV.paused)rainV.play().catch(()=>{});const p=plan(t);if(introV&&p.i===-2&&p.n===ses.last&&!introV.paused&&!introV.seeking){const want=s+t*sp+num('ioff');if(Math.abs(introV.currentTime-want)>.12)introV.currentTime=Math.max(0,want)}if(p.n!==ses.last){if(introV){if(p.i===-2){introV.playbackRate=sp;introV.currentTime=Math.max(0,s+t*sp+num('ioff'));introV.play().catch(()=>{})}else introV.pause()}bgs.forEach((b,j)=>{if(!b.play)return;if(j===p.i){b.currentTime=clips[j].s;b.play().catch(()=>{})}else b.pause()});ses.last=p.n}
   }catch(e){console.error(e)}draw(t*sp);requestAnimationFrame(loop)})()}
 
 $('play').onclick=e=>{e.target.blur();play(0)};$('stop').onclick=stop;
@@ -568,9 +569,35 @@ $('auto').onclick=async()=>{if(!buf)return say("Importe d'abord un son.");const 
   words=t.map((w,i)=>({t:w.replace(/\*/g,''),g:w.includes('*'),a:st[i],b:Math.min(st[i+1]??d,st[i]+1.2)}));if(!t.some(w=>w.includes('*')))autoBig();list();save();
   say(words.length+' mots calés en écoutant le son. Lance la lecture pour vérifier.')}
  catch(e){console.error(e);say('Calage impossible : '+e.message)}finally{btn.disabled=false}};
-function mediaAt(t){const p=plan(t);if(p.i===-2&&introV)return{el:introV,lt:Math.min(seg().s+t*num('speed'),(introV.duration||1e9)-.15)};
+function mediaAt(t){const p=plan(t);if(p.i===-2&&introV)return{el:introV,lt:Math.min(Math.max(0,seg().s+t*num('speed')+num('ioff')),(introV.duration||1e9)-.15)};
  if(p.i>=0&&bgs[p.i].play){const el=bgs[p.i],D=(el.duration||1e9)-.15;let lt=clips[p.i].s+p.off;if(lt>D)lt=lt%Math.max(.1,D);return{el,lt}}return{}}
 // on attend que l'image demandée soit vraiment décodée (sinon iPhone redonne l'ancienne image)
+// ---------- décodage image par image (WebCodecs + mp4box) : images exactes, pas de saccades ----------
+const FO=new Map();
+function coverVF(f,rot){const W=cv.width,H=cv.height,w=f.displayWidth,h=f.displayHeight,r=rot%180!==0,k=Math.max(W/(r?h:w),H/(r?w:h));
+ g.save();g.translate(W/2,H/2);g.rotate(rot*Math.PI/180);g.drawImage(f,-w*k/2,-h*k/2,w*k,h*k);g.restore()}
+async function demux(blob){
+ if(!window.MP4Box||!window.VideoDecoder||!blob)return null;
+ try{const ab=await blob.arrayBuffer();ab.fileStart=0;const mp=MP4Box.createFile();let info=null;const smp=[];
+  mp.onError=()=>{};mp.onReady=i=>{info=i};mp.appendBuffer(ab);mp.flush();
+  if(!info||!info.videoTracks.length)return null;const tr=info.videoTracks[0];
+  mp.onSamples=(id,u,list)=>{for(const x of list)smp.push(x)};mp.setExtractionOptions(tr.id,null,{nbSamples:1e9});mp.start();mp.flush();
+  if(!smp.length)return null;
+  let desc;for(const e of mp.getTrackById(tr.id).mdia.minf.stbl.stsd.entries){const b=e.avcC||e.hvcC||e.vpcC||e.av1C;if(b){const DSc=window.DataStream||MP4Box.DataStream,ds=new DSc(undefined,0,DSc.BIG_ENDIAN);b.write(ds);desc=new Uint8Array(ds.buffer,8)}}
+  const cfg={codec:tr.codec,codedWidth:tr.video.width,codedHeight:tr.video.height};if(desc)cfg.description=desc;
+  if(!(await VideoDecoder.isConfigSupported(cfg)).supported)return null;
+  const m=tr.matrix||[65536,0,0,0,65536,0],rot=((Math.round(Math.atan2(m[1],m[0])*180/Math.PI/90)*90)%360+360)%360;
+  let off=0;try{const el=mp.getTrackById(tr.id).edts?.elst?.entries;if(el&&el.length){const e0=el.find(e=>e.media_time>=0);if(e0)off=e0.media_time*1e6/tr.timescale-(el[0].media_time<0?el[0].segment_duration*1e6/info.timescale:0)}}catch(e){}
+  return{cfg,rot,S:smp.map(x=>({ts:x.cts*1e6/x.timescale-off,dur:x.duration*1e6/x.timescale,key:x.is_sync,data:x.data}))}}
+ catch(e){console.warn('décodage direct impossible',e);return null}}
+function reader(D,t0){const T0=t0*1e6;let i=0;for(let k=0;k<D.S.length;k++)if(D.S[k].key&&D.S[k].ts<=T0+1000)i=k;
+ const out=[];let err=null,flushed=false,cur=null,nxt=null;const dec=new VideoDecoder({output:f=>out.push(f),error:e=>err=e});dec.configure(D.cfg);
+ async function pull(){for(;;){if(err)throw err;if(out.length)return out.shift();if(flushed)return null;
+  while(i<D.S.length&&dec.decodeQueueSize<6){const s=D.S[i++];dec.decode(new EncodedVideoChunk({type:s.key?'key':'delta',timestamp:Math.round(s.ts),duration:Math.round(s.dur),data:s.data}))}
+  if(i>=D.S.length){await dec.flush();flushed=true;continue}
+  await new Promise(r=>setTimeout(r,1))}}
+ return{async get(t){const T=t*1e6+800;if(!cur&&!nxt)nxt=await pull();while(nxt&&nxt.timestamp<=T){if(cur)cur.close();cur=nxt;nxt=await pull()}return cur||nxt},
+  close(){try{dec.close()}catch(e){}out.forEach(f=>f.close());cur&&cur.close();nxt&&nxt.close()}}}
 function seekTo(v,tt){return new Promise(ok=>{if(Math.abs(v.currentTime-tt)<.004&&v.readyState>=2)return ok();let done=false,t1;
  const fin=()=>{if(done)return;done=true;clearTimeout(t1);v.removeEventListener('seeked',onS);ok()};
  // on exige une image dont l'heure correspond bien à la cible (sinon le navigateur redonne l'ancienne image : saccades)
@@ -603,10 +630,19 @@ async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!w
   for(let t=0;t<len;t+=1/fps){const m=mediaAt(t);if(m.el&&!m.el._warm){m.el._warm=1;await seekTo(m.el,m.lt);await new Promise(r=>setTimeout(r,300))}}
   [introV,...bgs].forEach(v=>v&&delete v._warm);
   cv.width=W;cv.height=H;
-  for(let i=0;i<N;i++){if(err)throw err;const t=i/fps,m=mediaAt(t);if(m.el)await seekTo(m.el,m.lt);if(rainOn()&&rainV&&rainV.duration)await seekTo(rainV,t%rainV.duration);draw(t*sp,true);
+  // décodage direct des vidéos quand le navigateur le permet (sinon on garde la méthode par recherche)
+  const DM=new Map(),RD=new Map();say('Préparation des vidéos…');
+  for(const v of [introV,...bgs])if(v&&v.play&&v._file&&!DM.has(v))DM.set(v,await demux(v._file));
+  if(rainOn()&&rainV){try{DM.set(rainV,await demux(await (await fetch(rainV.currentSrc||rainV.src)).blob()))}catch(e){}}
+  const grab=async(el,lt)=>{const D=DM.get(el);if(!D){await seekTo(el,lt);return}
+   let r=RD.get(el);if(!r||lt<r.last-.001||lt>r.last+1.5){if(r)r.rd.close();r={rd:reader(D,lt),last:lt};RD.set(el,r)}
+   r.last=lt;FO.set(el,{vf:await r.rd.get(lt),rot:D.rot})};
+  try{
+  for(let i=0;i<N;i++){if(err)throw err;const t=i/fps,m=mediaAt(t);if(m.el)await grab(m.el,m.lt);if(rainOn()&&rainV&&rainV.duration)await grab(rainV,t%rainV.duration);draw(t*sp,true);
    const vf=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});ve.encode(vf,{keyFrame:i%(fps*2)===0});vf.close();
    while(ve.encodeQueueSize>3)await new Promise(r=>setTimeout(r,4));
    if(i%15===0)say('Fabrication de la vidéo : '+Math.round(i/N*100)+' %')}
+  }finally{RD.forEach(r=>r.rd.close());FO.clear()}
   await ve.flush();say('Ajout du son…');
   // certains iPhone ne donnent pas la config AAC : sans elle le son est muet, on la fournit
   let first=true;const asc=new Uint8Array([0x11,0x90]);
@@ -623,7 +659,7 @@ document.fonts.load('800 50px "League Spartan"').then(()=>draw(0));
 document.querySelectorAll('section input,section select').forEach(el=>el.addEventListener('input',()=>{if(!session)draw(words[0]?.a||0)}));
 
 let dls=null,audioFile=null,bgFiles=[],pid=Date.now(),db=null,timer,loading=false;
-const FIELDS=['start','dur','intro','speed','reverb','cut','fade','dark','filt','fint','rain','rint','ban','banh','lang','paste','font','color','size','group','pop','res','fps'];
+const FIELDS=['start','dur','intro','ioff','speed','reverb','cut','fade','dark','filt','fint','rain','rint','ban','banh','lang','paste','font','color','size','group','pop','res','fps'];
 const req=r=>new Promise((ok,ko)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 const store=m=>db.transaction('p',m).objectStore('p');
 const noSave=()=>$('saved').textContent="Sauvegarde impossible sur ce navigateur.";
