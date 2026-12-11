@@ -1,9 +1,55 @@
 {
  "categories": [
-  {"id": "dubai", "name": "Dubaï", "emoji": "🌆", "clips": []},
-  {"id": "villa", "name": "Villa", "emoji": "🏝️", "clips": []},
-  {"id": "neige", "name": "Neige", "emoji": "❄️", "clips": []},
-  {"id": "ete", "name": "Été", "emoji": "☀️", "clips": []},
-  {"id": "supercar", "name": "Supercar", "emoji": "🏎️", "clips": []}
+  {
+   "id": "dubai",
+   "name": "Dubaï",
+   "emoji": "🌆",
+   "clips": [
+    {
+     "name": "Dubaï 1",
+     "url": "bank/clips/dubai/dubai01.mp4"
+    },
+    {
+     "name": "Dubaï 2",
+     "url": "bank/clips/dubai/dubai02.mp4"
+    },
+    {
+     "name": "Dubaï 3",
+     "url": "bank/clips/dubai/dubai03.mp4"
+    },
+    {
+     "name": "Dubaï 4",
+     "url": "bank/clips/dubai/dubai04.mp4"
+    },
+    {
+     "name": "Dubaï 5",
+     "url": "bank/clips/dubai/dubai05.mp4"
+    }
+   ]
+  },
+  {
+   "id": "villa",
+   "name": "Villa",
+   "emoji": "🏝️",
+   "clips": []
+  },
+  {
+   "id": "neige",
+   "name": "Neige",
+   "emoji": "❄️",
+   "clips": []
+  },
+  {
+   "id": "ete",
+   "name": "Été",
+   "emoji": "☀️",
+   "clips": []
+  },
+  {
+   "id": "supercar",
+   "name": "Supercar",
+   "emoji": "🏎️",
+   "clips": []
+  }
  ]
 }
