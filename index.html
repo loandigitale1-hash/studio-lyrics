@@ -242,7 +242,7 @@ body:has(#homebtn:not([hidden])) .hero{margin-top:46px}
 </style><div id="tlscroll"><div id="tlin"><div id="tlstrip"><canvas id="tlcv"></canvas><div id="tlsel"><i class="l"></i><i class="r"></i></div></div></div></div>
 <div id="tlinfo"><span id="tla"></span><b id="tld"></b><span id="tlb"></span></div></div><br><br>
 <div id="introbox" hidden><label><b>Vidéo importée visible pendant (s)</b> <input type="number" id="intro" value="0" min="0" step="0.1"> <small>0 = pendant tout le son</small></label><br><label>Caler l'image sur le son (s) <input type="number" id="ioff" value="0" step="0.05" style="width:80px"> <small>si l'image est en retard, mets un nombre positif</small></label></div><div style="display:flex;gap:14px;flex-wrap:nowrap;align-items:flex-end"><label style="flex:1;min-width:0;white-space:nowrap">Début (s) <input type="number" id="start" value="0" min="0" step="0.1" style="width:100%;box-sizing:border-box"></label>
-<label style="flex:1;min-width:0;white-space:nowrap">Durée (s) <input type="number" id="dur" value="20" min="3" max="180" style="width:100%;box-sizing:border-box"></label></div>
+<label style="flex:1;min-width:0;white-space:nowrap">Durée (s) <input type="number" id="dur" value="20" min="1" max="3600" style="width:100%;box-sizing:border-box"></label></div>
 <button id="best" hidden>Passage le plus fort</button></section>
 <section><h2><i class="n">2</i>Effet et fond</h2>
 <label>Vitesse <select id="speed"><option value="1.12">Speed up</option><option value="1" selected>Normal</option><option value="0.92">Slowed</option></select></label>
@@ -544,7 +544,7 @@ async function decodeViaWebCodecs(file){
 function seg(){const s=Math.min(Math.max(0,num('start')),Math.max(0,buf.duration-1));return{s,d:Math.min(Math.max(1,num('dur')),buf.duration-s)}}
 const outLen=()=>seg().d/num('speed');
 async function loadSound(f){stop();say('Lecture du fichier…');
- try{try{buf=await ctx().decodeAudioData(await f.arrayBuffer())}catch(e1){say('Lecture du son…');buf=await decodeViaWebCodecs(f)}audioFile=f;setIntro();if(!$('pname').value)$('pname').value=f.name.replace(/\.[^.]+$/,'');words=[];list();best();save()}catch(x){console.error(x);say("Impossible de lire l'audio de ce fichier ("+(x&&x.message||x)+').')}}
+ try{try{buf=await ctx().decodeAudioData(await f.arrayBuffer())}catch(e1){say('Lecture du son…');buf=await decodeViaWebCodecs(f)}audioFile=f;setIntro();if(!$('pname').value)$('pname').value=f.name.replace(/\.[^.]+$/,'');$('start').value=0;$('dur').value=(Math.floor(buf.duration*100)/100).toFixed(2);$('start').dispatchEvent(new Event('input'));words=[];list();redraw&&redraw();save();say('Son importé en entier : raccourcis le début ou la fin avec la timeline si tu veux.')}catch(x){console.error(x);say("Impossible de lire l'audio de ce fichier ("+(x&&x.message||x)+').')}}
 $('audio').onchange=e=>{const f=e.target.files[0];if(f)loadSound(f)};
 function best(){if(!buf)return say("Importe d'abord un son.");const d=buf.getChannelData(0),r=buf.sampleRate,e=[];
  for(let i=0;i<d.length;i+=r){let s=0,n=Math.min(r,d.length-i);for(let j=0;j<n;j+=20)s+=d[i+j]**2;e.push(s/n)}
@@ -932,7 +932,7 @@ async function build(){
   const af=[];for(let i=0;i<aft.length;i++)af.push(await getFile(aft[i].url,(i+1)+'-'+(aft[i].name||'suite')+'.'+(aft[i].file?(aft[i].file.name.split('.').pop()||'mp4'):(aft[i].url.split('.').pop()||'mp4')),aft[i].file));
   $('hsheet').hidden=true;hide();
   await loadSound(sf);
-  $('start').value=startSel.start||0;$('dur').value=startSel.dur||20;
+  $('start').value=startSel.start||0;$('dur').value=startSel.dur||(Math.floor(buf.duration*100)/100).toFixed(2);
   if(!$('introbox').hidden)$('intro').value=startSel.intro||3;
   $('pname').value=cur.title;
   $('paste').value=cur.lyrics||'';
