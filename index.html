@@ -289,7 +289,74 @@ window.__paywall=()=>{if(document.getElementById('pw'))return;const q=window.__q
  d.innerHTML='<style>#pw{position:fixed;inset:0;z-index:2000;background:rgba(6,6,10,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:grid;place-items:center;padding:20px;font-family:system-ui;animation:gin .4s}#pw .c{display:block!important;width:min(380px,100%);box-sizing:border-box;text-align:center;color:#fff;padding:28px 22px;border-radius:26px;background:rgba(18,18,28,.96);border:1px solid rgba(255,255,255,.16);box-shadow:0 0 60px rgba(138,92,255,.4)}#pw .c>*{display:block!important;width:100%;box-sizing:border-box;position:static!important}#pw h3{margin:0 0 8px;font-size:23px}#pw p{margin:0 0 16px;color:#b6b6ca;font-size:15px;line-height:1.45}#pw .pr{font-size:30px;font-weight:800;margin:0 0 14px;background:linear-gradient(90deg,#ff3b6b,#8a5cff,#27e0ff);-webkit-background-clip:text;background-clip:text;color:transparent}#pw button{width:100%;height:54px!important;padding:0 12px!important;line-height:1.2;display:flex!important;align-items:center;justify-content:center;border:0;border-radius:14px;font:700 16px system-ui;color:#fff;margin-top:8px;background:linear-gradient(90deg,#ff3b6b,#8a5cff,#27e0ff)}#pw button.g{background:rgba(255,255,255,.1)}</style><div class="c"><h3>🔒 Débloque la version Pro</h3><p>Tu as utilisé ta vidéo gratuite. '+when+'<br><br>Avec le Pro : <b>2 vidéos par jour</b>.</p><div class="pr">9,99 € / mois</div><button id="pwsend">Envoyer ma demande</button><button class="g" id="pwx">Plus tard</button></div>';
  document.body.append(d);d.querySelector('#pwx').onclick=()=>d.remove();
  d.querySelector('#pwsend').onclick=()=>{location.href='https://wa.me/'+NUM+'?text='+encodeURIComponent('Bonjour, je suis « '+pseudo+' ». Je souhaite intégrer le Pro pour 9,99 €/mois (2 vidéos par jour).')}};
-const open=(admin,q)=>{clearInterval(poll);window.__admin=admin;if(q)window.__q=q;if(!admin&&ls.get('sl_welcome')!=='1'){window.__welcome(pseudo||ls.get('sl_pseudo')||'',()=>ls.set('sl_welcome','1'))}g.classList.add('out');setTimeout(()=>g.remove(),600);if(admin)adminUI()};
+const open=(admin,q)=>{clearInterval(poll);window.__admin=admin;if(q)window.__q=q;{const needOnb=!admin&&ls.get('sl_onb')!=='1';if(!admin&&ls.get('sl_welcome')!=='1'){window.__welcome(pseudo||ls.get('sl_pseudo')||'',()=>{ls.set('sl_welcome','1');if(needOnb)window.__onboard()})}else if(needOnb)setTimeout(()=>window.__onboard(),650)}g.classList.add('out');setTimeout(()=>g.remove(),600);if(admin)adminUI()};
+/* ===== parcours d'arrivée : agences de clipping + tuto ===== */
+const AGENCES=[
+ {id:'naiart',n:'Naiart',c:'#ff3d7f',u:'https://clipping.naiart.fr/ref/CLIP-2A5A52717D',d:'Publie des clips sur leurs campagnes, fais des vues et sois payé. Tu gardes 100 % de tes gains.'},
+ {id:'nexus',n:'Nexus',c:'#e5e7eb',u:'https://www.the-nexus.me/devenir-clippeur?ref=crt_faf2e3770914',d:'Diffuse des extraits d\'artistes (Niska, Orelsan…) sur TikTok, Reels, Shorts et Snap. Payé à chaque vue validée, sans minimum d\'abonnés. Inscription gratuite.'},
+ {id:'kleeq',n:'Kleeq',c:'#7b6cff',u:'https://dashboard.kleeq.app/register?ref=FGSH0Y11',d:'La plateforme qui réunit créateurs et marques : campagnes, clips, vues et paiements au même endroit.'}];
+window.__onboard=()=>{if(document.getElementById('onb'))return;const st=document.createElement('style');st.textContent=ONBCSS;document.head.append(st);
+ const o=document.createElement('div');o.id='onb';const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ const dots=n=>'<div class="dots">'+[1,2,3].map(i=>'<i'+(i<=n?' class="on"':'')+'></i>').join('')+'</div>';
+ const lg=a=>'<span class="lg" style="background:'+a.c+'26;color:'+a.c+'">'+a.n[0]+'</span>';
+ const card=a=>'<div class="card"><div class="row">'+lg(a)+'<b>'+a.n+'</b></div><p>'+esc(a.d)+'</p><a class="join" href="'+a.u+'" target="_blank" rel="noopener">Rejoindre cette agence</a></div>';
+ o.innerHTML='<section class="scr" data-s="1"><div class="top"><span></span>'+dots(1)+'<span></span></div><h2>Tu fais déjà du <em>clipping</em> avec une agence ?</h2><p class="s">Les agences de clipping te paient pour poster des vidéos sur des sons ou des artistes.</p><div class="big"><button class="opt" data-go="2"><span class="em" style="background:rgba(34,197,94,.18)">👍</span><span>Oui, j\'en ai déjà<small>Je choisis mes agences</small></span></button><button class="opt" data-go="4"><span class="em" style="background:rgba(168,85,247,.2)">✨</span><span>Non, pas encore<small>Je découvre comment gagner de l\'argent</small></span></button></div></section>'
+ +'<section class="scr" data-s="2"><div class="top"><button class="back" data-go="1">‹ Retour</button>'+dots(2)+'<span style="width:50px"></span></div><h2>Sélectionne <em>tes agences</em></h2><p class="s">Coche toutes celles avec lesquelles tu travailles déjà.</p><div class="big">'+AGENCES.map(a=>'<button class="opt ag" data-ag="'+a.id+'">'+lg(a)+'<span>'+a.n+'</span><span class="chk"></span></button>').join('')+'<button class="opt" data-add style="border-style:dashed"><span class="em" style="background:rgba(255,255,255,.08)">＋</span><span>Une autre agence<small>Elle n\'est pas dans la liste</small></span></button></div><div class="other"><input maxlength="60" placeholder="Nom de l\'agence"></div><div class="cta2"><button class="btn" data-ok disabled>Valider</button></div></section>'
+ +'<section class="scr" data-s="3"><div class="top"><button class="back" data-go="2">‹ Retour</button>'+dots(3)+'<span style="width:50px"></span></div><h2>Tu veux en <em>rejoindre</em> d\'autres ?</h2><p class="s">Plus d\'agences = plus de campagnes, donc plus de revenus.</p><div data-rest></div><div class="cta2"><button class="btn" data-go="5">Continuer</button></div></section>'
+ +'<section class="scr" data-s="4"><div class="top"><button class="back" data-go="1">‹ Retour</button>'+dots(3)+'<span style="width:50px"></span></div><h2>Gagne de l\'argent avec le <em>clipping</em></h2><p class="s">Le principe est simple :</p><div class="steps"><div class="st" style="animation-delay:.1s"><b>1</b><span>Tu t\'inscris gratuitement dans une agence.</span></div><div class="st" style="animation-delay:.25s"><b>2</b><span>Tu postes des clips sur leurs campagnes : des sons, des artistes…</span></div><div class="st" style="animation-delay:.4s"><b>3</b><span>Tes vues sont comptées et tu es payé.</span></div></div><div class="tag">Les agences partenaires</div>'+AGENCES.map(card).join('')+'<div class="cta2"><button class="btn" data-go="5">Continuer</button></div></section>'
+ +'<section class="scr" data-s="5"><div class="top"><span></span>'+dots(3)+'<span></span></div><h2>Comment marche <em>le site</em></h2><p class="s">1 minute pour tout comprendre : son, paroles, clips, style et export.</p><video src="tuto.mp4" poster="tuto.jpg" controls playsinline preload="metadata"></video><div class="cta2"><button class="btn" data-end>Commencer</button><button class="btn ghost" data-end>Passer</button></div></section><div class="toast"></div>';
+ document.body.append(o);
+ const sel=new Set(),inp=o.querySelector('.other input'),ok=o.querySelector('[data-ok]'),toast=m=>{const t=o.querySelector('.toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)};
+ const go=n=>{o.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x.dataset.s===String(n)));o.querySelectorAll('video').forEach(v=>{if(String(n)!=='5')v.pause()});
+  if(String(n)==='3'){const r=AGENCES.filter(a=>!sel.has(a.id));o.querySelector('[data-rest]').innerHTML=r.length?r.map(card).join(''):'<div class="card"><b>Tu as déjà toutes nos agences 🔥</b><p style="margin:8px 0 0">Tu es prêt pour toutes les campagnes.</p></div>'}};
+ const upd=()=>{ok.disabled=!sel.size&&!inp.value.trim()};
+ o.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-ag],[data-add],[data-ok],[data-end],.join');if(!t)return;
+  if(t.dataset.go)go(t.dataset.go);
+  else if(t.dataset.ag){sel.has(t.dataset.ag)?sel.delete(t.dataset.ag):sel.add(t.dataset.ag);t.classList.toggle('sel');upd()}
+  else if(t.hasAttribute('data-add')){o.querySelector('.other').classList.add('on');inp.focus()}
+  else if(t.hasAttribute('data-ok')){if(inp.value.trim())toast('« '+inp.value.trim()+' » envoyée à l\'équipe ✓');go(3)}
+  else if(t.classList.contains('join')){t.textContent='✓ Inscription ouverte';t.classList.add('done')}
+  else if(t.hasAttribute('data-end')){api({action:'onboard',token:window.__token,ag:[...sel],other:inp.value.trim()});ls.set('sl_onb','1');
+   o.style.transition='opacity .45s';o.style.opacity=0;setTimeout(()=>{o.remove();st.remove()},450)}});
+ inp.addEventListener('input',upd);go(1)};
+const ONBCSS=`#onb{position:fixed;inset:0;z-index:2990;background:#07050c;color:#fff;font-family:"League Spartan",system-ui,sans-serif}
+#onb .scr{position:absolute;inset:0;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 22px) 22px calc(env(safe-area-inset-bottom) + 22px);overflow-y:auto;max-width:560px;margin:0 auto}
+#onb .scr.on{display:flex;animation:onbIn .45s cubic-bezier(.2,1,.4,1)}
+@keyframes onbIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+#onb::before{content:"";position:fixed;inset:-20%;background:radial-gradient(40% 30% at 15% 10%,rgba(255,61,127,.28),transparent),radial-gradient(40% 35% at 90% 60%,rgba(168,85,247,.25),transparent),radial-gradient(45% 30% at 30% 100%,rgba(59,130,246,.25),transparent);pointer-events:none}
+#onb .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px;min-height:28px}
+#onb .dots{display:flex;gap:6px}#onb .dots i{width:22px;height:5px;border-radius:3px;background:rgba(255,255,255,.18)}#onb .dots i.on{background:linear-gradient(90deg,#ff3d7f,#a855f7)}
+#onb .back{background:none;border:0;color:rgba(255,255,255,.7);font:800 15px "League Spartan",system-ui;padding:6px 0;width:auto;box-shadow:none}
+#onb h2{font-weight:800;font-size:32px;line-height:1.05;margin:0 0 10px;text-align:left}#onb h2 em{font-style:normal;background:linear-gradient(90deg,#ff3d7f,#a855f7,#3b82f6);-webkit-background-clip:text;background-clip:text;color:transparent}
+#onb p.s{margin:0 0 22px;color:rgba(255,255,255,.7);font:600 16px/1.4 system-ui}
+#onb .big{display:flex;flex-direction:column;gap:12px}
+#onb .opt{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:18px;border-radius:20px;border:1.5px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff;font:800 18px "League Spartan",system-ui;cursor:pointer;box-shadow:none;margin:0}
+#onb .opt small{display:block;font:600 13px system-ui;color:rgba(255,255,255,.6);margin-top:3px}
+#onb .em{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:24px;flex:none}
+#onb .chk{margin-left:auto;width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.3);flex:none;display:grid;place-items:center}
+#onb .ag.sel{border-color:#ff3d7f;background:rgba(255,61,127,.12)}#onb .ag.sel .chk{background:linear-gradient(135deg,#ff3d7f,#a855f7);border:0}
+#onb .ag.sel .chk::after{content:"";width:10px;height:6px;border-left:3px solid #fff;border-bottom:3px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+#onb .lg{width:46px;height:46px;border-radius:14px;flex:none;display:grid;place-items:center;font:800 20px "League Spartan",system-ui}
+#onb .other{display:none;margin-top:10px}#onb .other.on{display:block}
+#onb .other input{width:100%;box-sizing:border-box;padding:15px 16px;border-radius:14px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:600 16px system-ui}
+#onb .cta2{margin-top:auto;padding-top:20px}
+#onb .btn{display:block;width:100%;border:0;border-radius:18px;padding:18px;font:800 18px "League Spartan",system-ui;color:#fff;background:linear-gradient(90deg,#ff3d7f,#a855f7,#3b82f6);box-shadow:0 12px 34px rgba(255,61,127,.35);cursor:pointer;margin:0}
+#onb .btn:disabled{opacity:.35;box-shadow:none}#onb .btn.ghost{background:rgba(255,255,255,.08);box-shadow:none;margin-top:10px;font-size:16px}
+#onb .card{border-radius:22px;padding:18px;border:1.5px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);margin-bottom:12px}
+#onb .card .row{display:flex;align-items:center;gap:12px;margin-bottom:10px}#onb .card b{font:800 19px "League Spartan",system-ui}#onb .card p{margin:0 0 14px;color:rgba(255,255,255,.72);font:500 14.5px/1.45 system-ui}
+#onb .join{display:block;text-align:center;text-decoration:none;border-radius:14px;padding:14px;font:800 16px "League Spartan",system-ui;color:#fff;background:linear-gradient(90deg,#ff3d7f,#a855f7)}#onb .join.done{background:#1f9d55}
+#onb .steps{display:flex;flex-direction:column;gap:10px;margin-bottom:20px}
+#onb .st{display:flex;gap:14px;align-items:center;padding:16px;border-radius:18px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.1);opacity:0;transform:translateY(14px);animation:onbUp .5s cubic-bezier(.2,1.3,.4,1) forwards}
+#onb .st b{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;flex:none;background:linear-gradient(135deg,#ff3d7f,#a855f7);font:800 18px "League Spartan",system-ui}
+#onb .st span{font:600 15px/1.35 system-ui;color:rgba(255,255,255,.85)}
+@keyframes onbUp{to{opacity:1;transform:none}}
+#onb .tag{align-self:flex-start;font:800 11px system-ui;letter-spacing:.06em;text-transform:uppercase;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.1);margin-bottom:12px;color:rgba(255,255,255,.75)}
+#onb video{width:100%;border-radius:22px;background:#000;max-height:62vh;flex:none}
+#onb .toast{pointer-events:none;position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translate(-50%,40px);opacity:0;background:#fff;color:#111;font:700 14px system-ui;padding:12px 16px;border-radius:14px;transition:.35s;max-width:86vw;text-align:center}
+#onb .toast.on{transform:translate(-50%,0);opacity:1}
+#onb h2{display:block!important;gap:0!important}#onb .scr{border-radius:0!important;border:0!important;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#onb button{white-space:normal!important;height:auto!important;flex:none}#onb .opt{margin:0!important}#onb .back{padding:6px 0!important;border:0!important;background:none!important}
+#onb a.join{border:0!important;min-height:0!important;width:auto!important;margin:0!important;resize:none!important}#onb .other input{margin:0!important;text-align:left!important}`;
 /* ===== animation de bienvenue (une seule fois, quand le compte est accepté) ===== */
 window.__welcome=(name,done)=>{if(document.getElementById('wlx'))return;const st=document.createElement('style');st.textContent=WLCSS;document.head.append(st);
  const w=document.createElement('div');w.id='wlx';
@@ -364,7 +431,9 @@ function adminUI(){
     if(u.status==='approved')mk('Retirer','no',()=>call({action:'set',phone:u.phone,status:'pending'}));else mk('Accepter','ok',()=>call({action:'set',phone:u.phone,status:'approved'}));
     mk(u.plan==='pro'?'Pro ✓':'Pro','ok',()=>call({action:'plan',phone:u.phone,plan:u.plan==='pro'?'free':'pro'}));
     mk('✕','no',()=>call({action:'del',phone:u.phone}))}
+   if(u.ag&&u.ag.length||u.other){const s=document.createElement('small');s.style.cssText='display:block;opacity:.7;margin-top:2px';s.textContent='Agences : '+[...(u.ag||[]),u.other].filter(Boolean).join(', ');d.querySelector('b').append(s)}
    L.append(d)});
+  call({action:'reports'}).then(rr=>{const R=rr.reports||[];if(!R.length)return;const box=document.createElement('div');box.innerHTML='<h3 style="margin:18px 0 8px">Nouvelles agences signalées ('+R.length+')</h3>';R.forEach(x=>{const e=document.createElement('div');e.className='u';e.textContent='« '+x.name+' » — '+(x.pseudo||'?')+' · '+new Date(x.at).toLocaleDateString('fr-FR');box.append(e)});const c=document.createElement('button');c.textContent='Tout effacer';c.className='no';c.onclick=async()=>{await call({action:'repclear'});render()};box.append(c);L.after(box)});
   p.querySelector('#admx').onclick=()=>p.classList.remove('on');
   p.querySelector('#admview').onclick=()=>{window.__asUser=true;p.classList.remove('on');b.style.display='none';const back=document.createElement('button');back.id='admbtn';back.textContent='Retour admin';back.onclick=()=>{window.__asUser=false;back.remove();b.style.display='';render();p.classList.add('on')};document.body.append(back)}};
  b.onclick=()=>{p.classList.add('on');render()}}

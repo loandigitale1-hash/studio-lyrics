@@ -56,11 +56,22 @@ module.exports = async (req, res) => {
       if (a.phone !== OWNER) { a.user.used = [...(a.user.used || []).filter(t => Date.now() - t < 3 * WEEK), Date.now()]; await setUser(a.phone, a.user); }
       return res.json({ ok: true, ...quota(a.phone, a.user) });
     }
+    if (b.action === 'onboard') {
+      if (!allowed(a)) return res.json({ err: 'accès' });
+      const AG = ['naiart', 'nexus', 'kleeq'];
+      const ag = (Array.isArray(b.ag) ? b.ag : []).filter(x => AG.includes(x));
+      const other = String(b.other || '').trim().slice(0, 60);
+      a.user.onb = { ag, other, at: Date.now() }; await setUser(a.phone, a.user);
+      if (other) await redis([['LPUSH', 'agrep', JSON.stringify({ pseudo: a.user.pseudo || '', phone: a.phone, name: other, at: Date.now() })], ['LTRIM', 'agrep', 0, 199]]);
+      return res.json({ ok: true });
+    }
     if (a.phone !== OWNER) return res.status(403).json({ err: 'admin' });
+    if (b.action === 'reports') { const [l] = await redis([['LRANGE', 'agrep', 0, 99]]); return res.json({ reports: (l || []).map(x => { try { return JSON.parse(x) } catch (e) { return null } }).filter(Boolean) }); }
+    if (b.action === 'repclear') { await redis([['DEL', 'agrep']]); return res.json({ ok: true }); }
     if (b.action === 'list') {
       const [ids] = await redis([['SMEMBERS', 'uidx']]);
       const vals = ids.length ? (await redis([['MGET', ...ids.map(i => 'u:' + i)]]))[0] : [];
-      const users = ids.map((p, i) => { const u = vals[i] ? JSON.parse(vals[i]) : {}; return { phone: p, pseudo: u.pseudo, status: p === OWNER ? 'admin' : u.status, at: u.at, plan: u.plan || 'free' }; }).sort((x, y) => (y.at || 0) - (x.at || 0));
+      const users = ids.map((p, i) => { const u = vals[i] ? JSON.parse(vals[i]) : {}; return { phone: p, pseudo: u.pseudo, status: p === OWNER ? 'admin' : u.status, at: u.at, plan: u.plan || 'free', ag: u.onb ? u.onb.ag : null, other: u.onb ? u.onb.other : '' }; }).sort((x, y) => (y.at || 0) - (x.at || 0));
       return res.json({ users });
     }
     const phone = /^dev-[\w-]+$/.test(String(b.phone || '')) ? String(b.phone) : norm(b.phone);
