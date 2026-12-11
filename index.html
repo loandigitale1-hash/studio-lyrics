@@ -202,6 +202,11 @@ body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:r
 .tile .nb{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:var(--grad,#7c5cff);color:#fff;font:800 13px/24px system-ui;text-align:center;display:none}
 .tile.on .nb{display:block}
 .tile .nm{position:absolute;left:6px;bottom:5px;font:700 10.5px system-ui;color:#fff;text-shadow:0 1px 4px #000}
+#hsheet .cats{display:flex;gap:7px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px;scrollbar-width:none}#hsheet .cats::-webkit-scrollbar{display:none}
+#hsheet .cats button{flex:none;padding:8px 13px;border-radius:999px;font:700 13px system-ui;background:#1c1c2a;color:#d8d8ea;border:1px solid rgba(255,255,255,.1);white-space:nowrap}
+#hsheet .cats button.on{background:#7c5cff;color:#fff;border-color:#7c5cff}
+#hsheet .cats[hidden]{display:none}
+#hsheet .hempty2{grid-column:1/-1;color:#9a9ab4;font:600 13px system-ui;text-align:center;padding:30px 10px}
 #hsheet .ft{margin-top:12px}#hsheet .ft button{width:100%;padding:15px;font-size:16px}
 #homebtn{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:40;padding:9px 14px;border-radius:30px;font:800 13px system-ui}
 #homebtn[hidden]{display:none!important}
@@ -873,14 +878,14 @@ if(document.fonts)document.fonts.ready.then(redraw);
  <div id="hlist" hidden><div class="hhd"><button id="hlb" type="button">←</button><b id="hlt">Titre</b></div><div class="hgrid" id="hgl"></div></div>
 </div></div>
 <div id="htoast">🔒 Bientôt disponible</div>
-<div id="hsheet" hidden><div class="sh"><div class="hd"><button id="hback">←</button><b id="hst">Titre</b><button id="hx">✕</button></div><p class="st" id="hsd"></p><div class="gr" id="hgr"></div><div class="ft"><button class="go" id="hnext">Suivant</button></div></div></div>
+<div id="hsheet" hidden><div class="sh"><div class="hd"><button id="hback">←</button><b id="hst">Titre</b><button id="hx">✕</button></div><p class="st" id="hsd"></p><div class="cats" id="hcats" hidden></div><input type="file" id="himp" accept="video/*" multiple hidden><div class="gr" id="hgr"></div><div class="ft"><button class="go" id="hnext">Suivant</button></div></div></div>
 </div>
 <button id="homebtn" class="ghost" hidden>🏠 Accueil</button>
 
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-let data=[],cur=null,startSel=null,aft=[],step=1;
+let data=[],cur=null,startSel=null,aft=[],step=1,bank=[],cat=null,mine=[];
 const locked=()=>!window.__admin||window.__asUser;
 const lockUI=()=>{const L=locked();for(const id of ['hbv','hbc']){const b=$(id);b.classList.toggle('lk',L);b.querySelector('.lock').hidden=!L}};
 function toast(b){const t=$('htoast');t.classList.add('on');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1800)}
@@ -902,22 +907,29 @@ function openList(kind){const gl=$('hgl');gl.replaceChildren();
 function menu(){$('hlist').hidden=true;$('hmenu').hidden=false}
 const render=()=>{};
 function tile(item,onTap){const b=document.createElement('button');b.type='button';b.className='tile';b.append(vid(item.url));const nb=document.createElement('span');nb.className='nb';b.append(nb);const nm=document.createElement('span');nm.className='nm';nm.textContent=item.name||'';b.append(nm);b.onclick=()=>onTap(item,b);return b}
-function paint(){const tiles=[...$('hgr').children];tiles.forEach(t=>{const it=t._it;let k=-1;if(step===1)k=(startSel===it)?0:-1;else k=aft.indexOf(it);t.classList.toggle('on',k>=0);t.querySelector('.nb').textContent=step===1?'✓':(k+1)});
+function paint(){const tiles=[...$('hgr').children].filter(t=>t._it);tiles.forEach(t=>{const it=t._it;let k=-1;if(step===1)k=(startSel===it)?0:-1;else k=aft.indexOf(it);t.classList.toggle('on',k>=0);t.querySelector('.nb').textContent=step===1?'✓':(k+1)});
  $('hnext').disabled=step===1?!startSel:aft.length!==3;$('hnext').style.opacity=$('hnext').disabled?.45:1;
  $('hnext').textContent=step===1?'Suivant':'Créer ma vidéo ('+aft.length+'/3)'}
-function grid(){const gr=$('hgr');gr.replaceChildren();
- const list=step===1?cur.starts:cur.afters;
+function pools(){const P=[];if(cur.afters&&cur.afters.length)P.push({id:'son',name:'🎵 Ce son',clips:cur.afters});bank.forEach(c=>P.push(c));P.push({id:'mine',name:'📥 Mes clips',clips:mine});return P}
+function cats(){const el=$('hcats');el.replaceChildren();el.hidden=step===1;if(step===1)return;const P=pools();if(!cat||!P.find(c=>c.id===cat))cat=(P.find(c=>c.clips.length)||P[0]).id;
+ P.forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=c.name+(c.clips.length&&c.id!=='mine'?' · '+c.clips.length:'');b.classList.toggle('on',c.id===cat);b.onclick=()=>{cat=c.id;grid();if(c.id==='mine'&&!mine.length)$('himp').click()};el.append(b)})}
+function grid(){const gr=$('hgr');gr.replaceChildren();cats();
+ const pool=step===2&&pools().find(c=>c.id===cat);
+ const list=step===1?cur.starts:(pool?pool.clips:[]);
+ if(step===2&&cat==='mine'){const b=document.createElement('button');b.type='button';b.className='tile';b.style.cssText='display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:#cfc8ff;font:700 12px system-ui;border:2px dashed rgba(167,139,255,.5)';b.innerHTML='<span style="font-size:26px">＋</span>Importer';b.onclick=()=>$('himp').click();gr.append(b)}
+ if(step===2&&!list.length&&cat!=='mine'){const e=document.createElement('div');e.className='hempty2';e.textContent='Bientôt des clips ici.';gr.append(e)}
  $('hst').textContent=step===1?'1. Choisis ton début':'2. Choisis 3 vidéos pour la suite';
  $('hsd').textContent=step===1?cur.title+' — touche la vidéo qui ouvrira ta création.':'Touche 3 vidéos, dans l’ordre où tu les veux.';
  list.forEach(it=>{const t=tile(it,(it,b)=>{if(step===1)startSel=it;else{const i=aft.indexOf(it);if(i>=0)aft.splice(i,1);else if(aft.length<3)aft.push(it)}paint()});t._it=it;gr.append(t)});paint()}
-function openSheet(c){cur=c;startSel=null;aft=[];step=1;if(!c.starts||!c.starts.length||!c.afters||c.afters.length<3){alert('Cette campagne n’est pas encore complète.');return}
+$('himp').onchange=e=>{for(const f of e.target.files){const it={name:f.name.replace(/\.[^.]+$/,'').slice(0,18),url:URL.createObjectURL(f),file:f};mine.push(it);if(aft.length<3)aft.push(it)}e.target.value='';cat='mine';grid()};
+function openSheet(c){cur=c;startSel=null;aft=[];step=1;if(!c.starts||!c.starts.length){alert('Cette campagne n’est pas encore complète.');return}
  $('hsheet').hidden=false;grid()}
-async function getFile(url,name){const r=await fetch(url);if(!r.ok)throw new Error('fichier introuvable');const b=await r.blob();const ext=(url.split('?')[0].split('.').pop()||'mp4').toLowerCase();const type=b.type&&b.type!=='application/octet-stream'?b.type:({mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm',mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',jpg:'image/jpeg',png:'image/png'}[ext]||'video/mp4');return new File([b],name||url.split('/').pop(),{type})}
+async function getFile(url,name,file){if(file)return file;const r=await fetch(url);if(!r.ok)throw new Error('fichier introuvable');const b=await r.blob();const ext=(url.split('?')[0].split('.').pop()||'mp4').toLowerCase();const type=b.type&&b.type!=='application/octet-stream'?b.type:({mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm',mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',jpg:'image/jpeg',png:'image/png'}[ext]||'video/mp4');return new File([b],name||url.split('/').pop(),{type})}
 async function build(){
  const nx=$('hnext');nx.disabled=true;nx.textContent='Préparation…';
  try{
   const sf=await getFile(startSel.url,(startSel.name||'debut')+'.'+(startSel.url.split('.').pop()||'mp4'));
-  const af=[];for(let i=0;i<aft.length;i++)af.push(await getFile(aft[i].url,(i+1)+'-'+(aft[i].name||'suite')+'.'+(aft[i].url.split('.').pop()||'mp4')));
+  const af=[];for(let i=0;i<aft.length;i++)af.push(await getFile(aft[i].url,(i+1)+'-'+(aft[i].name||'suite')+'.'+(aft[i].file?(aft[i].file.name.split('.').pop()||'mp4'):(aft[i].url.split('.').pop()||'mp4')),aft[i].file));
   $('hsheet').hidden=true;hide();
   await loadSound(sf);
   $('start').value=startSel.start||0;$('dur').value=startSel.dur||20;
@@ -925,15 +937,16 @@ async function build(){
   $('pname').value=cur.title;
   $('paste').value=cur.lyrics||'';
   setBg(af,af.map(()=>({d:3,s:0})));
-  words=[];list();redraw();save();
+  const pre=startSel.words||cur.words;words=Array.isArray(pre)?pre.map(w=>({t:w.t,o:w.o||w.t,g:!!w.g,a:+w.a,b:+w.b})):[];list();redraw();save();
   window.__go&&window.__go(2);
-  say('Campagne chargée : cale les paroles, puis passe aux pages suivantes.');
+  say(words.length?'Son chargé avec les paroles déjà calées : vérifie, puis passe aux pages suivantes.':'Campagne chargée : cale les paroles, puis passe aux pages suivantes.');
  }catch(e){console.error(e);nx.disabled=false;nx.textContent='Créer ma vidéo';alert('Impossible de charger la campagne ('+(e&&e.message||e)+').')}}
 $('hnext').onclick=()=>{if(step===1){if(!startSel)return;step=2;grid()}else if(aft.length===3)build()};
 $('hback').onclick=()=>{if(step===2){step=1;grid()}else $('hsheet').hidden=true};
 $('hx').onclick=()=>$('hsheet').hidden=true;
 $('hown').onclick=hide;$('hbv').onclick=()=>{if(locked())return toast($('hbv'));openList('viral')};$('hbc').onclick=()=>{if(locked())return toast($('hbc'));openList('camp')};$('hlb').onclick=menu;
 $('homebtn').onclick=show;
+fetch('bank/clips.json?'+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{bank=((j&&j.categories)||[]).map(c=>({id:c.id,name:(c.emoji?c.emoji+' ':'')+c.name,clips:c.clips||[]}))});
 fetch('bank/campaigns.json?'+Date.now()).then(r=>r.ok?r.json():{campaigns:[]}).catch(()=>({campaigns:[]})).then(j=>{data=(j&&j.campaigns)||[];render()});
 const w=setInterval(()=>{if(!document.getElementById('gate')){clearInterval(w);show()}},150);
 })();

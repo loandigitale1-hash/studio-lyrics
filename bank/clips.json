@@ -1,0 +1,9 @@
+{
+ "categories": [
+  {"id": "dubai", "name": "Dubaï", "emoji": "🌆", "clips": []},
+  {"id": "villa", "name": "Villa", "emoji": "🏝️", "clips": []},
+  {"id": "neige", "name": "Neige", "emoji": "❄️", "clips": []},
+  {"id": "ete", "name": "Été", "emoji": "☀️", "clips": []},
+  {"id": "supercar", "name": "Supercar", "emoji": "🏎️", "clips": []}
+ ]
+}
