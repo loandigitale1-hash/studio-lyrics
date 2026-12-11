@@ -161,7 +161,7 @@ body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:r
 .hscroll{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
 .hwrap{max-width:560px;margin:0 auto;padding:max(26px,env(safe-area-inset-top)) 18px 70px}
 .hlogo{font:900 15px system-ui;letter-spacing:3px;text-transform:uppercase;color:#a9a9c4;text-align:center;margin-bottom:22px}
-#hmenu:not([hidden]){display:block;padding:8px 0 90px}#hmenu .sq3{width:100%}
+#cov{margin:10px 0;padding:10px 12px;border-radius:12px;font:600 13px/1.35 system-ui}#cov.bad{background:rgba(255,150,40,.14);border:1px solid rgba(255,150,40,.5);color:#ffc680}#cov.ok{background:rgba(60,210,140,.12);border:1px solid rgba(60,210,140,.4);color:#8ae6b8}#hmenu:not([hidden]){display:block;padding:8px 0 90px}#hmenu .sq3{width:100%}
 .sq3{display:grid;grid-template-columns:1fr;grid-auto-rows:clamp(230px,36dvh,330px);gap:12px;height:auto}
 .sq{position:relative;border-radius:22px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px;text-align:center;cursor:pointer;backdrop-filter:blur(8px)}
 .sq i{font-style:normal;font-size:38px;line-height:1}
@@ -234,7 +234,7 @@ body:has(#homebtn:not([hidden])) .hero{margin-top:46px}
 <label>Reverb <input type="range" id="reverb" min="0" max="1" step="0.05" value="0"></label><br>
 <label>Fonds (vidéos ou images) <input type="file" id="bg" accept="video/*,image/*" multiple></label><br>
 <div id="clips"></div><label hidden><input type="number" id="cut" value="3"></label><label hidden><input type="number" id="fade" value="0.8"></label>
-<label>Assombrir <input type="range" id="dark" min="0" max="0.8" step="0.05" value="0"></label><p>Le 1er clip de la liste ouvre la vidéo. Colonnes : durée à l'écran, puis seconde de départ dans le clip.</p></section>
+<label>Assombrir <input type="range" id="dark" min="0" max="0.8" step="0.05" value="0"></label><div id="cov" hidden></div><p>Le 1er clip de la liste ouvre la vidéo. Colonnes : durée à l'écran, puis seconde de départ dans le clip.</p></section>
 <section><h2><i class="n">3</i>Paroles</h2>
 <div id="scribe"><button id="autolyr" class="go">Trouver les paroles automatiquement</button>
 <details hidden style="margin:8px 0"><summary>Utiliser ma propre clé ElevenLabs (optionnel)</summary><input id="xikey" type="password" placeholder="Colle ta clé ici (gardée sur cet appareil)" style="width:100%;margin-top:6px"><br><small>Utilise la reconnaissance vocale Scribe d'ElevenLabs : environ 0,001 $ pour 20 s.</small></details></div>
@@ -463,6 +463,16 @@ function setIntro(){introV=null;const f=audioFile;$('introbox').hidden=!(f&&f.ty
  const v=document.createElement('video');v.muted=v.playsInline=true;v.preload='auto';v.onloadeddata=()=>{if(!buf)return;v.currentTime=seg().s+.01};v.onseeked=()=>{if(!session)draw(0)};v.src=URL.createObjectURL(f);introV=v}
 function plan(t){const I=introV?(bgs.length&&num('intro')>0?num('intro'):1e9):0;if(I>0){if(t<I)return{i:-2,n:-1,gap:I-t,off:t};const p=base(t-I);if(!p.n)p.gap=Math.min(p.gap,t-I);return p}return base(t)}
 function base(t){if(!bgs.length)return{i:-1,n:0,gap:Infinity};let a=0,n=0;for(;;n++){const i=n%bgs.length,d=Math.max(.3,clips[i].d);if(t<a+d||n>500)return{i,n,gap:Math.min(n?t-a:Infinity,a+d-t),off:t-a};a+=d}}
+
+/* Couverture vidéo : durée des clips vs durée du son */
+function covUpdate(){try{const el=$('cov');if(!el)return;if(!buf){el.hidden=true;return}
+ const need=outLen(),f=x=>(Math.round(x*10)/10).toString().replace('.',',');
+ let have=0;if(introV&&!(num('intro')>0&&bgs.length))have=1e9;else{if(introV)have+=num('intro');for(const c of clips)have+=Math.max(.3,c.d||0)}
+ if(!introV&&!bgs.length){el.className='bad';el.hidden=false;el.textContent='Aucune vidéo de fond : ajoute au moins une vidéo.';return}
+ if(have>=need-.05){el.className='ok';el.hidden=false;el.textContent='✅ Les vidéos couvrent tout le son ('+f(need)+' s).';return}
+ const m=need-have;el.className='bad';el.hidden=false;
+ el.textContent='⚠️ Il manque '+f(m)+' s de vidéo : tes vidéos font '+f(have)+' s pour '+f(need)+' s de son. Ajoute une vidéo ou rallonge la durée des clips (sinon ils se répètent).'}catch(e){}}
+setInterval(covUpdate,400);
 function draw(src,fadeOn=!!session){try{drawIn(src,fadeOn)}catch(e){console.error(e)}}
 let rainV=null;try{rainV=document.createElement('video');rainV.muted=rainV.loop=rainV.playsInline=true;rainV.preload='auto';rainV.src='rain.mp4';rainV.onloadeddata=()=>{if(!session)draw(words[0]?.a||0)};rainV.onerror=()=>{rainV=null}}catch(e){rainV=null}
 const rainOn=()=>$('rain').value==='1';
@@ -518,6 +528,7 @@ async function play(from=0,record=false){if(!buf)return say("Importe d'abord un 
    showResult(new Blob(parts,{type}),type.includes('mp4')?'mp4':'webm')};
   ses.rec=rec;$('export').disabled=true;rec.start();say('Export en temps réel : garde cet onglet visible.')}
  else comp.connect(ac.destination);
+ {const F=Math.min(1,len),rem=Math.max(.01,len-from),n0=ac.currentTime;out.gain.setValueAtTime(Math.min(1,rem/F),n0);out.gain.setValueAtTime(Math.min(1,rem/F),n0+Math.max(0,rem-F));out.gain.linearRampToValueAtTime(0,n0+rem)}
  session=ses;ses.t0=ac.currentTime-from;src.start(0,s+from*sp,Math.max(0,d-from*sp));
  (function loop(){if(session!==ses)return;const t=now();try{if(t>=len){ses.done=true;return stop()}
   if(rainOn()&&rainV&&rainV.paused)rainV.play().catch(()=>{});const p=plan(t);if(p.n!==ses.last){if(introV){if(p.i===-2){introV.playbackRate=sp;introV.currentTime=s+t*sp;introV.play().catch(()=>{})}else introV.pause()}bgs.forEach((b,j)=>{if(!b.play)return;if(j===p.i){b.currentTime=clips[j].s;b.play().catch(()=>{})}else b.pause()});ses.last=p.n}
@@ -580,7 +591,8 @@ async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!w
   const off=new OfflineAudioContext(2,Math.ceil(len*sr),sr),src=off.createBufferSource(),out=off.createGain();src.buffer=buf;src.playbackRate.value=sp;src.connect(out);
   const wet=num('reverb');if(wet){const n=Math.floor(sr*2.2),ir=off.createBuffer(2,n,sr);for(let c=0;c<2;c++){const x=ir.getChannelData(c);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**3}
    const cvn=off.createConvolver(),wg=off.createGain();cvn.buffer=ir;wg.gain.value=wet;src.connect(cvn).connect(wg).connect(out)}
-  const comp=off.createDynamicsCompressor();comp.threshold.value=-6;out.connect(comp).connect(off.destination);src.start(0,s,d);const ab=await off.startRendering();
+  const comp=off.createDynamicsCompressor();comp.threshold.value=-6;{const F=Math.min(1,len);out.gain.setValueAtTime(1,Math.max(0,len-F));out.gain.linearRampToValueAtTime(0,len)}
+  out.connect(comp).connect(off.destination);src.start(0,s,d);const ab=await off.startRendering();
   const {Muxer,ArrayBufferTarget}=await import('./mp4-muxer.mjs'),target=new ArrayBufferTarget();
   const mux=new Muxer({target,video:{codec:vc[0],width:W,height:H,frameRate:fps},audio:{codec:acd[0],numberOfChannels:2,sampleRate:sr},fastStart:'in-memory',firstTimestampBehavior:'offset'});
   const ve=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>err=e});ve.configure({codec:vc[1],width:W,height:H,bitrate:vb,framerate:fps,...(vc[0]==='avc'?{avc:{format:'avc'}}:{})});
