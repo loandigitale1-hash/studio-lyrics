@@ -289,6 +289,17 @@ body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:r
 #hsheet .cats[hidden]{display:none}
 #hsheet .hempty2{grid-column:1/-1;color:#9a9ab4;font:600 13px system-ui;text-align:center;padding:30px 10px}
 #hsheet .ft{margin-top:12px}#hsheet .ft button{width:100%;padding:15px;font-size:16px}
+/* feuille de choix : une seule zone qui défile, vignettes en flex (Safari) */
+#hsheet .sh{display:block!important;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative}
+#hsheet .gr{display:flex!important;flex-wrap:wrap;align-content:flex-start;gap:9px;overflow:visible!important;padding:2px}
+#hsheet .gr .tile{margin:0!important;box-sizing:border-box;flex:0 0 calc((100% - 18px)/3);width:calc((100% - 18px)/3);height:auto!important;padding:0!important;aspect-ratio:9/16}
+@supports not (aspect-ratio:9/16){#hsheet .gr .tile{height:0!important;padding-bottom:calc((100% - 18px)/3*1.7778)!important}}
+#hsheet .gr .hempty2{flex:1 1 100%}
+#hsheet .cats{min-height:46px;align-items:center;overflow-y:hidden}
+#hsheet .cats button{height:auto;min-height:36px;line-height:1.2;display:inline-flex;align-items:center;gap:4px}
+#hsheet .ft{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));background:#10101a;padding:10px 0 calc(16px + env(safe-area-inset-bottom));margin:12px 0 calc(-16px - env(safe-area-inset-bottom))}
+@media (min-width:700px){#hsheet .gr .tile{flex-basis:calc((100% - 36px)/5);width:calc((100% - 36px)/5)}}
+
 #homebtn{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:40;padding:9px 14px;border-radius:30px;font:800 13px system-ui}
 #homebtn[hidden]{display:none!important}
 body:has(#homebtn:not([hidden])) .hero{margin-top:46px}
