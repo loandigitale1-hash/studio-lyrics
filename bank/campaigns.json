@@ -29,48 +29,6 @@
      "intro": 3
     }
    ]
-  },
-  {
-   "id": "demo-campagne",
-   "type": "campagne",
-   "demo": true,
-   "title": "Campagne démo",
-   "artist": "Agence exemple",
-   "lyrics": "Paroles de la campagne\nà remplacer par les vraies",
-   "starts": [
-    {
-     "name": "Début A",
-     "url": "bank/demo/start2.mp4",
-     "start": 0,
-     "dur": 8,
-     "intro": 3
-    },
-    {
-     "name": "Début B",
-     "url": "bank/demo/start3.mp4",
-     "start": 0,
-     "dur": 8,
-     "intro": 3
-    }
-   ],
-   "afters": [
-    {
-     "name": "Suite 1",
-     "url": "bank/demo/after4.mp4"
-    },
-    {
-     "name": "Suite 2",
-     "url": "bank/demo/after5.mp4"
-    },
-    {
-     "name": "Suite 3",
-     "url": "bank/demo/after6.mp4"
-    },
-    {
-     "name": "Suite 4",
-     "url": "bank/demo/after1.mp4"
-    }
-   ]
   }
  ]
 }

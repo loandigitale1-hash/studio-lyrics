@@ -1022,7 +1022,7 @@ if(document.fonts)document.fonts.ready.then(redraw);
 (()=>{
 const $=id=>document.getElementById(id);
 let data=[],cur=null,startSel=null,aft=[],step=1,bank=[],cat=null,mine=[];
-const locked=()=>!window.__admin||window.__asUser;
+const locked=()=>(!window.__admin||window.__asUser)&&(window.__q||{}).plan!=='pro';
 const lockUI=()=>{const L=!!locked();for(const id of ['hbv','hbc']){const b=$(id);b.classList.toggle('lk',L);b.querySelector('.lock').hidden=!L}};setInterval(lockUI,1500);
 function toast(b){const t=$('htoast');t.classList.add('on');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1800)}
 let show=()=>{menu();lockUI();$('home').hidden=false;$('homebtn').hidden=true};
