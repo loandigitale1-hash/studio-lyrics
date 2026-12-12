@@ -943,7 +943,11 @@ function mediaAt(t){const p=plan(t);if(p.i===-2&&introV)return{el:introV,lt:Math
 // ---------- décodage image par image (WebCodecs + mp4box) : images exactes, pas de saccades ----------
 const FO=new Map();
 function coverVF(f,rot){const W=cv.width,H=cv.height,w=f.displayWidth||f.width,h=f.displayHeight||f.height,r=rot%180!==0,k=Math.max(W/(r?h:w),H/(r?w:h));
- g.save();g.translate(W/2,H/2);g.rotate(rot*Math.PI/180);g.drawImage(f,-w*k/2,-h*k/2,w*k,h*k);g.restore()}
+ // Safari (iPhone) ne sait pas agrandir une VideoFrame : l'image restait petite dans un coin en 4K.
+ // On la copie d'abord à sa taille réelle dans un canevas, puis on agrandit le canevas (ça, Safari le fait bien).
+ let src=f;if(Math.abs(k-1)>.001){if(VFC.width!==w||VFC.height!==h){VFC.width=w;VFC.height=h}VFG.drawImage(f,0,0,w,h);src=VFC}
+ g.save();g.translate(W/2,H/2);g.rotate(rot*Math.PI/180);g.drawImage(src,-w*k/2,-h*k/2,w*k,h*k);g.restore()}
+const VFC=document.createElement('canvas'),VFG=VFC.getContext('2d');
 async function demux(blob){
  if(!window.MP4Box||!window.VideoDecoder||!blob)return null;
  // on lit seulement le sommaire (ftyp + moov) : les images sont lues au fur et à mesure dans le fichier, quelle que soit sa taille
@@ -995,7 +999,7 @@ async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!w
  stop();const q=+$('res').value,fps=+$('fps').value,W=q,H=Math.round(q*16/9/2)*2,len=outLen(),{s,d}=seg(),sp=num('speed'),N=Math.ceil(len*fps),btn=$('export');
  const lvl=q>1080?(fps>30?'640034':'640033'):(fps>30?'64002a':'640028'),vb=q>1080?(fps>30?22e6:16e6):(fps>30?10e6:8e6);
  const vc=await pick([['avc','avc1.'+lvl],['avc','avc1.4d0034'],['vp9','vp09.00.51.08'],['av1','av01.0.13M.08']],([,c])=>VideoEncoder.isConfigSupported({codec:c,width:W,height:H,bitrate:vb,framerate:fps}));
- const sr=48000,acd=await pick([['aac','mp4a.40.2'],['opus','opus']],([,c])=>AudioEncoder.isConfigSupported({codec:c,sampleRate:sr,numberOfChannels:2,bitrate:192000}));
+ const sr=48000,acd=await pick([['aac','mp4a.40.2'],['opus','opus']],([,c])=>AudioEncoder.isConfigSupported({codec:c,sampleRate:sr,numberOfChannels:2,bitrate:256000,bitrateMode:'constant'}));
  if(!vc||!acd)return play(0,true);
  btn.disabled=true;let err=null;
  try{say('Préparation du son…');
@@ -1036,7 +1040,7 @@ async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!w
   // certains iPhone ne donnent pas la config AAC : sans elle le son est muet, on la fournit
   let first=true;const asc=new Uint8Array([0x11,0x90]);
   const ae=new AudioEncoder({output:(c,m)=>{if(first&&acd[0]==='aac')m={decoderConfig:{codec:'mp4a.40.2',sampleRate:sr,numberOfChannels:2,description:asc}};first=false;mux.addAudioChunk(c,m)},error:e=>err=e});
-  ae.configure({codec:acd[1],sampleRate:sr,numberOfChannels:2,bitrate:192000,...(acd[0]==='aac'?{aac:{format:'aac'}}:{})});
+  ae.configure({codec:acd[1],sampleRate:sr,numberOfChannels:2,bitrate:256000,bitrateMode:'constant',...(acd[0]==='aac'?{aac:{format:'aac'}}:{})});
   const L=ab.getChannelData(0),R=ab.getChannelData(1);
   for(let p=0;p<ab.length;p+=1024){const n=Math.min(1024,ab.length-p),data=new Float32Array(n*2);data.set(L.subarray(p,p+n));data.set(R.subarray(p,p+n),n);
    const a=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(p/sr*1e6),data});ae.encode(a);a.close()}
