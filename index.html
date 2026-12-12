@@ -314,7 +314,7 @@ body:has(#homebtn:not([hidden])) .hero{margin-top:46px}
   <button class="go" id="gcand">Demander ma candidature</button>
   <p id="gwait" style="display:none;font-size:13px;margin-top:14px">En attente de validation… tu entreras automatiquement dès que c'est accepté.</p>
   <div class="err" id="gerr"></div>
-  <a id="gadm" style="display:block;margin-top:16px;font-size:12px;color:#7d7d92;cursor:pointer">Admin</a>
+  <a id="gadm" style="display:none;margin-top:16px;font-size:12px;color:#7d7d92;cursor:pointer">Admin</a>
   <div id="gadmbox" style="display:none;margin-top:10px"><input id="gphone" type="tel" inputmode="tel" placeholder="Numéro admin" autocomplete="tel"><button class="ghost" id="gunlock">Entrer</button></div></div>
 </div></div>
 <main>
@@ -551,6 +551,7 @@ $('gcand').onclick=async()=>{const t='Bonjour, je suis « '+pseudo+' ». Je souh
  const r=await api({action:'login',pseudo,dev});
  if(r.err){$('gerr').textContent=r.err;return}
  finish(r);location.href=url};
+if(/[?&]admin\b/.test(location.search))$('gadm').style.display='block';
 $('gadm').onclick=()=>{$('gadmbox').style.display=$('gadmbox').style.display==='none'?'block':'none'};
 const login=async()=>{let p=$('gphone').value.trim();if(!p)return;
  // un code à 6 chiffres tapé directement dans la case du numéro : c'est le code admin
@@ -613,8 +614,6 @@ function adminUI(){
    if(u.ag&&u.ag.length||u.other){const s=document.createElement('small');s.style.cssText='display:block;opacity:.7;margin-top:2px';s.textContent='Agences : '+[...(u.ag||[]),u.other].filter(Boolean).join(', ');d.querySelector('b').append(s)}
    L.append(d)});
   call({action:'reports'}).then(rr=>{const R=rr.reports||[];if(!R.length)return;const box=document.createElement('div');box.innerHTML='<h3 style="margin:18px 0 8px">Nouvelles agences signalées ('+R.length+')</h3>';R.forEach(x=>{const e=document.createElement('div');e.className='u';e.textContent='« '+x.name+' » — '+(x.pseudo||'?')+' · '+new Date(x.at).toLocaleDateString('fr-FR');box.append(e)});const c=document.createElement('button');c.textContent='Tout effacer';c.className='no';c.onclick=async()=>{await call({action:'repclear'});render()};box.append(c);L.after(box)});
-  {const dv=document.createElement('div');dv.style.marginTop='18px';dv.innerHTML='<button class="ok" type="button">📱 Connecter un autre appareil (PC, nouveau téléphone)</button><p style="opacity:.7;font-size:13px;margin:8px 0 0"></p>';(p.querySelector('#admlist')||p.lastChild).before(dv);dv.style.margin='0 0 14px';
-   dv.querySelector('button').onclick=async()=>{const r=await call({action:'devcode'});dv.querySelector('p').innerHTML=r.code?'Sur l’autre appareil : Admin → ton numéro → code <b style="font-size:20px;letter-spacing:3px;opacity:1">'+r.code+'</b> (valable 10 min, une seule fois).':'Impossible de créer un code.'}}
   p.querySelector('#admx').onclick=()=>p.classList.remove('on');
   p.querySelector('#admview').onclick=()=>{window.__asUser=true;p.classList.remove('on');b.style.display='none';const back=document.createElement('button');back.id='admbtn';back.textContent='Retour admin';back.onclick=()=>{window.__asUser=false;back.remove();b.style.display='';render();p.classList.add('on')};document.body.append(back)}};
  b.onclick=()=>{p.classList.add('on');render()}}
