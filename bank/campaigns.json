@@ -29,6 +29,36 @@
      "intro": 3
     }
    ]
+  },
+  {
+   "id": "niska-criminel",
+   "type": "viral",
+   "title": "Criminel",
+   "artist": "Niska",
+   "cover": "bank/clips/niska/prev/start2.webp",
+   "starts": [
+    {
+     "name": "Début 1",
+     "url": "bank/clips/niska/start1.mp4",
+     "start": 0,
+     "dur": 20.4,
+     "intro": 3
+    },
+    {
+     "name": "Début 2",
+     "url": "bank/clips/niska/start2.mp4",
+     "start": 0,
+     "dur": 20,
+     "intro": 3
+    },
+    {
+     "name": "Début 3",
+     "url": "bank/clips/niska/start3.mp4",
+     "start": 0,
+     "dur": 20,
+     "intro": 3
+    }
+   ]
   }
  ]
 }
