@@ -51,13 +51,67 @@
    "id": "villa",
    "name": "Villa",
    "emoji": "🏝️",
-   "clips": []
+   "clips": [
+    {
+     "name": "Villa 1",
+     "url": "bank/clips/villa/villa01.mp4"
+    },
+    {
+     "name": "Villa 2",
+     "url": "bank/clips/villa/villa02.mp4"
+    },
+    {
+     "name": "Villa 3",
+     "url": "bank/clips/villa/villa03.mp4"
+    }
+   ]
   },
   {
    "id": "neige",
    "name": "Neige",
    "emoji": "❄️",
-   "clips": []
+   "clips": [
+    {
+     "name": "Neige 1",
+     "url": "bank/clips/neige/neige01.mp4"
+    },
+    {
+     "name": "Neige 2",
+     "url": "bank/clips/neige/neige02.mp4"
+    },
+    {
+     "name": "Neige 3",
+     "url": "bank/clips/neige/neige03.mp4"
+    },
+    {
+     "name": "Neige 4",
+     "url": "bank/clips/neige/neige04.mp4"
+    },
+    {
+     "name": "Neige 5",
+     "url": "bank/clips/neige/neige05.mp4"
+    },
+    {
+     "name": "Neige 6",
+     "url": "bank/clips/neige/neige06.mp4"
+    },
+    {
+     "name": "Neige 7",
+     "url": "bank/clips/neige/neige07.mp4"
+    },
+    {
+     "name": "Neige 8",
+     "url": "bank/clips/neige/neige08.mp4"
+    },
+    {
+     "name": "Neige 9",
+     "url": "bank/clips/neige/neige09.mp4"
+    },
+    {
+     "name": "Neige 10",
+     "url": "bank/clips/neige/neige10.mp4"
+    }
+   ]
   },
   {
    "id": "ete",
