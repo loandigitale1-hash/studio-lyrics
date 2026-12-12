@@ -100,7 +100,8 @@ canvas{width:100%;border-radius:30px;background:#000;display:block}
 @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 section,.hero,.phone{animation:up .6s cubic-bezier(.2,.8,.2,1) both}
 section:nth-of-type(2){animation-delay:.05s}section:nth-of-type(3){animation-delay:.1s}section:nth-of-type(4){animation-delay:.15s}section:nth-of-type(5){animation-delay:.2s}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* « Réduire les animations » (iPhone) : on n'enlève pas les animations, sinon tout ce qui apparaît en fondu reste invisible ; on les rend instantanées */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}}
 
 /* ===== assistant par pages ===== */
 .off{display:none!important}
@@ -506,6 +507,10 @@ window.__welcome=(name,done)=>{if(document.getElementById('wlx'))return;const st
   for(const p of P){p.vy+=.22;p.vx*=.985;p.vy*=.985;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;p.l-=.007;if(p.l<=0)continue;g.save();g.globalAlpha=Math.min(1,p.l*1.5);g.translate(p.x,p.y);g.rotate(p.rot);g.fillStyle=p.c;
    if(p.n){g.font='800 '+(p.r*4)+'px system-ui';g.fillText('♪',-p.r,p.r)}else g.fillRect(-p.r,-p.r/2,p.r*2,p.r);g.restore()}
   P=P.filter(p=>p.l>0&&p.y<innerHeight+40);requestAnimationFrame(loop)})(t0);
+ // filet de sécurité : sur certains iPhone les animations CSS ne démarrent pas et tout restait invisible (écran noir) :
+ // au bout de 4,5 s on affiche tout d'office, et toucher l'écran fait entrer
+ const shown=()=>w.querySelector('.cta').getBoundingClientRect().height&&+getComputedStyle(w.querySelector('.cta')).opacity>.5;
+ setTimeout(()=>{if(!shown())w.classList.add('wlok')},4500);setTimeout(()=>w.addEventListener('click',e=>{if(e.target.closest('.cta'))return;w.querySelector('.cta').click()},{once:true}),3000);
  w.querySelector('.cta').onclick=()=>{w.style.opacity=0;w.style.transform='scale(1.08)';setTimeout(()=>{alive=false;removeEventListener('resize',fit);w.remove();st.remove();done&&done()},500)}};
 const WLCSS=`#wlx{position:fixed;inset:0;z-index:3000;background:#07050c;color:#fff;font-family:"League Spartan",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;perspective:900px;padding:env(safe-area-inset-top) 24px env(safe-area-inset-bottom);text-align:center;transition:opacity .5s,transform .5s}
 #wlx .orb{position:absolute;border-radius:50%;filter:blur(60px);opacity:0;animation:wlOrb 1.6s ease-out forwards,wlDrift 9s ease-in-out infinite alternate}
@@ -532,7 +537,9 @@ const WLCSS=`#wlx{position:fixed;inset:0;z-index:3000;background:#07050c;color:#
 #wlx .cta{position:relative;overflow:hidden;margin-top:34px;border:0;border-radius:18px;padding:18px 46px;font:800 20px "League Spartan",system-ui;color:#fff;cursor:pointer;background:linear-gradient(90deg,#ff3d7f,#a855f7,#3b82f6);box-shadow:0 14px 40px rgba(255,61,127,.45);opacity:0;transform:translateY(24px);animation:wlUp .6s cubic-bezier(.2,1.3,.4,1) 4.1s forwards}
 #wlx .cta::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:wlSweep 2.4s ease-in-out 4.8s infinite}
 @keyframes wlSweep{0%{left:-60%}45%,100%{left:130%}}
-@media (prefers-reduced-motion:reduce){#wlx *,#wlx *::before,#wlx *::after{animation-duration:.01s!important;animation-delay:0s!important}}`;
+@media (prefers-reduced-motion:reduce){#wlx *,#wlx *::before,#wlx *::after{animation-duration:.01s!important;animation-delay:0s!important}}
+#wlx.wlok .ic,#wlx.wlok h1 span,#wlx.wlok .nm,#wlx.wlok .ur,#wlx.wlok .ur b,#wlx.wlok .bd,#wlx.wlok .cta{opacity:1!important;transform:none!important;clip-path:none!important}
+#wlx.wlok .bd path{stroke-dashoffset:0!important}#wlx.wlok .orb{opacity:.55!important}`;
 
 const show=n=>{g.querySelectorAll('.step').forEach(s=>s.classList.toggle('on',s.id===n))};
 const saved=ls.get('sl_token');if(saved)api({action:'me',token:saved}).then(r=>{if(r.status==='approved')open(r.admin,r);else if(r.status==='pending'){if(pseudo){$('gpseudo').value=pseudo;next()}$('gtxt').textContent='C’est envoyé ✓';$('gcontact').style.display='none';$('gcand').style.display='none';finish({token:saved,status:'pending'})}else if(r.err==='session'){ls.set('sl_token','');window.__token=''}});
