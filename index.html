@@ -276,6 +276,7 @@ body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:r
 #hsheet .gr{overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:2px;flex:1 1 auto;min-height:0;align-content:start;grid-auto-rows:max-content}
 #hsheet .sh>*:not(.gr){flex:none}
 #hsheet .gr .tile{aspect-ratio:auto;height:0;padding:0 0 177.78%;display:block;width:100%}
+@media (min-width:700px){#hsheet .gr{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .tile{position:relative;aspect-ratio:9/16;border-radius:13px;overflow:hidden;background:#1a1a26;border:2px solid transparent;cursor:pointer;padding:0}
 .tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .tile.on{border-color:#a78bff;box-shadow:0 0 0 2px rgba(167,139,255,.35)}
