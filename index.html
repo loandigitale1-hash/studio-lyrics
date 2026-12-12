@@ -310,9 +310,10 @@ body:has(#homebtn:not([hidden])) .hero{margin-top:46px}
   <a id="glink" style="display:block;margin-top:16px;font-size:13px;color:#b9b2ff;cursor:pointer">J’ai déjà un compte : entrer mon code</a>
   <div id="glinkbox" style="display:none;margin-top:10px"><p id="glinktx" style="font-size:13px;margin:0 0 8px">Sur le site (Safari) : Compte → Installer l’app. Tape ici le code affiché.</p><input id="glcode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Code à 6 chiffres" style="font-size:20px;letter-spacing:4px;text-align:center"><button class="go" id="glgo" style="margin-top:8px">Me connecter</button><div class="err" id="glerr"></div></div></div>
  <div class="step" id="g2"><div class="logo">✨</div><p style="margin:0">Bienvenue</p><div class="hello" id="ghello"></div>
-  <p id="gtxt">Pour accéder à l'outil, envoie ta candidature.</p>
-  <button class="go" id="gcand">Demander ma candidature</button>
-  <p id="gwait" style="display:none;font-size:13px;margin-top:14px">En attente de validation… tu entreras automatiquement dès que c'est accepté.</p>
+  <p id="gtxt">Laisse un moyen de te contacter pour accéder à l'outil.</p>
+  <input id="gcontact" maxlength="80" placeholder="Numéro, e-mail ou @TikTok" autocomplete="on" autocapitalize="off" spellcheck="false">
+  <button class="go" id="gcand">Accéder au site</button>
+  <p id="gwait" style="display:none;font-size:13px;margin-top:14px">On valide ton accès très vite. Laisse cette page ouverte : tu entreras automatiquement.</p>
   <div class="err" id="gerr"></div>
   <a id="gadm" style="display:none;margin-top:16px;font-size:12px;color:#7d7d92;cursor:pointer">Admin</a>
   <div id="gadmbox" style="display:none;margin-top:10px"><input id="gphone" type="tel" inputmode="tel" placeholder="Numéro admin" autocomplete="tel"><button class="ghost" id="gunlock">Entrer</button></div></div>
@@ -534,7 +535,7 @@ const WLCSS=`#wlx{position:fixed;inset:0;z-index:3000;background:#07050c;color:#
 @media (prefers-reduced-motion:reduce){#wlx *,#wlx *::before,#wlx *::after{animation-duration:.01s!important;animation-delay:0s!important}}`;
 
 const show=n=>{g.querySelectorAll('.step').forEach(s=>s.classList.toggle('on',s.id===n))};
-const saved=ls.get('sl_token');if(saved)api({action:'me',token:saved}).then(r=>{if(r.status==='approved')open(r.admin,r);else if(r.status==='pending'){if(pseudo){$('gpseudo').value=pseudo;next()}$('gtxt').textContent='Ta candidature est bien envoyée ✓';$('gcand').textContent='Renvoyer le message';finish({token:saved,status:'pending'})}else if(r.err==='session'){ls.set('sl_token','');window.__token=''}});
+const saved=ls.get('sl_token');if(saved)api({action:'me',token:saved}).then(r=>{if(r.status==='approved')open(r.admin,r);else if(r.status==='pending'){if(pseudo){$('gpseudo').value=pseudo;next()}$('gtxt').textContent='C’est envoyé ✓';$('gcontact').style.display='none';$('gcand').style.display='none';finish({token:saved,status:'pending'})}else if(r.err==='session'){ls.set('sl_token','');window.__token=''}});
 let pseudo=ls.get('sl_pseudo')||'';if(pseudo)$('gpseudo').value=pseudo;
 const next=()=>{pseudo=$('gpseudo').value.trim();if(!pseudo){$('gpseudo').focus();return}ls.set('sl_pseudo',pseudo);
  const h=$('ghello');h.innerHTML='';[...pseudo].forEach((ch,i)=>{const s=document.createElement('span');s.textContent=ch===' '?' ':ch;s.style.animationDelay=(.25+i*.06)+'s';h.append(s)});show('g2')};
@@ -546,11 +547,12 @@ $('gok').onclick=next;
  $('glgo').onclick=lk;$('glcode').addEventListener('keydown',e=>{if(e.key==='Enter')lk()})}$('gpseudo').addEventListener('keydown',e=>{if(e.key==='Enter')next()});
 const finish=r=>{ls.set('sl_token',r.token);window.__token=r.token;if(r.status==='approved')return open(r.admin,r);
  $('gwait').style.display='';clearInterval(poll);poll=setInterval(async()=>{const m=await api({action:'me',token:r.token});if(m.status==='approved')open(m.admin,m)},4000)};
-$('gcand').onclick=async()=>{const t='Bonjour, je suis « '+pseudo+' ». Je souhaite intégrer le site Studio Lyrics.';
- const url='https://wa.me/'+NUM+'?text='+encodeURIComponent(t);
- const r=await api({action:'login',pseudo,dev});
+$('gcand').onclick=async()=>{const c=$('gcontact').value.trim();$('gerr').textContent='';
+ if(c.replace(/[^\p{L}\p{N}]/gu,'').length<3){$('gerr').textContent='Mets ton numéro, ton e-mail ou ton compte TikTok.';$('gcontact').focus();return}
+ $('gcand').disabled=true;const r=await api({action:'login',pseudo,dev,contact:c});$('gcand').disabled=false;
  if(r.err){$('gerr').textContent=r.err;return}
- finish(r);location.href=url};
+ ls.set('sl_contact',c);if(r.status!=='approved'){$('gtxt').textContent='C’est envoyé ✓';$('gcontact').style.display='none';$('gcand').style.display='none'}finish(r)};
+$('gcontact').value=ls.get('sl_contact')||'';$('gcontact').addEventListener('keydown',e=>{if(e.key==='Enter')$('gcand').click()});
 if(/[?&]admin\b/.test(location.search))$('gadm').style.display='block';
 $('gadm').onclick=()=>{$('gadmbox').style.display=$('gadmbox').style.display==='none'?'block':'none'};
 const login=async()=>{let p=$('gphone').value.trim();if(!p)return;
@@ -604,7 +606,7 @@ function adminUI(){
  const render=async()=>{const r=await call({action:'list'});const us=r.users||[];
   p.innerHTML='<h2>Espace admin</h2><p style="opacity:.7;margin:0 0 10px">Candidatures et membres ('+us.length+')</p><div style="display:flex;gap:8px;margin-bottom:10px"><button id="admview">👁 Voir comme un utilisateur</button><button id="admx">Fermer</button></div><div id="admlist"></div>';
   p.querySelector('#admlist').before(pushBox(),stats(us));
-  const L=p.querySelector('#admlist');us.forEach(u=>{const d=document.createElement('div');d.className='u';d.innerHTML='<b>'+(u.pseudo||'?').replace(/</g,'&lt;')+'<small>'+(/^\d+$/.test(u.phone)?'+'+u.phone+' · ':'')+(u.status==='admin'?'admin':u.status==='approved'?'accepté · '+(u.plan==='pro'?'PRO':'gratuit'):'en attente')+'</small></b>';
+  const L=p.querySelector('#admlist');us.forEach(u=>{const d=document.createElement('div');d.className='u';d.innerHTML='<b>'+(u.pseudo||'?').replace(/</g,'&lt;')+'<small>'+(u.contact?'📇 '+u.contact.replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;')+' · ':'')+(/^\d+$/.test(u.phone)?'+'+u.phone+' · ':'')+(u.status==='admin'?'admin':u.status==='approved'?'accepté · '+(u.plan==='pro'?'PRO':'gratuit'):'en attente')+'</small></b>';
    if(u.status!=='admin'){const mk=(t,c,f)=>{const x=document.createElement('button');x.textContent=t;x.className=c;x.onclick=async()=>{await f();render()};d.append(x)};
     if(u.status==='approved')mk('Retirer','no',()=>call({action:'set',phone:u.phone,status:'pending'}));else mk('Accepter','ok',()=>call({action:'set',phone:u.phone,status:'approved'}));
     mk(u.plan==='pro'?'Pro ✓':'Pro','ok',()=>call({action:'plan',phone:u.phone,plan:u.plan==='pro'?'free':'pro'}));

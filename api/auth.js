@@ -51,8 +51,13 @@ module.exports = async (req, res) => {
           else return res.json({ err: 'Code invalide ou expiré.', needCode: true });
         } else return res.json({ err: phone === OWNER ? 'Ce numéro est déjà connecté sur un autre appareil. Entre le code affiché dans ton espace admin sur cet appareil.' : 'Numéro déjà utilisé.', needCode: phone === OWNER });
       }
-      if (!u) { u = { pseudo, dev, status: phone === OWNER ? 'approved' : 'pending', at: Date.now() }; await setUser(phone, u); }
-      else if (u.pseudo !== pseudo) { u.pseudo = pseudo; await setUser(phone, u); }
+      const contact = String(b.contact || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 80);
+      if (!u) {
+        u = { pseudo, dev, status: phone === OWNER ? 'approved' : 'pending', at: Date.now(), ...(contact ? { contact } : {}) }; await setUser(phone, u);
+        // prévient le propriétaire sur son téléphone (si les notifications sont activées)
+        if (phone !== OWNER) try { await require('./push').notifyOwner('Nouvelle inscription 👋', pseudo + (contact ? ' · ' + contact : '') + ' attend ton accord.'); } catch (e) {}
+      }
+      else if (u.pseudo !== pseudo || (contact && u.contact !== contact)) { u.pseudo = pseudo; if (contact) u.contact = contact; await setUser(phone, u); }
       return res.json({ token: sign(phone, dev), status: phone === OWNER ? 'approved' : u.status, admin: phone === OWNER, ...quota(phone, u) });
     }
     // l'app installée sur l'écran d'accueil (iPhone) a sa propre mémoire : on la relie au compte avec un code créé depuis le site
@@ -102,7 +107,7 @@ module.exports = async (req, res) => {
     if (b.action === 'list') {
       const [ids] = await redis([['SMEMBERS', 'uidx']]);
       const vals = ids.length ? (await redis([['MGET', ...ids.map(i => 'u:' + i)]]))[0] : [];
-      const users = ids.map((p, i) => { const u = vals[i] ? JSON.parse(vals[i]) : {}; return { phone: p, pseudo: u.pseudo, status: p === OWNER ? 'admin' : u.status, at: u.at, apAt: u.apAt, plan: u.plan || 'free', proAt: u.proAt, ag: u.onb ? u.onb.ag : null, other: u.onb ? u.onb.other : '', time: u.time || 0, last: u.last, days: (u.days || []).length, dl: u.days || [], vids: u.vids || (u.used || []).length, vAt: u.vAt || u.used || [], ev: u.ev || {}, test: !!u.test }; }).sort((x, y) => (y.at || 0) - (x.at || 0));
+      const users = ids.map((p, i) => { const u = vals[i] ? JSON.parse(vals[i]) : {}; return { phone: p, pseudo: u.pseudo, contact: u.contact || '', status: p === OWNER ? 'admin' : u.status, at: u.at, apAt: u.apAt, plan: u.plan || 'free', proAt: u.proAt, ag: u.onb ? u.onb.ag : null, other: u.onb ? u.onb.other : '', time: u.time || 0, last: u.last, days: (u.days || []).length, dl: u.days || [], vids: u.vids || (u.used || []).length, vAt: u.vAt || u.used || [], ev: u.ev || {}, test: !!u.test }; }).sort((x, y) => (y.at || 0) - (x.at || 0));
       return res.json({ users });
     }
     const phone = /^dev-[\w-]+$/.test(String(b.phone || '')) ? String(b.phone) : norm(b.phone);

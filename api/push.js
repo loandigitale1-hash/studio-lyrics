@@ -86,3 +86,9 @@ module.exports = async (req, res) => {
   } catch (e) { res.status(500).json({ err: 'serveur' }); }
 };
 module.exports._t = { encrypt, jwt, vapid, b64u };
+module.exports.notifyOwner = async (title, body) => {
+  const [v] = await redis([['HGET', 'pushs', OWNER]]); if (!v) return 0;
+  const payload = JSON.stringify({ title: String(title).slice(0, 60), body: String(body).slice(0, 180), url: '/' });
+  const r = await Promise.allSettled(JSON.parse(v).map(s => Promise.race([send(s, payload), new Promise(ok => setTimeout(ok, 3000))])));
+  return r.length;
+};
