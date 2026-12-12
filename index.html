@@ -671,7 +671,7 @@ const now=()=>session?Math.max(0,ac.currentTime-session.t0):0;
 let file;
 function showResult(blob,ext){file=new File([blob],'lyrics.'+ext,{type:'video/'+ext});const u=URL.createObjectURL(blob);
  $('out').src=u;$('dl').href=u;$('dl').download=file.name;$('result').hidden=false;$('result').scrollIntoView({behavior:'smooth'});
- say('Vidéo prête (.'+ext+') : touche « Enregistrer / Partager ».')}
+ const mo=Math.round(blob.size/1048576);say('Vidéo prête (.'+ext+', '+mo+' Mo) : touche « Enregistrer / Partager ».'+(mo>150?' Elle est très lourde : si l’iPhone ne propose pas « Enregistrer la vidéo », raccourcis le passage dans la timeline ou exporte en 1080p.':''))}
 $('share').onclick=async()=>{if(dls){try{await dls.save({filename:file.name,data:file})}catch(e){say('Enregistrement refusé ou impossible : '+(e.message||e.code))}return}
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')say('Partage refusé : utilise « Télécharger ».')}}else $('dl').click()};
 function stop(){try{rainV&&rainV.pause()}catch(e){}if(!session)return;const s=session;session=null;try{s.src.stop()}catch{}s.out.disconnect();bgs.forEach(b=>b.pause&&b.pause());if(introV)introV.pause();
@@ -811,7 +811,7 @@ function dock(v){if(v&&v.play&&!v.isConnected){v.style.cssText='position:fixed;r
 const pick=async(list,test)=>{for(const x of list)try{if((await test(x)).supported)return x}catch{}return null};
 async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!window.VideoEncoder||!window.AudioEncoder)return play(0,true);
  stop();const q=+$('res').value,fps=+$('fps').value,W=q,H=Math.round(q*16/9/2)*2,len=outLen(),{s,d}=seg(),sp=num('speed'),N=Math.ceil(len*fps),btn=$('export');
- const lvl=q>1080?(fps>30?'640034':'640033'):(fps>30?'64002a':'640028'),vb=q>1080?40e6:16e6;
+ const lvl=q>1080?(fps>30?'640034':'640033'):(fps>30?'64002a':'640028'),vb=q>1080?(fps>30?22e6:16e6):(fps>30?10e6:8e6);
  const vc=await pick([['avc','avc1.'+lvl],['avc','avc1.4d0034'],['vp9','vp09.00.51.08'],['av1','av01.0.13M.08']],([,c])=>VideoEncoder.isConfigSupported({codec:c,width:W,height:H,bitrate:vb,framerate:fps}));
  const sr=48000,acd=await pick([['aac','mp4a.40.2'],['opus','opus']],([,c])=>AudioEncoder.isConfigSupported({codec:c,sampleRate:sr,numberOfChannels:2,bitrate:192000}));
  if(!vc||!acd)return play(0,true);
