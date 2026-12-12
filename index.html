@@ -378,16 +378,23 @@ const $=id=>document.getElementById(id),g=$('gate');if(!g)return;
 const NUM='33766572049',ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 let dev=ls.get('sl_dev');if(!dev){dev=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/[^\w-]/g,'');ls.set('sl_dev',dev)}
 const api=async o=>{try{const r=await fetch('/api/auth',{method:'POST',body:JSON.stringify(o)});return await r.json()}catch(e){return{err:'Réseau indisponible.'}}};
+/* statistiques : temps passé sur le site (seulement quand la page est à l'écran) + popup Pro */
+const track=(()=>{let on=false,acc=0,t0=0;const vis=()=>document.visibilityState==='visible';
+ const flush=(ev,beacon)=>{if(!on||!window.__token)return;if(t0){acc+=(Date.now()-t0)/1000;t0=vis()?Date.now():0}const sec=Math.round(acc);if(!sec&&!ev)return;acc-=sec;const o={action:'ping',token:window.__token,sec,ev};
+  if(beacon&&navigator.sendBeacon)navigator.sendBeacon('/api/auth',new Blob([JSON.stringify(o)],{type:'text/plain'}));else api(o)};
+ document.addEventListener('visibilitychange',()=>{if(!on)return;if(vis())t0=Date.now();else flush(null,true)});addEventListener('pagehide',()=>flush(null,true));
+ setInterval(()=>{if(on&&vis())flush()},60000);
+ return{start(){if(on)return;on=true;t0=vis()?Date.now():0},ev(e,b){flush(e,b)}}})();
 window.__token=ls.get('sl_token')||'';window.__admin=false;let poll;
 window.__q={left:1,plan:'free'};
 window.__consume=async()=>{const r=await api({action:'consume',token:window.__token});if(r.ok){window.__q=r;return true}if(r.err==='quota'){window.__q=r;window.__paywall();return false}const m=document.getElementById('msg');if(m)m.textContent='Connexion impossible, réessaie.';return false};
 window.__blocked=()=>{if(window.__admin||(window.__q&&window.__q.left>0))return false;window.__paywall();return true};
-window.__paywall=()=>{if(document.getElementById('pw'))return;const q=window.__q||{},d=document.createElement('div');d.id='pw';
+window.__paywall=()=>{if(document.getElementById('pw'))return;track.ev('pw');const q=window.__q||{},d=document.createElement('div');d.id='pw';
  const when=q.plan==='pro'?'Reviens demain.':q.resetAt?'Ta prochaine vidéo gratuite : '+new Date(q.resetAt).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+'.':'';
  d.innerHTML='<style>#pw{position:fixed;inset:0;z-index:2000;background:rgba(6,6,10,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:grid;place-items:center;padding:20px;font-family:system-ui;animation:gin .4s}#pw .c{display:block!important;width:min(380px,100%);box-sizing:border-box;text-align:center;color:#fff;padding:28px 22px;border-radius:26px;background:rgba(18,18,28,.96);border:1px solid rgba(255,255,255,.16);box-shadow:0 0 60px rgba(138,92,255,.4)}#pw .c>*{display:block!important;width:100%;box-sizing:border-box;position:static!important}#pw h3{margin:0 0 8px;font-size:23px}#pw p{margin:0 0 16px;color:#b6b6ca;font-size:15px;line-height:1.45}#pw .pr{font-size:30px;font-weight:800;margin:0 0 14px;background:linear-gradient(90deg,#ff3b6b,#8a5cff,#27e0ff);-webkit-background-clip:text;background-clip:text;color:transparent}#pw button{width:100%;height:54px!important;padding:0 12px!important;line-height:1.2;display:flex!important;align-items:center;justify-content:center;border:0;border-radius:14px;font:700 16px system-ui;color:#fff;margin-top:8px;background:linear-gradient(90deg,#ff3b6b,#8a5cff,#27e0ff)}#pw button.g{background:rgba(255,255,255,.1)}</style><div class="c"><h3>🔒 Débloque la version Pro</h3><p>Tu as utilisé ta vidéo gratuite. '+when+'<br><br>Avec le Pro : <b>2 vidéos par jour</b>.</p><div class="pr">9,99 € / mois</div><button id="pwsend">Envoyer ma demande</button><button class="g" id="pwx">Plus tard</button></div>';
  document.body.append(d);d.querySelector('#pwx').onclick=()=>d.remove();
- d.querySelector('#pwsend').onclick=()=>{location.href='https://wa.me/'+NUM+'?text='+encodeURIComponent('Bonjour, je suis « '+pseudo+' ». Je souhaite intégrer le Pro pour 9,99 €/mois (2 vidéos par jour).')}};
-const open=(admin,q)=>{clearInterval(poll);window.__admin=admin;if(q)window.__q=q;{const needOnb=!admin&&ls.get('sl_onb')!=='1';let mid=null;try{mid=JSON.parse(sessionStorage.getItem('onb_state')||'null')}catch(e){}if(needOnb&&mid&&!mid.demo){ls.set('sl_welcome','1')}if(!admin&&ls.get('sl_welcome')!=='1'){window.__welcome(pseudo||ls.get('sl_pseudo')||'',()=>{ls.set('sl_welcome','1');if(needOnb)window.__onboard()})}else if(needOnb)setTimeout(()=>window.__onboard(),650)}g.classList.add('out');setTimeout(()=>g.remove(),600);if(admin)adminUI()};
+ d.querySelector('#pwsend').onclick=()=>{track.ev('pwsend',true);location.href='https://wa.me/'+NUM+'?text='+encodeURIComponent('Bonjour, je suis « '+pseudo+' ». Je souhaite intégrer le Pro pour 9,99 €/mois (2 vidéos par jour).')}};
+const open=(admin,q)=>{clearInterval(poll);window.__admin=admin;if(!admin)track.start();if(q)window.__q=q;{const needOnb=!admin&&ls.get('sl_onb')!=='1';let mid=null;try{mid=JSON.parse(sessionStorage.getItem('onb_state')||'null')}catch(e){}if(needOnb&&mid&&!mid.demo){ls.set('sl_welcome','1')}if(!admin&&ls.get('sl_welcome')!=='1'){window.__welcome(pseudo||ls.get('sl_pseudo')||'',()=>{ls.set('sl_welcome','1');if(needOnb)window.__onboard()})}else if(needOnb)setTimeout(()=>window.__onboard(),650)}g.classList.add('out');setTimeout(()=>g.remove(),600);if(admin)adminUI()};
 /* ===== parcours d'arrivée : agences de clipping + tuto ===== */
 const AGENCES=[
  {id:'naiart',n:'Naiart',c:'#ff3d7f',u:'https://clipping.naiart.fr/ref/CLIP-2A5A52717D',d:'Publie des clips sur leurs campagnes, fais des vues et sois payé. Tu gardes 100 % de tes gains.'},
@@ -528,17 +535,48 @@ const login=async()=>{let p=$('gphone').value.trim();if(!p)return;
  ls.set('sl_phone',p);finish(r)};
 $('gunlock').onclick=login;$('gphone').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 /* ===== espace admin ===== */
+const dur=s=>{s=Math.round(s||0);return s<60?s+' s':s<3600?Math.round(s/60)+' min':Math.floor(s/3600)+' h '+String(Math.round(s%3600/60)).padStart(2,'0')};
+const ago=t=>{const m=(Date.now()-t)/6e4;return m<2?'à l’instant':m<60?'il y a '+Math.round(m)+' min':m<1440?'il y a '+Math.round(m/60)+' h':'il y a '+Math.round(m/1440)+' j'};
+function stats(all){const D=864e5,now=Date.now(),us=all.filter(u=>u.status!=='admin'&&!u.test),ok=us.filter(u=>u.status==='approved'),pro=ok.filter(u=>u.plan==='pro');
+ const pc=(a,b)=>b?Math.round(a/b*100)+' %':'—',w=t=>t&&now-t<7*D,day=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Europe/Paris'}),today=day(now);
+ const vids=us.reduce((a,u)=>a+u.vids,0),v7=us.reduce((a,u)=>a+(u.vAt||[]).filter(w).length,0),tt=us.reduce((a,u)=>a+u.time,0),came=us.filter(u=>u.time>0);
+ const act1=us.filter(u=>(u.dl||[]).includes(today)).length,act7=us.filter(u=>w(u.last)).length,back=came.filter(u=>u.days>1).length;
+ const pw=us.filter(u=>u.ev&&u.ev.pw).length,ps=us.filter(u=>u.ev&&u.ev.pwsend).length;
+ const box=document.createElement('div');box.className='st';
+ const K=(n,l,s)=>'<div class="k"><b>'+n+'</b><span>'+l+'</span>'+(s?'<small>'+s+'</small>':'')+'</div>';
+ const days=[...Array(14)].map((_,i)=>day(now-(13-i)*D)),sg=days.map(d=>us.filter(u=>u.at&&day(u.at)===d).length),vd=days.map(d=>us.reduce((a,u)=>a+(u.vAt||[]).filter(t=>day(t)===d).length,0)),mx=Math.max(1,...sg,...vd);
+ const bars=(arr,c)=>'<div class="bars">'+arr.map((n,i)=>'<i title="'+days[i]+' : '+n+'" style="height:'+(n?Math.max(6,n/mx*100):2)+'%;background:'+c+'"><em>'+(n||'')+'</em></i>').join('')+'</div>';
+ const AG={naiart:'Naiart',nexus:'Nexus',kleeq:'Kleeq'},agc={};us.forEach(u=>(u.ag||[]).forEach(a=>agc[a]=(agc[a]||0)+1));
+ box.innerHTML='<style>#adm .st{margin:0 0 18px}#adm .st h3{margin:16px 0 8px;font-size:15px;opacity:.9}#adm .kk{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}#adm .k{padding:12px;border-radius:14px;background:rgba(255,255,255,.07)}#adm .k b{display:block;font-size:24px}#adm .k span{display:block;font-size:13px;opacity:.85}#adm .k small{display:block;font-size:11.5px;opacity:.55;margin-top:2px}#adm .bars{display:flex;align-items:flex-end;gap:4px;height:90px;padding:6px 0 18px;border-bottom:1px solid rgba(255,255,255,.12)}#adm .bars i{flex:1;border-radius:4px 4px 0 0;position:relative;min-width:0}#adm .bars em{position:absolute;top:-15px;left:0;right:0;text-align:center;font:700 10px system-ui;font-style:normal;opacity:.8}#adm .fun{display:flex;flex-direction:column;gap:6px}#adm .fun div{display:flex;align-items:center;gap:8px;font-size:13px}#adm .fun i{height:22px;border-radius:6px;background:linear-gradient(90deg,#ff3b6b,#8a5cff);min-width:4px}</style>'
+  +'<h3>📊 Statistiques</h3><div class="kk">'
+  +K(us.length,'inscrits','+'+us.filter(u=>w(u.at)).length+' cette semaine')
+  +K(us.length-ok.length,'en attente','à accepter')
+  +K(ok.length,'acceptés',pc(ok.length,us.length)+' des inscrits')
+  +K(pro.length,'Pro 💎',pc(pro.length,ok.length)+' des acceptés')
+  +K(vids,'vidéos créées',v7+' cette semaine')
+  +K(came.length?dur(tt/came.length):'—','temps moyen / membre',dur(tt)+' au total')
+  +K(act1,'actifs aujourd’hui',act7+' sur 7 jours')
+  +K(pc(back,came.length),'reviennent','venus au moins 2 jours')+'</div>'
+  +'<h3>Inscriptions par jour (14 jours)</h3>'+bars(sg,'#8a5cff')
+  +'<h3>Vidéos créées par jour (14 jours)</h3>'+bars(vd,'#ff3b6b')
+  +'<h3>Parcours vers le Pro</h3><div class="fun">'+[['Acceptés',ok.length],['Ont vu la popup Pro',pw],['Ont cliqué « Passer Pro »',ps],['Sont Pro',pro.length]].map(([l,n])=>'<div><i style="width:'+(ok.length?Math.max(2,n/ok.length*60):2)+'%"></i><b>'+n+'</b> '+l+'</div>').join('')+'</div>'
+  +(Object.keys(agc).length?'<h3>Agences choisies à l’arrivée</h3><div class="kk">'+Object.entries(agc).sort((a,b)=>b[1]-a[1]).map(([a,n])=>K(n,AG[a]||a,pc(n,us.length))).join('')+'</div>':'')
+  +'<p style="opacity:.55;font-size:12px;margin:10px 0 0">Ton compte admin et les comptes marqués 🧪 ne sont pas comptés. Le temps est mesuré seulement quand le site est à l’écran (depuis aujourd’hui).</p><h3>Membres</h3>';
+ return box}
 function adminUI(){
- const st=document.createElement('style');st.textContent='#admbtn{position:fixed;right:12px;top:12px;z-index:50;padding:8px 14px;border-radius:999px;border:0;font:700 13px system-ui;color:#fff;background:linear-gradient(90deg,#ff3b6b,#8a5cff)}#adm{position:fixed;inset:0;z-index:60;background:rgba(6,6,10,.94);color:#fff;font-family:system-ui;overflow:auto;padding:18px;display:none}#adm.on{display:block}#adm h2{margin:0 0 12px}#adm .u{display:flex;gap:8px;align-items:center;padding:10px 12px;margin:6px 0;border-radius:12px;background:rgba(255,255,255,.07);font-size:14px}#adm .u b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#adm .u small{opacity:.6;display:block;font-weight:400}#adm button{border:0;border-radius:9px;padding:7px 11px;font-weight:700;color:#fff;background:#333}#adm button.ok{background:#1fae6b}#adm button.no{background:#c43d4b}';document.head.append(st);
+ const st=document.createElement('style');st.textContent='#admbtn{position:fixed;right:12px;top:12px;z-index:50;padding:8px 14px;border-radius:999px;border:0;font:700 13px system-ui;color:#fff;background:linear-gradient(90deg,#ff3b6b,#8a5cff)}#adm{position:fixed;inset:0;z-index:60;background:#07070c;color:#fff;font-family:system-ui;overflow:auto;padding:18px;display:none}#adm.on{display:block}#adm h2{margin:0 0 12px}#adm .u{display:flex;gap:8px;align-items:center;padding:10px 12px;margin:6px 0;border-radius:12px;background:rgba(255,255,255,.07);font-size:14px}#adm .u b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#adm .u small{opacity:.6;display:block;font-weight:400}#adm button{border:0;border-radius:9px;padding:7px 11px;font-weight:700;color:#fff;background:#333}#adm button.ok{background:#1fae6b}#adm button.no{background:#c43d4b}';document.head.append(st);
  const b=document.createElement('button');b.id='admbtn';b.textContent='Admin';const p=document.createElement('div');p.id='adm';document.body.append(b,p);
  const call=o=>api({...o,token:window.__token});
  const render=async()=>{const r=await call({action:'list'});const us=r.users||[];
   p.innerHTML='<h2>Espace admin</h2><p style="opacity:.7;margin:0 0 10px">Candidatures et membres ('+us.length+')</p><div style="display:flex;gap:8px;margin-bottom:10px"><button id="admview">👁 Voir comme un utilisateur</button><button id="admx">Fermer</button></div><div id="admlist"></div>';
+  p.querySelector('#admlist').before(stats(us));
   const L=p.querySelector('#admlist');us.forEach(u=>{const d=document.createElement('div');d.className='u';d.innerHTML='<b>'+(u.pseudo||'?').replace(/</g,'&lt;')+'<small>'+(/^\d+$/.test(u.phone)?'+'+u.phone+' · ':'')+(u.status==='admin'?'admin':u.status==='approved'?'accepté · '+(u.plan==='pro'?'PRO':'gratuit'):'en attente')+'</small></b>';
    if(u.status!=='admin'){const mk=(t,c,f)=>{const x=document.createElement('button');x.textContent=t;x.className=c;x.onclick=async()=>{await f();render()};d.append(x)};
     if(u.status==='approved')mk('Retirer','no',()=>call({action:'set',phone:u.phone,status:'pending'}));else mk('Accepter','ok',()=>call({action:'set',phone:u.phone,status:'approved'}));
     mk(u.plan==='pro'?'Pro ✓':'Pro','ok',()=>call({action:'plan',phone:u.phone,plan:u.plan==='pro'?'free':'pro'}));
     mk('✕','no',()=>call({action:'del',phone:u.phone}))}
+   if(u.status!=='admin'){const s=document.createElement('small');s.style.cssText='display:block;opacity:.75;margin-top:2px';s.textContent='⏱ '+dur(u.time)+' · 🎬 '+u.vids+' vidéo'+(u.vids>1?'s':'')+' · '+(u.last?'vu '+ago(u.last):'jamais venu')+(u.ev&&u.ev.pw?' · 💎 popup Pro ×'+u.ev.pw:'')+(u.ev&&u.ev.pwsend?' · a cliqué Pro':'')+(u.test?' · 🧪 test (pas compté)':'');d.querySelector('b').append(s);
+    const x=document.createElement('button');x.textContent=u.test?'🧪 Test ✓':'🧪';x.title='Compte de test : pas compté dans les stats';x.onclick=async()=>{await call({action:'test',phone:u.phone,test:!u.test});render()};d.insertBefore(x,d.lastChild)}
    if(u.ag&&u.ag.length||u.other){const s=document.createElement('small');s.style.cssText='display:block;opacity:.7;margin-top:2px';s.textContent='Agences : '+[...(u.ag||[]),u.other].filter(Boolean).join(', ');d.querySelector('b').append(s)}
    L.append(d)});
   call({action:'reports'}).then(rr=>{const R=rr.reports||[];if(!R.length)return;const box=document.createElement('div');box.innerHTML='<h3 style="margin:18px 0 8px">Nouvelles agences signalées ('+R.length+')</h3>';R.forEach(x=>{const e=document.createElement('div');e.className='u';e.textContent='« '+x.name+' » — '+(x.pseudo||'?')+' · '+new Date(x.at).toLocaleDateString('fr-FR');box.append(e)});const c=document.createElement('button');c.textContent='Tout effacer';c.className='no';c.onclick=async()=>{await call({action:'repclear'});render()};box.append(c);L.after(box)});

@@ -61,8 +61,18 @@ module.exports = async (req, res) => {
     if (b.action === 'consume') {
       if (!allowed(a)) return res.json({ err: 'accès' });
       const q = quota(a.phone, a.user); if (q.left <= 0) return res.json({ err: 'quota', ...q });
-      if (a.phone !== OWNER) { a.user.used = [...(a.user.used || []).filter(t => Date.now() - t < 3 * WEEK), Date.now()]; await setUser(a.phone, a.user); }
+      if (a.phone !== OWNER) { a.user.used = [...(a.user.used || []).filter(t => Date.now() - t < 3 * WEEK), Date.now()]; a.user.vids = (a.user.vids || 0) + 1; a.user.vAt = [...(a.user.vAt || []), Date.now()].slice(-200); await setUser(a.phone, a.user); }
       return res.json({ ok: true, ...quota(a.phone, a.user) });
+    }
+    // statistiques : temps passé (envoyé par la page quand elle est à l'écran), jours actifs, popup Pro vue / cliquée
+    if (b.action === 'ping') {
+      if (a.phone === OWNER) return res.json({ ok: true });
+      const u = a.user, now = Date.now(), sec = Math.max(0, Math.min(120, Math.round(+b.sec || 0)));
+      u.time = (u.time || 0) + sec; u.last = now;
+      const d = DAY(now); if (!(u.days || []).includes(d)) u.days = [...(u.days || []), d].slice(-90);
+      const EV = ['pw', 'pwsend'];
+      if (EV.includes(b.ev)) { u.ev = u.ev || {}; u.ev[b.ev] = (u.ev[b.ev] || 0) + 1; if (!u.ev[b.ev + 'At']) u.ev[b.ev + 'At'] = now; }
+      await setUser(a.phone, u); return res.json({ ok: true });
     }
     if (b.action === 'onboard') {
       if (!allowed(a)) return res.json({ err: 'accès' });
@@ -80,13 +90,14 @@ module.exports = async (req, res) => {
     if (b.action === 'list') {
       const [ids] = await redis([['SMEMBERS', 'uidx']]);
       const vals = ids.length ? (await redis([['MGET', ...ids.map(i => 'u:' + i)]]))[0] : [];
-      const users = ids.map((p, i) => { const u = vals[i] ? JSON.parse(vals[i]) : {}; return { phone: p, pseudo: u.pseudo, status: p === OWNER ? 'admin' : u.status, at: u.at, plan: u.plan || 'free', ag: u.onb ? u.onb.ag : null, other: u.onb ? u.onb.other : '' }; }).sort((x, y) => (y.at || 0) - (x.at || 0));
+      const users = ids.map((p, i) => { const u = vals[i] ? JSON.parse(vals[i]) : {}; return { phone: p, pseudo: u.pseudo, status: p === OWNER ? 'admin' : u.status, at: u.at, apAt: u.apAt, plan: u.plan || 'free', proAt: u.proAt, ag: u.onb ? u.onb.ag : null, other: u.onb ? u.onb.other : '', time: u.time || 0, last: u.last, days: (u.days || []).length, dl: u.days || [], vids: u.vids || (u.used || []).length, vAt: u.vAt || u.used || [], ev: u.ev || {}, test: !!u.test }; }).sort((x, y) => (y.at || 0) - (x.at || 0));
       return res.json({ users });
     }
     const phone = /^dev-[\w-]+$/.test(String(b.phone || '')) ? String(b.phone) : norm(b.phone);
     if (!phone || phone === OWNER) return res.json({ err: 'numéro' });
     if (b.action === 'set') { const u = await getUser(phone); if (u) { u.status = b.status === 'approved' ? 'approved' : 'pending'; if (u.status === 'approved' && !u.apAt) u.apAt = Date.now(); await setUser(phone, u); } return res.json({ ok: true }); }
-    if (b.action === 'plan') { const u = await getUser(phone); if (u) { u.plan = b.plan === 'pro' ? 'pro' : 'free'; await setUser(phone, u); } return res.json({ ok: true }); }
+    if (b.action === 'plan') { const u = await getUser(phone); if (u) { u.plan = b.plan === 'pro' ? 'pro' : 'free'; if (u.plan === 'pro' && !u.proAt) u.proAt = Date.now(); await setUser(phone, u); } return res.json({ ok: true }); }
+    if (b.action === 'test') { const u = await getUser(phone); if (u) { u.test = !!b.test; await setUser(phone, u); } return res.json({ ok: true }); }
     if (b.action === 'del') { await redis([['DEL', 'u:' + phone], ['SREM', 'uidx', phone]]); return res.json({ ok: true }); }
     res.json({ err: 'action' });
   } catch (e) { res.status(500).json({ err: 'serveur' }); }
