@@ -53,10 +53,11 @@ module.exports = async (req, res) => {
       }
       const contact = String(b.contact || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 80);
       if (!u) {
-        u = { pseudo, dev, status: phone === OWNER ? 'approved' : 'pending', at: Date.now(), ...(contact ? { contact } : {}) }; await setUser(phone, u);
+        u = { pseudo, dev, status: 'approved', at: Date.now(), apAt: Date.now(), ...(contact ? { contact } : {}) }; await setUser(phone, u);
         // prévient le propriétaire sur son téléphone (si les notifications sont activées)
-        if (phone !== OWNER) try { await require('./push').notifyOwner('Nouvelle inscription 👋', pseudo + (contact ? ' · ' + contact : '') + ' attend ton accord.'); } catch (e) {}
+        if (phone !== OWNER) try { await require('./push').notifyOwner('Nouvel inscrit 👋', pseudo + (contact ? ' · ' + contact : '') + ' vient d’arriver sur le site.'); } catch (e) {}
       }
+      if (u.status === 'pending' && !u.blocked) { u.status = 'approved'; u.apAt = u.apAt || Date.now(); await setUser(phone, u); }
       else if (u.pseudo !== pseudo || (contact && u.contact !== contact)) { u.pseudo = pseudo; if (contact) u.contact = contact; await setUser(phone, u); }
       return res.json({ token: sign(phone, dev), status: phone === OWNER ? 'approved' : u.status, admin: phone === OWNER, ...quota(phone, u) });
     }
@@ -74,6 +75,8 @@ module.exports = async (req, res) => {
     const a = await verify(b.token);
     if (!a) return res.json({ err: 'session' });
     if (b.action === 'appcode') { const code = String(crypto.randomInt(100000, 1000000)); await redis([['SET', 'lk:' + code, a.phone, 'EX', 1800]]); return res.json({ code }); }
+    // plus de validation : les anciens « en attente » entrent aussi (sauf ceux que l'admin a bloqués)
+    if (b.action === 'me' && a.user.status === 'pending' && !a.user.blocked && a.phone !== OWNER) { a.user.status = 'approved'; a.user.apAt = a.user.apAt || Date.now(); await setUser(a.phone, a.user); }
     if (b.action === 'me') return res.json({ status: a.phone === OWNER ? 'approved' : a.user.status, admin: a.phone === OWNER, ...quota(a.phone, a.user) });
     if (b.action === 'consume') {
       if (!allowed(a)) return res.json({ err: 'accès' });
@@ -112,7 +115,7 @@ module.exports = async (req, res) => {
     }
     const phone = /^dev-[\w-]+$/.test(String(b.phone || '')) ? String(b.phone) : norm(b.phone);
     if (!phone || phone === OWNER) return res.json({ err: 'numéro' });
-    if (b.action === 'set') { const u = await getUser(phone); if (u) { u.status = b.status === 'approved' ? 'approved' : 'pending'; if (u.status === 'approved' && !u.apAt) u.apAt = Date.now(); await setUser(phone, u); } return res.json({ ok: true }); }
+    if (b.action === 'set') { const u = await getUser(phone); if (u) { u.status = b.status === 'approved' ? 'approved' : 'pending'; u.blocked = u.status === 'pending'; if (u.status === 'approved' && !u.apAt) u.apAt = Date.now(); await setUser(phone, u); } return res.json({ ok: true }); }
     if (b.action === 'plan') { const u = await getUser(phone); if (u) { u.plan = b.plan === 'pro' ? 'pro' : 'free'; if (u.plan === 'pro' && !u.proAt) u.proAt = Date.now(); await setUser(phone, u); } return res.json({ ok: true }); }
     if (b.action === 'test') { const u = await getUser(phone); if (u) { u.test = !!b.test; await setUser(phone, u); } return res.json({ ok: true }); }
     if (b.action === 'del') { await redis([['DEL', 'u:' + phone], ['SREM', 'uidx', phone]]); return res.json({ ok: true }); }

@@ -310,10 +310,10 @@ body:has(#homebtn:not([hidden])) .hero{margin-top:46px}
   <a id="glink" style="display:block;margin-top:16px;font-size:13px;color:#b9b2ff;cursor:pointer">J’ai déjà un compte : entrer mon code</a>
   <div id="glinkbox" style="display:none;margin-top:10px"><p id="glinktx" style="font-size:13px;margin:0 0 8px">Sur le site (Safari) : Compte → Installer l’app. Tape ici le code affiché.</p><input id="glcode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Code à 6 chiffres" style="font-size:20px;letter-spacing:4px;text-align:center"><button class="go" id="glgo" style="margin-top:8px">Me connecter</button><div class="err" id="glerr"></div></div></div>
  <div class="step" id="g2"><div class="logo">✨</div><p style="margin:0">Bienvenue</p><div class="hello" id="ghello"></div>
-  <p id="gtxt">Laisse un moyen de te contacter pour accéder à l'outil.</p>
+  <p id="gtxt">Laisse un moyen de te contacter, et c’est parti.</p>
   <input id="gcontact" maxlength="80" placeholder="Numéro, e-mail ou @TikTok" autocomplete="on" autocapitalize="off" spellcheck="false">
   <button class="go" id="gcand">Accéder au site</button>
-  <p id="gwait" style="display:none;font-size:13px;margin-top:14px">On valide ton accès très vite. Laisse cette page ouverte : tu entreras automatiquement.</p>
+  <p id="gwait" style="display:none;font-size:13px;margin-top:14px">Ton accès a été mis en pause. Contacte-nous si tu penses que c’est une erreur.</p>
   <div class="err" id="gerr"></div>
   <a id="gadm" style="display:none;margin-top:16px;font-size:12px;color:#7d7d92;cursor:pointer">Admin</a>
   <div id="gadmbox" style="display:none;margin-top:10px"><input id="gphone" type="tel" inputmode="tel" placeholder="Numéro admin" autocomplete="tel"><button class="ghost" id="gunlock">Entrer</button></div></div>
@@ -578,7 +578,7 @@ function stats(all){const D=864e5,now=Date.now(),us=all.filter(u=>u.status!=='ad
  box.innerHTML='<style>#adm .st{margin:0 0 18px}#adm .st h3{margin:16px 0 8px;font-size:15px;opacity:.9}#adm .kk{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}#adm .k{padding:12px;border-radius:14px;background:rgba(255,255,255,.07)}#adm .k b{display:block;font-size:24px}#adm .k span{display:block;font-size:13px;opacity:.85}#adm .k small{display:block;font-size:11.5px;opacity:.55;margin-top:2px}#adm .bars{display:flex;align-items:flex-end;gap:4px;height:90px;padding:6px 0 18px;border-bottom:1px solid rgba(255,255,255,.12)}#adm .bars i{flex:1;border-radius:4px 4px 0 0;position:relative;min-width:0}#adm .bars em{position:absolute;top:-15px;left:0;right:0;text-align:center;font:700 10px system-ui;font-style:normal;opacity:.8}#adm .fun{display:flex;flex-direction:column;gap:6px}#adm .fun div{display:flex;align-items:center;gap:8px;font-size:13px}#adm .fun i{height:22px;border-radius:6px;background:linear-gradient(90deg,#ff3b6b,#8a5cff);min-width:4px}</style>'
   +'<h3>📊 Statistiques</h3><div class="kk">'
   +K(us.length,'inscrits','+'+us.filter(u=>w(u.at)).length+' cette semaine')
-  +K(us.length-ok.length,'en attente','à accepter')
+  +K(us.length-ok.length,'bloqués','accès retiré')
   +K(ok.length,'acceptés',pc(ok.length,us.length)+' des inscrits')
   +K(pro.length,'Pro 💎',pc(pro.length,ok.length)+' des acceptés')
   +K(vids,'vidéos créées',v7+' cette semaine')
@@ -606,9 +606,9 @@ function adminUI(){
  const render=async()=>{const r=await call({action:'list'});const us=r.users||[];
   p.innerHTML='<h2>Espace admin</h2><p style="opacity:.7;margin:0 0 10px">Candidatures et membres ('+us.length+')</p><div style="display:flex;gap:8px;margin-bottom:10px"><button id="admview">👁 Voir comme un utilisateur</button><button id="admx">Fermer</button></div><div id="admlist"></div>';
   p.querySelector('#admlist').before(pushBox(),stats(us));
-  const L=p.querySelector('#admlist');us.forEach(u=>{const d=document.createElement('div');d.className='u';d.innerHTML='<b>'+(u.pseudo||'?').replace(/</g,'&lt;')+'<small>'+(u.contact?'📇 '+u.contact.replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;')+' · ':'')+(/^\d+$/.test(u.phone)?'+'+u.phone+' · ':'')+(u.status==='admin'?'admin':u.status==='approved'?'accepté · '+(u.plan==='pro'?'PRO':'gratuit'):'en attente')+'</small></b>';
+  const L=p.querySelector('#admlist');us.forEach(u=>{const d=document.createElement('div');d.className='u';d.innerHTML='<b>'+(u.pseudo||'?').replace(/</g,'&lt;')+'<small>'+(u.contact?'📇 '+u.contact.replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;')+' · ':'')+(/^\d+$/.test(u.phone)?'+'+u.phone+' · ':'')+(u.status==='admin'?'admin':u.status==='approved'?'accepté · '+(u.plan==='pro'?'PRO':'gratuit'):'bloqué')+'</small></b>';
    if(u.status!=='admin'){const mk=(t,c,f)=>{const x=document.createElement('button');x.textContent=t;x.className=c;x.onclick=async()=>{await f();render()};d.append(x)};
-    if(u.status==='approved')mk('Retirer','no',()=>call({action:'set',phone:u.phone,status:'pending'}));else mk('Accepter','ok',()=>call({action:'set',phone:u.phone,status:'approved'}));
+    if(u.status==='approved')mk('Bloquer','no',()=>call({action:'set',phone:u.phone,status:'pending'}));else mk('Débloquer','ok',()=>call({action:'set',phone:u.phone,status:'approved'}));
     mk(u.plan==='pro'?'Pro ✓':'Pro','ok',()=>call({action:'plan',phone:u.phone,plan:u.plan==='pro'?'free':'pro'}));
     mk('✕','no',()=>call({action:'del',phone:u.phone}))}
    if(u.status!=='admin'){const s=document.createElement('small');s.style.cssText='display:block;opacity:.75;margin-top:2px';s.textContent='⏱ '+dur(u.time)+' · 🎬 '+u.vids+' vidéo'+(u.vids>1?'s':'')+' · '+(u.last?'vu '+ago(u.last):'jamais venu')+(u.ev&&u.ev.pw?' · 💎 popup Pro ×'+u.ev.pw:'')+(u.ev&&u.ev.pwsend?' · a cliqué Pro':'')+(u.test?' · 🧪 test (pas compté)':'');d.querySelector('b').append(s);
