@@ -8,7 +8,7 @@ const redis = async (cmds) => {
   if (!r.ok) throw new Error('redis ' + r.status);
   return (await r.json()).map(x => x.result);
 };
-const norm = (p) => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('0033')) d = d.slice(2); if (d.startsWith('0')) d = '33' + d.slice(1); return /^\d{9,15}$/.test(d) ? d : ''; };
+const norm = (p) => { let d = String(p || '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, ''); if (d.startsWith('0033')) d = d.slice(2); if (d.startsWith('330') && d.length === 12) d = '33' + d.slice(3); if (d.startsWith('0')) d = '33' + d.slice(1); if (/^[67]\d{8}$/.test(d)) d = '33' + d; if (d.startsWith('33') && d.length !== 11) return ''; return /^\d{9,15}$/.test(d) ? d : ''; };
 const sign = (phone, dev) => phone + '.' + dev + '.' + crypto.createHmac('sha256', TOKEN || 'x').update(phone + '|' + dev).digest('hex').slice(0, 32);
 const getUser = async (phone) => { const [v] = await redis([['GET', 'u:' + phone]]); return v ? JSON.parse(v) : null; };
 const setUser = (phone, u) => redis([['SET', 'u:' + phone, JSON.stringify(u)], ['SADD', 'uidx', phone]]);
@@ -38,7 +38,7 @@ module.exports = async (req, res) => {
     const b = JSON.parse(body || '{}');
     if (b.action === 'login') {
       const dev0 = String(b.dev || '').replace(/[^\w-]/g, '').slice(0, 40), phone = b.phone ? norm(b.phone) : (dev0 ? 'dev-' + dev0 : ''), dev = String(b.dev || '').replace(/[^\w-]/g, '').slice(0, 40), pseudo = String(b.pseudo || '').trim().slice(0, 24);
-      if (!phone) return res.json({ err: 'Numéro invalide.' });
+      if (!phone) return res.json({ err: 'Numéro incomplet : tape-le en entier, par exemple 06 12 34 56 78.' });
       if (b.phone === undefined || b.phone === '') { /* candidature sans numéro */ }
       if (!dev || !pseudo) return res.json({ err: 'Infos manquantes.' });
       let u = await getUser(phone);
