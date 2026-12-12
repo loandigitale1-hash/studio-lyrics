@@ -427,7 +427,7 @@ const WLCSS=`#wlx{position:fixed;inset:0;z-index:3000;background:#07050c;color:#
 @media (prefers-reduced-motion:reduce){#wlx *,#wlx *::before,#wlx *::after{animation-duration:.01s!important;animation-delay:0s!important}}`;
 
 const show=n=>{g.querySelectorAll('.step').forEach(s=>s.classList.toggle('on',s.id===n))};
-const saved=ls.get('sl_token');if(saved)api({action:'me',token:saved}).then(r=>{if(r.status==='approved')open(r.admin,r);else if(r.err==='session'){ls.set('sl_token','');window.__token=''}});
+const saved=ls.get('sl_token');if(saved)api({action:'me',token:saved}).then(r=>{if(r.status==='approved')open(r.admin,r);else if(r.status==='pending'){if(pseudo){$('gpseudo').value=pseudo;next()}$('gtxt').textContent='Ta candidature est bien envoyée ✓';$('gcand').textContent='Renvoyer le message';finish({token:saved,status:'pending'})}else if(r.err==='session'){ls.set('sl_token','');window.__token=''}});
 let pseudo=ls.get('sl_pseudo')||'';if(pseudo)$('gpseudo').value=pseudo;
 const next=()=>{pseudo=$('gpseudo').value.trim();if(!pseudo){$('gpseudo').focus();return}ls.set('sl_pseudo',pseudo);
  const h=$('ghello');h.innerHTML='';[...pseudo].forEach((ch,i)=>{const s=document.createElement('span');s.textContent=ch===' '?' ':ch;s.style.animationDelay=(.25+i*.06)+'s';h.append(s)});show('g2')};
@@ -564,7 +564,7 @@ const outLen=()=>seg().d/num('speed');
 async function loadSound(f){stop();say('Lecture du fichier…');
  try{const big=f.size>120e6&&/video|mp4|quicktime/.test(f.type+f.name);
   if(big){say('Gros fichier ('+Math.round(f.size/1048576)+' Mo) : lecture du son seulement…');try{buf=await decodeViaWebCodecs(f)}catch(e0){console.warn(e0);buf=await ctx().decodeAudioData(await f.arrayBuffer())}}
-  else try{buf=await ctx().decodeAudioData(await f.arrayBuffer())}catch(e1){say('Lecture du son…');buf=await decodeViaWebCodecs(f)}audioFile=f;setIntro();if(!$('pname').value)$('pname').value=f.name.replace(/\.[^.]+$/,'');const keep=window.__keep;window.__keep=null;if(!keep){$('start').value=0;$('dur').value=(Math.floor(buf.duration*100)/100).toFixed(2)}$('start').dispatchEvent(new Event('input'));words=keep||[];list();redraw&&redraw();save();say('Son importé en entier : raccourcis le début ou la fin avec la timeline si tu veux.')}catch(x){console.error(x);say("Impossible de lire l'audio de ce fichier ("+(x&&x.message||x)+').')}}
+  else try{buf=await ctx().decodeAudioData(await f.arrayBuffer())}catch(e1){say('Lecture du son…');buf=await decodeViaWebCodecs(f)}audioFile=f;setIntro();if(!$('pname').value)$('pname').value=f.name.replace(/\.[^.]+$/,'');const keep=window.__keep;window.__keep=null;if(!keep){$('start').value=0;$('dur').value=(Math.floor(buf.duration*100)/100).toFixed(2)}$('start').dispatchEvent(new Event('input'));words=keep||[];list();redraw&&redraw();save();say('Son importé en entier : raccourcis le début ou la fin avec la timeline si tu veux.')}catch(x){console.warn(x);const m=String(x&&x.message||x);say(/no audio track/.test(m)?"Ce fichier n'a pas de son : choisis une vidéo ou un son avec de l'audio.":/codec|asc|esds|EncodingError|decode/i.test(m)?"Format de son non lu par ton téléphone : essaie un autre fichier (mp4, mov, m4a, mp3).":"Impossible de lire l'audio de ce fichier ("+m+').')}}
 $('audio').onchange=e=>{const f=e.target.files[0];if(f)loadSound(f)};
 function best(){if(!buf)return say("Importe d'abord un son.");const d=buf.getChannelData(0),r=buf.sampleRate,e=[];
  for(let i=0;i<d.length;i+=r){let s=0,n=Math.min(r,d.length-i);for(let j=0;j<n;j+=20)s+=d[i+j]**2;e.push(s/n)}
