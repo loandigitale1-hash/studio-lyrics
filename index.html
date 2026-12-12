@@ -169,6 +169,54 @@ body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:r
 
 #home{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:50;background:#07070d;display:flex;flex-direction:column}
 #home[hidden]{display:none!important}
+#home .hlay{position:relative;flex:1;min-height:0;display:flex}
+#home .hside{display:none;flex:0 0 268px;box-sizing:border-box;padding:28px 16px 18px;background:#101019;border-right:1px solid rgba(255,255,255,.08);flex-direction:column;gap:4px;overflow-y:auto;font-family:system-ui,-apple-system,sans-serif}
+#home .hbrand{display:flex;align-items:center;gap:12px;padding:0 10px 24px;font:800 21px 'League Spartan',system-ui;color:#fff}
+#home .hlg{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#e11d63,#7c3aed 55%,#2563eb);display:flex;align-items:center;justify-content:center}
+#home .hnav{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border-radius:12px;color:#d4d4e2;font:500 15px system-ui;cursor:pointer}
+#home .hnav span:first-of-type{flex:1}
+#home .hnav:hover{background:rgba(255,255,255,.05)}#home .hnav.on{background:rgba(124,58,237,.2);color:#fff;font-weight:600}
+#home .hnav:focus-visible,#home .htab button:focus-visible{outline:2px solid #a78bfa}
+#home .hpro{font:700 11px system-ui;padding:3px 8px;border-radius:999px;background:#3b2a12;color:#fcd34d;letter-spacing:.3px}
+#home .hsep{display:block;height:1px;background:rgba(255,255,255,.08);margin:12px 8px}#home .hfill{display:block;flex:1;min-height:18px}
+#home .hplan{border-radius:16px;padding:16px;background:#191927;border:1px solid rgba(255,255,255,.08);color:#fff}
+#home .hplan small{display:block;font:600 13px system-ui;color:#a1a1b5}#home .hplan b{display:block;font:700 22px 'League Spartan',system-ui;margin:6px 0 10px}
+#home .hbar{height:8px;border-radius:4px;background:#2a2a3b;overflow:hidden}#home .hbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e11d63,#7c3aed)}
+#home .hplan p{margin:10px 0 12px;font:13px/1.45 system-ui;color:#a1a1b5}
+#home .hup,#home .hnewb{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;font:700 15px system-ui}
+#home .hup{display:block;width:100%;padding:12px;border-radius:12px;background:linear-gradient(135deg,#e11d63,#7c3aed 55%,#2563eb);color:#fff}
+#home .hscroll{flex:1}
+#home .hwrap{max-width:1100px;padding:max(22px,env(safe-area-inset-top)) 18px 110px}
+#home .hhead{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:18px}
+#home .hhead>div{flex:1;min-width:0}#home .hhead p{margin:0 0 2px;color:#a1a1b5;font:500 14px system-ui}
+#home .hhead h1{margin:0;font:800 26px/1.08 'League Spartan',system-ui;color:#fff;display:flex}
+#home .hchip{all:unset;cursor:pointer;padding:8px 12px;border-radius:999px;background:#191927;border:1px solid rgba(255,255,255,.1);color:#fff;font:600 13px system-ui}
+#home .hnewb{display:none;align-items:center;gap:10px;padding:13px 20px;border-radius:14px;background:#f4f4fa;color:#0b0b12}
+#home .sq3{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;gap:12px}
+#home .sq{align-items:flex-start;justify-content:flex-end;text-align:left;padding:18px;min-height:128px;border-radius:20px;background:#161622;border:1px solid rgba(255,255,255,.08);box-shadow:none}
+#home .sq b{font:800 20px/1.1 'League Spartan',system-ui!important}#home .sq small{font:500 13px/1.4 system-ui!important;color:#a1a1b5!important;opacity:1!important}
+#home .sq .hpro{position:absolute;top:14px;left:16px}#home .sq:not(.own){padding-top:48px}
+#home .sq.own{grid-column:1/-1;min-height:170px;background:linear-gradient(135deg,#e11d63,#7c3aed 55%,#2563eb);border-color:transparent}
+#home .sq.own b{font-size:28px!important}#home .sq.own small{color:#fff!important;opacity:.92!important}
+#home .sq.lk{opacity:1}#home .sq.lk b{color:#fff}
+#home .hpj{margin-top:24px}#home .hpj h2{margin:0 0 12px;font:800 20px 'League Spartan',system-ui;color:#fff}
+#home .hpjg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#home .hpjc{all:unset;box-sizing:border-box;cursor:pointer;border-radius:14px;overflow:hidden;background:#161622;border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column}
+#home .hpjc i{display:block;aspect-ratio:3/4}#home .hpjc b{display:block;padding:9px 10px;font:600 13px system-ui;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#home .hpje{grid-column:1/-1;padding:18px;border-radius:14px;background:#12121b;border:1px dashed rgba(255,255,255,.12);color:#a1a1b5;font:500 14px system-ui;text-align:center}
+#home .htab{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-around;padding:8px 8px max(14px,env(safe-area-inset-bottom));background:rgba(16,16,25,.96);border-top:1px solid rgba(255,255,255,.08);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#home .htab button{all:unset;cursor:pointer;min-width:58px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#a1a1b5;font:600 11px system-ui}
+#home .htab button.on{color:#fff}
+#home .htab .hplus{min-width:56px;width:56px;height:56px;border-radius:28px;background:linear-gradient(135deg,#e11d63,#7c3aed 55%,#2563eb);color:#fff}
+#hmodal{position:fixed;inset:0;z-index:80;background:rgba(5,5,10,.75);display:flex;align-items:center;justify-content:center;padding:16px}#hmodal[hidden]{display:none}
+#hmodal .hmc{position:relative;width:100%;max-width:420px;max-height:90dvh;overflow:auto;border-radius:20px;background:#14141f;border:1px solid rgba(255,255,255,.1);padding:22px;color:#fff;font-family:system-ui;box-sizing:border-box}
+#hmodal .hmx{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:20px;padding:0}
+#hmodal h3{margin:0 0 12px;font:800 22px 'League Spartan',system-ui}#hmodal p{color:#a1a1b5;font:14px/1.5 system-ui}
+#hmodal video{width:100%;border-radius:14px;background:#000;max-height:70dvh}
+@media (min-width:900px){#home .hside{display:flex}#home .htab{display:none}#home .hchip{display:none}#home .hnewb{display:inline-flex}
+ #home .hwrap{padding:40px 44px 60px;margin:0}#home .hhead{margin-bottom:28px}#home .hhead h1{font-size:42px}
+ #home .sq3{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}#home .sq.own{grid-column:span 2;grid-row:span 2;min-height:300px;padding:30px}#home .sq.own b{font-size:36px!important}
+ #home .sq{min-height:141px}#home .hpjg{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
 #home:before{content:"";position:absolute;inset:0;background:radial-gradient(520px 380px at 12% -5%,rgba(91,59,255,.35),transparent 70%),radial-gradient(520px 420px at 100% 105%,rgba(255,61,139,.28),transparent 70%);pointer-events:none}
 .hscroll{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
 .hwrap{max-width:560px;margin:0 auto;padding:max(26px,env(safe-area-inset-top)) 18px 70px}
@@ -934,15 +982,16 @@ const redraw=()=>{if(!session)draw(words.length?words[0].a+.001:0)};
 if(document.fonts)document.fonts.ready.then(redraw);
 
 </script>
-<div id="home" hidden><div class="hscroll"><div class="hwrap">
- <div class="hlogo">Studio Lyrics</div>
+<div id="home" hidden><div class="hlay"><nav class="hside" aria-label="Menu principal"><div class="hbrand"><span class="hlg"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>Studio Lyrics</div><button type="button" class="hnav on" data-go="home"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button><button type="button" class="hnav" data-go="new"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 8v8M8 12h8"/></svg><span>Créer une vidéo</span></button><button type="button" class="hnav" data-go="proj"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Mes projets</span></button><button type="button" class="hnav" data-go="bank"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></svg><span>Banque de clips</span></button><button type="button" class="hnav" data-go="viral"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 4 6 5 6 10a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-5 1-8z"/></svg><span>Sons viraux</span><span class="hpro">PRO</span></button><button type="button" class="hnav" data-go="camp"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v10H4zM9 7V5h6v2M4 12h16"/></svg><span>Campagnes</span><span class="hpro">PRO</span></button><i class="hsep"></i><button type="button" class="hnav" data-go="tuto"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M10 8.5l5 3.5-5 3.5z"/></svg><span>Tuto en 1 minute</span></button><button type="button" class="hnav" data-go="set"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Paramètres</span></button><i class="hfill"></i><div class="hplan"><small id="hpl1">Plan gratuit</small><b id="hpl2">…</b><div class="hbar"><i id="hpl3"></i></div><p id="hpl4"></p><button type="button" class="hup" data-go="pro">Passer au Pro</button></div></nav><div class="hscroll"><div class="hwrap"><div class="hhead"><div><p id="hhi">Salut</p><h1>On fait quelle vidéo aujourd’hui ?</h1></div><button type="button" class="hchip" data-go="set" id="hchip">…</button><button type="button" class="hnewb" data-go="new"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nouvelle vidéo</button></div>
  <div id="hmenu"><div class="sq3">
-  <button class="sq own" id="hown" type="button"><i>✨</i><b>Créer ma propre vidéo</b><small>Je pars de zéro</small></button>
-  <button class="sq" id="hbv" type="button"><i>🔥</i><b>Son viral</b><small>Sons du moment</small><span class="lock">🔒</span></button>
-  <button class="sq" id="hbc" type="button"><i>🤝</i><b>Son de campagne</b><small>Campagnes d'agences</small><span class="lock">🔒</span></button>
- </div></div>
+  <button class="sq own" id="hown" type="button"><b>Créer ma propre vidéo</b><small>Ton son, tes paroles calées toutes seules, tes clips ou ceux de la banque.</small></button>
+  <button class="sq" id="hbv" type="button"><span class="hpro">PRO</span><b>Sons viraux</b><small>Les sons du moment, paroles déjà calées.</small><span class="lock" hidden></span></button>
+  <button class="sq" id="hbc" type="button"><span class="hpro">PRO</span><b>Campagnes</b><small>Les sons payés des agences.</small><span class="lock" hidden></span></button>
+ </div><div class="hpj"><div class="hpjh"><h2>Mes projets</h2></div><div class="hpjg" id="hproj"></div></div></div>
  <div id="hlist" hidden><div class="hhd"><button id="hlb" type="button">←</button><b id="hlt">Titre</b></div><div class="hgrid" id="hgl"></div></div>
 </div></div>
+</div><nav class="htab" aria-label="Menu"><button type="button" class="on" data-go="home"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button><button type="button" data-go="proj"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projets</button><button type="button" class="hplus" data-go="new" aria-label="Nouvelle vidéo"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" data-go="bank"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></svg>Banque</button><button type="button" data-go="set"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Compte</button></nav>
+<div id="hmodal" hidden><div class="hmc"><button type="button" class="hmx" aria-label="Fermer">✕</button><div id="hmb"></div></div></div>
 <div id="htoast">🔒 Bientôt disponible</div>
 <div id="hsheet" hidden><div class="sh"><div class="hd"><button id="hback">←</button><b id="hst">Titre</b><button id="hx">✕</button></div><p class="st" id="hsd"></p><div class="cats" id="hcats" hidden></div><input type="file" id="himp" accept="video/*" multiple hidden><div class="gr" id="hgr"></div><div class="ft"><button class="go" id="hnext">Suivant</button></div></div></div>
 </div>
@@ -955,7 +1004,7 @@ let data=[],cur=null,startSel=null,aft=[],step=1,bank=[],cat=null,mine=[];
 const locked=()=>!window.__admin||window.__asUser;
 const lockUI=()=>{const L=!!locked();for(const id of ['hbv','hbc']){const b=$(id);b.classList.toggle('lk',L);b.querySelector('.lock').hidden=!L}};setInterval(lockUI,1500);
 function toast(b){const t=$('htoast');t.classList.add('on');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1800)}
-const show=()=>{menu();lockUI();$('home').hidden=false;$('homebtn').hidden=true};
+let show=()=>{menu();lockUI();$('home').hidden=false;$('homebtn').hidden=true};
 const hide=()=>{$('home').hidden=true;$('homebtn').hidden=false};
 function vid(url,cls){const v=document.createElement('video');v.src=url+'#t=0.6';v.muted=true;v.playsInline=true;v.preload='metadata';if(cls)v.className=cls;return v}
 function card(c){const b=document.createElement('button');b.className='hcard';b.type='button';
@@ -1012,7 +1061,37 @@ $('hnext').onclick=()=>{if(step===1){if(!startSel)return;step=2;grid()}else if(a
 $('hback').onclick=()=>{if(step===2){step=1;grid()}else $('hsheet').hidden=true};
 $('hx').onclick=()=>$('hsheet').hidden=true;
 $('hown').onclick=hide;$('hbv').onclick=()=>{if(locked())return toast($('hbv'));openList('viral')};$('hbc').onclick=()=>{if(locked())return toast($('hbc'));openList('camp')};$('hlb').onclick=menu;
-$('homebtn').onclick=show;
+$('homebtn').onclick=()=>show();
+// ===== accueil « Studio » : menu, plan, projets, tuto, paramètres =====
+const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function modal(html){$('hmb').innerHTML=html;$('hmodal').hidden=false}
+const closeModal=()=>{$('hmodal').querySelectorAll('video').forEach(v=>v.pause());$('hmodal').hidden=true;$('hmb').innerHTML=''};
+$('hmodal').querySelector('.hmx').onclick=closeModal;$('hmodal').onclick=e=>{if(e.target.id==='hmodal')closeModal()};
+function plan(){const q=window.__q||{},adm=window.__admin&&!window.__asUser,L=+q.left||0;
+ let t1='Plan gratuit',t2=L+' vidéo'+(L>1?'s':'')+' disponible'+(L>1?'s':''),t4=q.resetAt&&!L?'Prochaine vidéo gratuite le '+new Date(q.resetAt).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+'.':'Passe au Pro pour faire plus de vidéos.',pct=L>0?100:0,chip=L+' dispo';
+ if(adm){t1='Admin';t2='Illimité';t4='Tu as accès à tout.';pct=100;chip='Admin'}else if(q.plan==='pro'){t1='Plan Pro';t2=L+' vidéo'+(L>1?'s':'')+' aujourd’hui';t4='2 vidéos par jour.';pct=L*50;chip='Pro · '+L}
+ $('hpl1').textContent=t1;$('hpl2').textContent=t2;$('hpl3').style.width=pct+'%';$('hpl4').textContent=t4;$('hchip').textContent=chip;
+ $('home').querySelector('.hplan .hup').hidden=adm||q.plan==='pro';
+ let ps='';try{ps=localStorage.getItem('sl_pseudo')||''}catch(e){}$('hhi').textContent=ps?'Salut '+ps:'Salut'}
+const GR=['linear-gradient(160deg,#1e293b,#0f172a 60%,#7c3aed)','linear-gradient(160deg,#334155,#64748b 50%,#e2e8f0)','linear-gradient(160deg,#7c2d12,#f97316 55%,#0ea5e9)','linear-gradient(160deg,#111827,#991b1b 60%,#f43f5e)','linear-gradient(160deg,#0e7490,#22d3ee 50%,#fde68a)'];
+function projects(){const g=$('hproj');g.replaceChildren();const ops=[...$('plist').options].filter(o=>o.value);
+ if(!ops.length){const e=document.createElement('div');e.className='hpje';e.textContent='Tes vidéos apparaîtront ici. Commence par « Créer ma propre vidéo ».';g.append(e);return}
+ ops.slice(0,8).forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='hpjc';const c=document.createElement('i');c.style.background=GR[i%GR.length];const n=document.createElement('b');n.textContent=o.textContent;b.append(c,n);
+  b.onclick=async()=>{hide();window.__go&&window.__go(0);if(typeof openP==='function')await openP(+o.value)};g.append(b)})}
+function mark(k){$('home').querySelectorAll('[data-go]').forEach(b=>{if(b.classList.contains('hnav')||b.parentNode.classList.contains('htab'))b.classList.toggle('on',b.dataset.go===k)})}
+const GO={home:()=>{menu();mark('home');$('home').querySelector('.hscroll').scrollTop=0},
+ new:()=>{$('hown').click()},
+ proj:()=>{menu();mark('proj');const s=$('home').querySelector('.hpj');s&&s.scrollIntoView({behavior:'smooth',block:'start'})},
+ bank:()=>{hide();window.__go&&window.__go(1);setTimeout(()=>{const k=document.getElementById('bk');if(k){k.scrollIntoView({behavior:'smooth',block:'center'});const c=k.querySelector('#bkc button');c&&!c.classList.contains('on')&&c.click()}},250)},
+ viral:()=>$('hbv').click(),camp:()=>$('hbc').click(),
+ tuto:()=>modal('<h3>Le tuto en 1 minute</h3><video src="tuto.mp4" poster="tuto.jpg" controls playsinline preload="metadata"></video>'),
+ pro:()=>{window.__paywall&&window.__paywall()},
+ set:()=>{const q=window.__q||{};let ps='';try{ps=localStorage.getItem('sl_pseudo')||''}catch(e){}
+  modal('<h3>Paramètres</h3><p>Pseudo : <b style="color:#fff">'+esc(ps||'—')+'</b></p><p>Plan : <b style="color:#fff">'+esc(window.__admin&&!window.__asUser?'Admin':q.plan==='pro'?'Pro':'Gratuit')+'</b></p>'+((window.__admin&&!window.__asUser)||q.plan==='pro'?'':'<p><button type="button" class="go" id="hsetpro">Passer au Pro</button></p>'));const sp=$('hsetpro');if(sp)sp.onclick=()=>{closeModal();window.__paywall&&window.__paywall()}}};
+$('home').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b||!$('home').contains(b))return;const f=GO[b.dataset.go];if(f){e.preventDefault();f()}});
+$('hlb').addEventListener('click',()=>mark('home'));
+const _show=show;show=()=>{_show();plan();projects();mark('home')};
+setInterval(()=>{if(!$('home').hidden)plan()},2000);
 fetch('bank/clips.json?'+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{bank=((j&&j.categories)||[]).map(c=>({id:c.id,name:(c.emoji?c.emoji+' ':'')+c.name,clips:c.clips||[]}))});
 fetch('bank/campaigns.json?'+Date.now()).then(r=>r.ok?r.json():{campaigns:[]}).catch(()=>({campaigns:[]})).then(j=>{data=(j&&j.campaigns)||[];render()});
 const w=setInterval(()=>{if(!document.getElementById('gate')){clearInterval(w);show()}},150);
