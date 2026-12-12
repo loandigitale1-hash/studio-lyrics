@@ -55,8 +55,20 @@ module.exports = async (req, res) => {
       else if (u.pseudo !== pseudo) { u.pseudo = pseudo; await setUser(phone, u); }
       return res.json({ token: sign(phone, dev), status: phone === OWNER ? 'approved' : u.status, admin: phone === OWNER, ...quota(phone, u) });
     }
+    // l'app installée sur l'écran d'accueil (iPhone) a sa propre mémoire : on la relie au compte avec un code créé depuis le site
+    if (b.action === 'link') {
+      const code = String(b.code || '').replace(/\D/g, ''), dev = String(b.dev || '').replace(/[^\w-]/g, '').slice(0, 40);
+      if (code.length !== 6 || !dev) return res.json({ err: 'Code à 6 chiffres.' });
+      const [ph] = await redis([['GET', 'lk:' + code]]);
+      const u = ph && await getUser(ph);
+      if (!u) return res.json({ err: 'Code invalide ou expiré : crée-en un nouveau sur le site.' });
+      if (u.dev !== dev && !(u.devs || []).includes(dev)) u.devs = [...(u.devs || []), dev].slice(-5);
+      await setUser(ph, u); await redis([['DEL', 'lk:' + code]]);
+      return res.json({ token: sign(ph, dev), status: ph === OWNER ? 'approved' : u.status, admin: ph === OWNER, pseudo: u.pseudo, ...quota(ph, u) });
+    }
     const a = await verify(b.token);
     if (!a) return res.json({ err: 'session' });
+    if (b.action === 'appcode') { const code = String(crypto.randomInt(100000, 1000000)); await redis([['SET', 'lk:' + code, a.phone, 'EX', 1800]]); return res.json({ code }); }
     if (b.action === 'me') return res.json({ status: a.phone === OWNER ? 'approved' : a.user.status, admin: a.phone === OWNER, ...quota(a.phone, a.user) });
     if (b.action === 'consume') {
       if (!allowed(a)) return res.json({ err: 'accès' });
@@ -102,4 +114,4 @@ module.exports = async (req, res) => {
     res.json({ err: 'action' });
   } catch (e) { res.status(500).json({ err: 'serveur' }); }
 };
-module.exports.verify = verify; module.exports.allowed = allowed;
+module.exports.verify = verify; module.exports.allowed = allowed; module.exports.redis = redis; module.exports.OWNER = OWNER; module.exports.getUser = getUser;
