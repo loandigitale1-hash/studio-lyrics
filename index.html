@@ -207,7 +207,7 @@ body::after{width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;background:r
 #home .hfx .fc .cv{position:absolute;inset:0}
 #home .hfx.sm{-webkit-mask-image:linear-gradient(90deg,transparent 0,transparent 42%,#000 62%);mask-image:linear-gradient(90deg,transparent 0,transparent 42%,#000 62%)}
 #home .hfx .fc.ch{width:100px;height:46px;display:flex;align-items:center;gap:8px;padding:6px;box-sizing:border-box;border-radius:14px;background:rgba(30,30,46,.92)}
-#home .hfx .fc.ch .cv{position:static;flex:0 0 20px;height:34px;border-radius:6px}
+#home .hfx .fc.ch .cv{position:static;flex:0 0 26px;height:36px;border-radius:6px}
 #home .hfx .fc .vl{display:flex;flex-direction:column;font:800 13px/1.05 system-ui;white-space:nowrap;color:#fff}#home .hfx .fc .vl small{font:600 10px system-ui;color:#a1a1b5}#home .hfx .fc .vl.y{color:#fcd34d}
 #home .hfx .fc .pl{position:absolute;left:6px;right:6px;bottom:6px;display:flex;align-items:center;gap:4px;padding:4px 6px;border-radius:8px;background:rgba(0,0,0,.55);font:700 10.5px system-ui;color:#fff;white-space:nowrap}
 #home .hfx .fc .pl.g{color:#6ee7b7}#home .hfx .fc .pl.y{color:#fcd34d}
@@ -1122,8 +1122,8 @@ setInterval(()=>{if(!$('home').hidden)plan()},2000);
  const img=u=>`<img src="${u}" alt="" loading="lazy">`;
  mk($('hown'),[img(P('dubai',9)),img(P('supercar',7)),img(P('villa',3)),img(P('neige',2)),img(P('ete',1))],true);
  const G=['#7c3aed,#e11d63','#0ea5e9,#22d3ee','#f59e0b,#ef4444'];
- const V=window.__homeViews||['1,2 M','845 k','2,4 M'],R=window.__homeRpm||['1,20 €','0,90 €','1,50 €'];
- mk($('hbv'),V.map((v,i)=>`<i class="cv" style="background:linear-gradient(160deg,${G[i]})"></i><span class="vl"><small>vues</small>${v}</span>`));
+ const V=window.__homeViews||['666 k','400 k','373 k'],R=window.__homeRpm||['1,20 €','0,90 €','1,50 €'];
+ mk($('hbv'),V.map((v,i)=>`<i class="cv" style="background:url(bank/home/v${i+1}.jpg) center/cover,linear-gradient(160deg,${G[i]})"></i><span class="vl"><small>vues</small>${v}</span>`));
  mk($('hbc'),R.map((v,i)=>`<i class="cv" style="background:linear-gradient(160deg,${G[(i+1)%3]})"></i><span class="vl y"><small>RPM</small>${v}</span>`))})();
 fetch('bank/clips.json?'+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{bank=((j&&j.categories)||[]).map(c=>({id:c.id,name:(c.emoji?c.emoji+' ':'')+c.name,clips:c.clips||[]}))});
 fetch('bank/campaigns.json?'+Date.now()).then(r=>r.ok?r.json():{campaigns:[]}).catch(()=>({campaigns:[]})).then(j=>{data=(j&&j.campaigns)||[];render()});
