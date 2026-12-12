@@ -1079,7 +1079,8 @@ async function build(){
 $('hnext').onclick=()=>{if(step===1){if(!startSel)return;step=2;grid()}else if(aft.length===3)build()};
 $('hback').onclick=()=>{if(step===2){step=1;grid()}else $('hsheet').hidden=true};
 $('hx').onclick=()=>$('hsheet').hidden=true;
-$('hown').onclick=hide;$('hbv').onclick=()=>{if(locked())return toast($('hbv'));openList('viral')};$('hbc').onclick=()=>{if(locked())return toast($('hbc'));openList('camp')};$('hlb').onclick=menu;
+const gate=b=>{if(!locked())return false;if((window.__q||{}).plan!=='pro'&&window.__paywall){window.__paywall();return true}toast(b);return true};
+$('hown').onclick=hide;$('hbv').onclick=()=>{if(gate($('hbv')))return;openList('viral')};$('hbc').onclick=()=>{if(gate($('hbc')))return;openList('camp')};$('hlb').onclick=menu;
 $('homebtn').onclick=()=>show();
 // ===== accueil « Studio » : menu, plan, projets, tuto, paramètres =====
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
