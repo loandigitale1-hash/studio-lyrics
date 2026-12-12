@@ -192,7 +192,48 @@
    "id": "supercar",
    "name": "Supercar",
    "emoji": "🏎️",
-   "clips": []
+   "clips": [
+    {
+     "name": "Supercar 1",
+     "url": "bank/clips/supercar/supercar01.mp4"
+    },
+    {
+     "name": "Supercar 2",
+     "url": "bank/clips/supercar/supercar02.mp4"
+    },
+    {
+     "name": "Supercar 3",
+     "url": "bank/clips/supercar/supercar03.mp4"
+    },
+    {
+     "name": "Supercar 4",
+     "url": "bank/clips/supercar/supercar04.mp4"
+    },
+    {
+     "name": "Supercar 5",
+     "url": "bank/clips/supercar/supercar05.mp4"
+    },
+    {
+     "name": "Supercar 6",
+     "url": "bank/clips/supercar/supercar06.mp4"
+    },
+    {
+     "name": "Supercar 7",
+     "url": "bank/clips/supercar/supercar07.mp4"
+    },
+    {
+     "name": "Supercar 8",
+     "url": "bank/clips/supercar/supercar08.mp4"
+    },
+    {
+     "name": "Supercar 9",
+     "url": "bank/clips/supercar/supercar09.mp4"
+    },
+    {
+     "name": "Supercar 10",
+     "url": "bank/clips/supercar/supercar10.mp4"
+    }
+   ]
   }
  ]
 }
