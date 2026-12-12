@@ -606,10 +606,11 @@ function adminUI(){
  const render=async()=>{const r=await call({action:'list'});const us=r.users||[];
   p.innerHTML='<h2>Espace admin</h2><p style="opacity:.7;margin:0 0 10px">Candidatures et membres ('+us.length+')</p><div style="display:flex;gap:8px;margin-bottom:10px"><button id="admview">👁 Voir comme un utilisateur</button><button id="admx">Fermer</button></div><div id="admlist"></div>';
   p.querySelector('#admlist').before(pushBox(),stats(us));
-  const L=p.querySelector('#admlist');us.forEach(u=>{const d=document.createElement('div');d.className='u';d.innerHTML='<b>'+(u.pseudo||'?').replace(/</g,'&lt;')+'<small>'+(u.contact?'📇 '+u.contact.replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;')+' · ':'')+(/^\d+$/.test(u.phone)?'+'+u.phone+' · ':'')+(u.status==='admin'?'admin':u.status==='approved'?'accepté · '+(u.plan==='pro'?'PRO':'gratuit'):'bloqué')+'</small></b>';
+  const L=p.querySelector('#admlist');us.forEach(u=>{const d=document.createElement('div');d.className='u';d.innerHTML='<b>'+(u.pseudo||'?').replace(/</g,'&lt;')+'<small>'+(u.contact?'📇 '+u.contact.replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;')+' · ':'')+(/^\d+$/.test(u.phone)?'+'+u.phone+' · ':'')+(u.status==='admin'?'admin':u.status==='approved'?'accepté · '+(u.plan==='unl'?'♾️ ILLIMITÉ':u.plan==='pro'?'PRO':'gratuit'):'bloqué')+'</small></b>';
    if(u.status!=='admin'){const mk=(t,c,f)=>{const x=document.createElement('button');x.textContent=t;x.className=c;x.onclick=async()=>{await f();render()};d.append(x)};
     if(u.status==='approved')mk('Bloquer','no',()=>call({action:'set',phone:u.phone,status:'pending'}));else mk('Débloquer','ok',()=>call({action:'set',phone:u.phone,status:'approved'}));
     mk(u.plan==='pro'?'Pro ✓':'Pro','ok',()=>call({action:'plan',phone:u.phone,plan:u.plan==='pro'?'free':'pro'}));
+    mk(u.plan==='unl'?'♾️ ✓':'♾️','ok',()=>call({action:'plan',phone:u.phone,plan:u.plan==='unl'?'free':'unl'}));
     mk('✕','no',()=>call({action:'del',phone:u.phone}))}
    if(u.status!=='admin'){const s=document.createElement('small');s.style.cssText='display:block;opacity:.75;margin-top:2px';s.textContent='⏱ '+dur(u.time)+' · 🎬 '+u.vids+' vidéo'+(u.vids>1?'s':'')+' · '+(u.last?'vu '+ago(u.last):'jamais venu')+(u.ev&&u.ev.pw?' · 💎 popup Pro ×'+u.ev.pw:'')+(u.ev&&u.ev.pwsend?' · a cliqué Pro':'')+(u.test?' · 🧪 test (pas compté)':'');d.querySelector('b').append(s);
     const x=document.createElement('button');x.textContent=u.test?'🧪 Test ✓':'🧪';x.title='Compte de test : pas compté dans les stats';x.onclick=async()=>{await call({action:'test',phone:u.phone,test:!u.test});render()};d.insertBefore(x,d.lastChild)}
@@ -1206,7 +1207,7 @@ const closeModal=()=>{$('hmodal').querySelectorAll('video').forEach(v=>v.pause()
 $('hmodal').querySelector('.hmx').onclick=closeModal;$('hmodal').onclick=e=>{if(e.target.id==='hmodal')closeModal()};
 function plan(){const q=window.__q||{},adm=window.__admin&&!window.__asUser,L=+q.left||0;
  let t1='Plan gratuit',t2=L+' vidéo'+(L>1?'s':'')+' disponible'+(L>1?'s':''),t4=q.resetAt&&!L?'Prochaine vidéo gratuite le '+new Date(q.resetAt).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+'.':'Passe au Pro pour faire plus de vidéos.',pct=L>0?100:0,chip=L+' dispo';
- if(adm){t1='Admin';t2='Illimité';t4='Tu as accès à tout.';pct=100;chip='Admin'}else if(q.plan==='pro'){t1='Plan Pro';t2=L+' vidéo'+(L>1?'s':'')+' aujourd’hui';t4='2 vidéos par jour.';pct=L*50;chip='Pro · '+L}
+ if(adm){t1='Admin';t2='Illimité';t4='Tu as accès à tout.';pct=100;chip='Admin'}else if(q.unl){t1='Accès illimité ♾️';t2='Vidéos illimitées';t4='Fais autant de vidéos que tu veux.';pct=100;chip='Illimité'}else if(q.plan==='pro'){t1='Plan Pro';t2=L+' vidéo'+(L>1?'s':'')+' aujourd’hui';t4='2 vidéos par jour.';pct=L*50;chip='Pro · '+L}
  $('hpl1').textContent=t1;$('hpl2').textContent=t2;$('hpl3').style.width=pct+'%';$('hpl4').textContent=t4;$('hchip').textContent=chip;$('hchip').style.visibility=adm?'hidden':'';
  $('home').querySelector('.hplan .hup').hidden=adm||q.plan==='pro';
  let ps='';try{ps=localStorage.getItem('sl_pseudo')||''}catch(e){}$('hhi').textContent=ps?'Salut '+ps:'Salut'}

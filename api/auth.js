@@ -24,6 +24,7 @@ const WEEK = 7 * 864e5, DAY = (t) => new Date(t).toLocaleDateString('en-CA', { t
 const quota = (phone, u) => {
   if (phone === OWNER) return { plan: 'admin', left: 99 };
   const now = Date.now(), used = (u.used || []).filter(t => now - t < 3 * WEEK);
+  if (u.plan === 'unl') return { plan: 'pro', unl: true, left: 99 };
   if (u.plan === 'pro') { const today = used.filter(t => DAY(t) === DAY(now)).length; return { plan: 'pro', left: Math.max(0, 2 - today) }; }
   const ap = u.apAt || now, start = ap + Math.floor((now - ap) / WEEK) * WEEK, n = used.filter(t => t >= start).length;
   return { plan: 'free', left: Math.max(0, 1 - n), resetAt: start + WEEK };
@@ -116,7 +117,7 @@ module.exports = async (req, res) => {
     const phone = /^dev-[\w-]+$/.test(String(b.phone || '')) ? String(b.phone) : norm(b.phone);
     if (!phone || phone === OWNER) return res.json({ err: 'numéro' });
     if (b.action === 'set') { const u = await getUser(phone); if (u) { u.status = b.status === 'approved' ? 'approved' : 'pending'; u.blocked = u.status === 'pending'; if (u.status === 'approved' && !u.apAt) u.apAt = Date.now(); await setUser(phone, u); } return res.json({ ok: true }); }
-    if (b.action === 'plan') { const u = await getUser(phone); if (u) { u.plan = b.plan === 'pro' ? 'pro' : 'free'; if (u.plan === 'pro' && !u.proAt) u.proAt = Date.now(); await setUser(phone, u); } return res.json({ ok: true }); }
+    if (b.action === 'plan') { const u = await getUser(phone); if (u) { u.plan = ['pro', 'unl'].includes(b.plan) ? b.plan : 'free'; if (u.plan !== 'free' && !u.proAt) u.proAt = Date.now(); await setUser(phone, u); } return res.json({ ok: true }); }
     if (b.action === 'test') { const u = await getUser(phone); if (u) { u.test = !!b.test; await setUser(phone, u); } return res.json({ ok: true }); }
     if (b.action === 'del') { await redis([['DEL', 'u:' + phone], ['SREM', 'uidx', phone]]); return res.json({ ok: true }); }
     res.json({ err: 'action' });
