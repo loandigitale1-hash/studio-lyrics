@@ -145,7 +145,48 @@
    "id": "ete",
    "name": "Été",
    "emoji": "☀️",
-   "clips": []
+   "clips": [
+    {
+     "name": "Été 1",
+     "url": "bank/clips/ete/ete01.mp4"
+    },
+    {
+     "name": "Été 2",
+     "url": "bank/clips/ete/ete02.mp4"
+    },
+    {
+     "name": "Été 3",
+     "url": "bank/clips/ete/ete03.mp4"
+    },
+    {
+     "name": "Été 4",
+     "url": "bank/clips/ete/ete04.mp4"
+    },
+    {
+     "name": "Été 5",
+     "url": "bank/clips/ete/ete05.mp4"
+    },
+    {
+     "name": "Été 6",
+     "url": "bank/clips/ete/ete06.mp4"
+    },
+    {
+     "name": "Été 7",
+     "url": "bank/clips/ete/ete07.mp4"
+    },
+    {
+     "name": "Été 8",
+     "url": "bank/clips/ete/ete08.mp4"
+    },
+    {
+     "name": "Été 9",
+     "url": "bank/clips/ete/ete09.mp4"
+    },
+    {
+     "name": "Été 10",
+     "url": "bank/clips/ete/ete10.mp4"
+    }
+   ]
   },
   {
    "id": "supercar",
