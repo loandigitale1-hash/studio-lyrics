@@ -17,7 +17,7 @@ const verify = async (tok) => {
   const [phone, dev, sig] = String(tok || '').split('.');
   if (!phone || !dev || !sig || sign(phone, dev) !== tok) return null;
   const user = await getUser(phone);
-  return user && user.dev === dev ? { phone, user } : null;
+  return user && (user.dev === dev || (user.devs || []).includes(dev)) ? { phone, user } : null;
 };
 const WEEK = 7 * 864e5, DAY = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
 // quota : gratuit = 1 vidéo par semaine glissante depuis l'acceptation ; pro = 2 par jour ; admin = illimité
@@ -42,7 +42,15 @@ module.exports = async (req, res) => {
       if (b.phone === undefined || b.phone === '') { /* candidature sans numéro */ }
       if (!dev || !pseudo) return res.json({ err: 'Infos manquantes.' });
       let u = await getUser(phone);
-      if (u && u.dev !== dev) return res.json({ err: 'Numéro déjà utilisé.' });
+      if (u && u.dev !== dev && !(u.devs || []).includes(dev)) {
+        // le propriétaire peut ajouter un appareil avec un code à usage unique créé depuis son panneau admin
+        const code = String(b.code || '').replace(/\D/g, '');
+        if (phone === OWNER && code.length === 6) {
+          const [ph] = await redis([['GET', 'dc:' + code]]);
+          if (ph === phone) { u.devs = [...(u.devs || []), dev].slice(-5); await setUser(phone, u); await redis([['DEL', 'dc:' + code]]); }
+          else return res.json({ err: 'Code invalide ou expiré.', needCode: true });
+        } else return res.json({ err: phone === OWNER ? 'Ce numéro est déjà connecté sur un autre appareil. Entre le code affiché dans ton espace admin sur cet appareil.' : 'Numéro déjà utilisé.', needCode: phone === OWNER });
+      }
       if (!u) { u = { pseudo, dev, status: phone === OWNER ? 'approved' : 'pending', at: Date.now() }; await setUser(phone, u); }
       else if (u.pseudo !== pseudo) { u.pseudo = pseudo; await setUser(phone, u); }
       return res.json({ token: sign(phone, dev), status: phone === OWNER ? 'approved' : u.status, admin: phone === OWNER, ...quota(phone, u) });
@@ -66,6 +74,7 @@ module.exports = async (req, res) => {
       return res.json({ ok: true });
     }
     if (a.phone !== OWNER) return res.status(403).json({ err: 'admin' });
+    if (b.action === 'devcode') { if (a.phone !== OWNER) return res.json({ err: 'admin' }); const code = String(crypto.randomInt(100000, 1000000)); await redis([['SET', 'dc:' + code, OWNER, 'EX', 600]]); return res.json({ code }); }
     if (b.action === 'reports') { const [l] = await redis([['LRANGE', 'agrep', 0, 99]]); return res.json({ reports: (l || []).map(x => { try { return JSON.parse(x) } catch (e) { return null } }).filter(Boolean) }); }
     if (b.action === 'repclear') { await redis([['DEL', 'agrep']]); return res.json({ ok: true }); }
     if (b.action === 'list') {
