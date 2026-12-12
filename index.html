@@ -516,7 +516,10 @@ const ctx=()=>ac||(ac=new AudioContext());
 /* secours : lecture de la piste audio d'un MP4/MOV via WebCodecs quand decodeAudioData échoue (iPhone) */
 async function decodeViaWebCodecs(file){
  if(!window.AudioDecoder)throw new Error('no AudioDecoder');
- const ab=await file.arrayBuffer(),dv=new DataView(ab),u8=new Uint8Array(ab);
+ // on ne lit que le sommaire (moov) et les morceaux de son : un fichier de 600 Mo ne passe jamais en entier en mémoire
+ let mo=null;{let o=0;while(o+8<=file.size){const h=new DataView(await file.slice(o,o+16).arrayBuffer());let sz=h.getUint32(0);const t=String.fromCharCode(h.getUint8(4),h.getUint8(5),h.getUint8(6),h.getUint8(7));if(sz===1)sz=Number(h.getBigUint64(8));else if(sz===0)sz=file.size-o;if(sz<8)break;if(t==='moov'){mo={o,sz};break}o+=sz}}
+ if(!mo)throw new Error('no moov');
+ const ab=await file.slice(mo.o,mo.o+mo.sz).arrayBuffer(),dv=new DataView(ab),u8=new Uint8Array(ab);
  const tag=o=>String.fromCharCode(u8[o],u8[o+1],u8[o+2],u8[o+3]);
  const kids=(s,e)=>{const r=[];let o=s;while(o+8<=e){let sz=dv.getUint32(o),hl=8;if(sz===1){sz=Number(dv.getBigUint64(o+8));hl=16}else if(sz===0)sz=e-o;if(sz<hl)break;r.push({t:tag(o+4),s:o+hl,e:Math.min(o+sz,e),b:o});o+=sz}return r};
  const find=(p,t)=>kids(p.s,p.e).find(k=>k.t===t);
@@ -541,14 +544,16 @@ async function decodeViaWebCodecs(file){
  for(let i=0;i<nco;i++)offs.push(is64?Number(dv.getBigUint64(co.s+8+i*8)):dv.getUint32(co.s+8+i*4));
  const stsc=find(stbl,'stsc'),nsc=dv.getUint32(stsc.s+4),sc=[];
  for(let i=0;i<nsc;i++)sc.push([dv.getUint32(stsc.s+8+i*12)-1,dv.getUint32(stsc.s+12+i*12)]);
- const samples=[];let si=0;
- for(let c=0;c<nco;c++){let per=0;for(const r of sc)if(r[0]<=c)per=r[1];let off=offs[c];for(let j=0;j<per&&si<n;j++,si++){samples.push([off,sizes[si]]);off+=sizes[si]}}
+ const chunks=[];let si=0;
+ for(let c=0;c<nco;c++){let per=0;for(const r of sc)if(r[0]<=c)per=r[1];const ch={off:offs[c],len:0,s:[]};for(let j=0;j<per&&si<n;j++,si++){ch.s.push([ch.len,sizes[si]]);ch.len+=sizes[si]}if(ch.s.length)chunks.push(ch)}
  const stts=find(stbl,'stts'),nt=dv.getUint32(stts.s+4),dur=[];
  for(let i=0;i<nt;i++){const cnt=dv.getUint32(stts.s+8+i*8),d=dv.getUint32(stts.s+12+i*8);for(let j=0;j<cnt;j++)dur.push(d)}
  const parts=[];let err=null;
  const dec=new AudioDecoder({output:a=>{const c=a.numberOfChannels,f=a.numberOfFrames,pl=[];for(let k=0;k<c;k++){const x=new Float32Array(f);a.copyTo(x,{planeIndex:k,format:'f32-planar'});pl.push(x)}parts.push({sr:a.sampleRate,pl});a.close()},error:e=>{err=e}});
  dec.configure({codec:'mp4a.40.'+aot,sampleRate:sr,numberOfChannels:ch,description:asc});
- let t=0;for(let i=0;i<samples.length;i++){dec.decode(new EncodedAudioChunk({type:'key',timestamp:Math.round(t/ts*1e6),data:u8.subarray(samples[i][0],samples[i][0]+samples[i][1])}));t+=dur[i]||1024;if(i%200===0)await new Promise(r=>setTimeout(r));if(err)throw err}
+ let t=0,i=0;for(let c=0;c<chunks.length;c+=24){const grp=chunks.slice(c,c+24),bufs=await Promise.all(grp.map(ch=>file.slice(ch.off,ch.off+ch.len).arrayBuffer()));
+  grp.forEach((ch,k)=>{const b=new Uint8Array(bufs[k]);for(const [o,l] of ch.s){dec.decode(new EncodedAudioChunk({type:'key',timestamp:Math.round(t/ts*1e6),data:b.subarray(o,o+l)}));t+=dur[i++]||1024}});
+  while(dec.decodeQueueSize>200)await new Promise(r=>setTimeout(r,5));await new Promise(r=>setTimeout(r));if(err)throw err}
  await dec.flush();if(err)throw err;if(!parts.length)throw new Error('empty');
  const total=parts.reduce((s,p)=>s+p.pl[0].length,0),rate=parts[0].sr,chs=parts[0].pl.length,out=ctx().createBuffer(chs,total,rate);
  for(let k=0;k<chs;k++){const d=out.getChannelData(k);let p=0;for(const q of parts){d.set(q.pl[k],p);p+=q.pl[k].length}}
@@ -557,7 +562,9 @@ async function decodeViaWebCodecs(file){
 function seg(){const s=Math.min(Math.max(0,num('start')),Math.max(0,buf.duration-1));return{s,d:Math.min(Math.max(1,num('dur')),buf.duration-s)}}
 const outLen=()=>seg().d/num('speed');
 async function loadSound(f){stop();say('Lecture du fichier…');
- try{try{buf=await ctx().decodeAudioData(await f.arrayBuffer())}catch(e1){say('Lecture du son…');buf=await decodeViaWebCodecs(f)}audioFile=f;setIntro();if(!$('pname').value)$('pname').value=f.name.replace(/\.[^.]+$/,'');$('start').value=0;$('dur').value=(Math.floor(buf.duration*100)/100).toFixed(2);$('start').dispatchEvent(new Event('input'));words=[];list();redraw&&redraw();save();say('Son importé en entier : raccourcis le début ou la fin avec la timeline si tu veux.')}catch(x){console.error(x);say("Impossible de lire l'audio de ce fichier ("+(x&&x.message||x)+').')}}
+ try{const big=f.size>120e6&&/video|mp4|quicktime/.test(f.type+f.name);
+  if(big){say('Gros fichier ('+Math.round(f.size/1048576)+' Mo) : lecture du son seulement…');try{buf=await decodeViaWebCodecs(f)}catch(e0){console.warn(e0);buf=await ctx().decodeAudioData(await f.arrayBuffer())}}
+  else try{buf=await ctx().decodeAudioData(await f.arrayBuffer())}catch(e1){say('Lecture du son…');buf=await decodeViaWebCodecs(f)}audioFile=f;setIntro();if(!$('pname').value)$('pname').value=f.name.replace(/\.[^.]+$/,'');const keep=window.__keep;window.__keep=null;if(!keep){$('start').value=0;$('dur').value=(Math.floor(buf.duration*100)/100).toFixed(2)}$('start').dispatchEvent(new Event('input'));words=keep||[];list();redraw&&redraw();save();say('Son importé en entier : raccourcis le début ou la fin avec la timeline si tu veux.')}catch(x){console.error(x);say("Impossible de lire l'audio de ce fichier ("+(x&&x.message||x)+').')}}
 $('audio').onchange=e=>{const f=e.target.files[0];if(f)loadSound(f)};
 function best(){if(!buf)return say("Importe d'abord un son.");const d=buf.getChannelData(0),r=buf.sampleRate,e=[];
  for(let i=0;i<d.length;i+=r){let s=0,n=Math.min(r,d.length-i);for(let j=0;j<n;j+=20)s+=d[i+j]**2;e.push(s/n)}
@@ -768,7 +775,7 @@ const FO=new Map();
 function coverVF(f,rot){const W=cv.width,H=cv.height,w=f.displayWidth||f.width,h=f.displayHeight||f.height,r=rot%180!==0,k=Math.max(W/(r?h:w),H/(r?w:h));
  g.save();g.translate(W/2,H/2);g.rotate(rot*Math.PI/180);g.drawImage(f,-w*k/2,-h*k/2,w*k,h*k);g.restore()}
 async function demux(blob){
- if(!window.MP4Box||!window.VideoDecoder||!blob)return null;
+ if(!window.MP4Box||!window.VideoDecoder||!blob||blob.size>150e6)return null;
  try{const ab=await blob.arrayBuffer();ab.fileStart=0;const mp=MP4Box.createFile();let info=null;const smp=[];
   mp.onError=()=>{};mp.onReady=i=>{info=i};mp.appendBuffer(ab);mp.flush();
   if(!info||!info.videoTracks.length)return null;const tr=info.videoTracks[0];
@@ -868,11 +875,12 @@ const store=m=>db.transaction('p',m).objectStore('p');
 const noSave=()=>$('saved').textContent="Sauvegarde impossible sur ce navigateur.";
 function save(){if(loading)return;clearTimeout(timer);timer=setTimeout(doSave,600)}
 async function doSave(){clearTimeout(timer);if(!db||!audioFile||loading)return;
- try{await req(store('readwrite').put({id:pid,name:$('pname').value||'Sans nom',audio:audioFile,bg:bgFiles,clips,words,set:Object.fromEntries(FIELDS.map(k=>[k,$(k).type==='checkbox'?$(k).checked:$(k).value]))}));
+ const heavy=audioFile.size>200e6;try{await req(store('readwrite').put({id:pid,name:$('pname').value||'Sans nom',audio:heavy?null:audioFile,heavy,bg:bgFiles,clips,words,set:Object.fromEntries(FIELDS.map(k=>[k,$(k).type==='checkbox'?$(k).checked:$(k).value]))}));
   $('saved').textContent='Enregistré à '+new Date().toLocaleTimeString('fr');refresh()}catch{noSave()}}
 async function refresh(){const all=await req(store('readonly').getAll());$('plist').replaceChildren(...all.reverse().map(p=>new Option(p.name,p.id,false,p.id===pid)))}
 async function openP(id){const p=await req(store('readonly').get(id));if(!p)return;stop();loading=true;say('Ouverture…');
  try{pid=p.id;$('pname').value=p.name;if(p.set.lang&&p.set.lang.length>2)p.set.lang=p.set.lang==='english'?'en':'fr';delete p.set.model;for(const k in p.set){if(!$(k))continue;if($(k).type==='checkbox')$(k).checked=p.set[k];else $(k).value=p.set[k]}
+  if(!p.audio){buf=null;audioFile=null;window.__keep=p.words||[];words=p.words||[];$('audio').value=$('bg').value='';setBg(p.bg||[],p.clips);list();say('Projet « '+p.name+' » ouvert : réimporte ta vidéo du son (trop lourde pour être gardée), les paroles et réglages sont conservés.');return}
   buf=await ctx().decodeAudioData(await p.audio.arrayBuffer());audioFile=p.audio;setIntro();words=p.words;$('audio').value=$('bg').value='';setBg(p.bg,p.clips);list();say('Projet « '+p.name+' » ouvert.')}
  catch{say("Impossible d'ouvrir ce projet.")}finally{loading=false}}
 $('open').onclick=async()=>{if(db&&$('plist').value){await doSave();openP(+$('plist').value)}};
