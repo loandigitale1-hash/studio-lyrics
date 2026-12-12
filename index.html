@@ -1080,7 +1080,7 @@ $('hnext').onclick=()=>{if(step===1){if(!startSel)return;step=2;grid()}else if(a
 $('hback').onclick=()=>{if(step===2){step=1;grid()}else $('hsheet').hidden=true};
 $('hx').onclick=()=>$('hsheet').hidden=true;
 const gate=b=>{if(!locked())return false;if((window.__q||{}).plan!=='pro'&&window.__paywall){window.__paywall();return true}toast(b);return true};
-$('hown').onclick=hide;$('hbv').onclick=()=>{if(gate($('hbv')))return;openList('viral')};$('hbc').onclick=()=>{if(gate($('hbc')))return;openList('camp')};$('hlb').onclick=menu;
+$('hown').onclick=()=>{hide();if(typeof buf!=='undefined'&&buf){const n=document.getElementById('new');n&&n.click()}window.__go&&window.__go(0)};$('hbv').onclick=()=>{if(gate($('hbv')))return;openList('viral')};$('hbc').onclick=()=>{if(gate($('hbc')))return;openList('camp')};$('hlb').onclick=menu;
 $('homebtn').onclick=()=>show();
 // ===== accueil « Studio » : menu, plan, projets, tuto, paramètres =====
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
