@@ -1092,7 +1092,7 @@ $('hmodal').querySelector('.hmx').onclick=closeModal;$('hmodal').onclick=e=>{if(
 function plan(){const q=window.__q||{},adm=window.__admin&&!window.__asUser,L=+q.left||0;
  let t1='Plan gratuit',t2=L+' vidéo'+(L>1?'s':'')+' disponible'+(L>1?'s':''),t4=q.resetAt&&!L?'Prochaine vidéo gratuite le '+new Date(q.resetAt).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+'.':'Passe au Pro pour faire plus de vidéos.',pct=L>0?100:0,chip=L+' dispo';
  if(adm){t1='Admin';t2='Illimité';t4='Tu as accès à tout.';pct=100;chip='Admin'}else if(q.plan==='pro'){t1='Plan Pro';t2=L+' vidéo'+(L>1?'s':'')+' aujourd’hui';t4='2 vidéos par jour.';pct=L*50;chip='Pro · '+L}
- $('hpl1').textContent=t1;$('hpl2').textContent=t2;$('hpl3').style.width=pct+'%';$('hpl4').textContent=t4;$('hchip').textContent=chip;
+ $('hpl1').textContent=t1;$('hpl2').textContent=t2;$('hpl3').style.width=pct+'%';$('hpl4').textContent=t4;$('hchip').textContent=chip;$('hchip').style.visibility=adm?'hidden':'';
  $('home').querySelector('.hplan .hup').hidden=adm||q.plan==='pro';
  let ps='';try{ps=localStorage.getItem('sl_pseudo')||''}catch(e){}$('hhi').textContent=ps?'Salut '+ps:'Salut'}
 const GR=['linear-gradient(160deg,#1e293b,#0f172a 60%,#7c3aed)','linear-gradient(160deg,#334155,#64748b 50%,#e2e8f0)','linear-gradient(160deg,#7c2d12,#f97316 55%,#0ea5e9)','linear-gradient(160deg,#111827,#991b1b 60%,#f43f5e)','linear-gradient(160deg,#0e7490,#22d3ee 50%,#fde68a)'];
