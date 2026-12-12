@@ -937,11 +937,14 @@ const FO=new Map();
 function coverVF(f,rot){const W=cv.width,H=cv.height,w=f.displayWidth||f.width,h=f.displayHeight||f.height,r=rot%180!==0,k=Math.max(W/(r?h:w),H/(r?w:h));
  g.save();g.translate(W/2,H/2);g.rotate(rot*Math.PI/180);g.drawImage(f,-w*k/2,-h*k/2,w*k,h*k);g.restore()}
 async function demux(blob){
- if(!window.MP4Box||!window.VideoDecoder||!blob||blob.size>150e6)return null;
- try{const ab=await blob.arrayBuffer();ab.fileStart=0;const mp=MP4Box.createFile();let info=null;const smp=[];
-  mp.onError=()=>{};mp.onReady=i=>{info=i};mp.appendBuffer(ab);mp.flush();
+ if(!window.MP4Box||!window.VideoDecoder||!blob)return null;
+ // on lit seulement le sommaire (ftyp + moov) : les images sont lues au fur et à mesure dans le fichier, quelle que soit sa taille
+ try{const head=[];{let o=0;while(o+8<=blob.size){const h=new DataView(await blob.slice(o,o+16).arrayBuffer());let sz=h.getUint32(0);const t=String.fromCharCode(h.getUint8(4),h.getUint8(5),h.getUint8(6),h.getUint8(7));if(sz===1)sz=Number(h.getBigUint64(8));else if(sz===0)sz=blob.size-o;if(sz<8)break;if(t==='ftyp'||t==='moov')head.push(await blob.slice(o,o+sz).arrayBuffer());if(t==='moov')break;o+=sz}}
+  if(!head.length)return null;const ab=new Uint8Array(head.reduce((n,b)=>n+b.byteLength,0));{let o=0;for(const b of head){ab.set(new Uint8Array(b),o);o+=b.byteLength}}
+  const buf=ab.buffer;buf.fileStart=0;const mp=MP4Box.createFile();let info=null;
+  mp.onError=()=>{};mp.onReady=i=>{info=i};mp.appendBuffer(buf);mp.flush();
   if(!info||!info.videoTracks.length)return null;const tr=info.videoTracks[0];
-  mp.onSamples=(id,u,list)=>{for(const x of list)smp.push(x)};mp.setExtractionOptions(tr.id,null,{nbSamples:1e9});mp.start();mp.flush();
+  const smp=(mp.getTrackById(tr.id).samples||[]).filter(x=>x.size>0);
   if(!smp.length)return null;
   let desc;for(const e of mp.getTrackById(tr.id).mdia.minf.stbl.stsd.entries){const b=e.avcC||e.hvcC||e.vpcC||e.av1C;if(b){const DSc=window.DataStream||MP4Box.DataStream,ds=new DSc(undefined,0,DSc.BIG_ENDIAN);b.write(ds);desc=new Uint8Array(ds.buffer,8)}}
   const c0=tr.codec,cands=[c0];if(/^(hvc1|hev1)/.test(c0)){const b=c0.slice(4);for(const p of ['hvc1','hev1'])for(const x of ['','.B0','.90','.00','.B0.00'])cands.push(p+b+x)}
@@ -949,12 +952,14 @@ async function demux(blob){
   if(!cfg)return null;
   const m=tr.matrix||[65536,0,0,0,65536,0],rot=((Math.round(Math.atan2(m[1],m[0])*180/Math.PI/90)*90)%360+360)%360;
   let off=0;try{const el=mp.getTrackById(tr.id).edts?.elst?.entries;if(el&&el.length){const e0=el.find(e=>e.media_time>=0);if(e0)off=e0.media_time*1e6/tr.timescale-(el[0].media_time<0?el[0].segment_duration*1e6/info.timescale:0)}}catch(e){}
-  return{cfg,rot,S:smp.map(x=>({ts:x.cts*1e6/x.timescale-off,dur:x.duration*1e6/x.timescale,key:x.is_sync,data:x.data}))}}
+  return{cfg,rot,blob,S:smp.map(x=>({ts:x.cts*1e6/x.timescale-off,dur:x.duration*1e6/x.timescale,key:x.is_sync,o:x.offset,n:x.size}))}}
  catch(e){console.warn('décodage direct impossible',e);return null}}
-function reader(D,t0){const T0=t0*1e6;let i=0;for(let k=0;k<D.S.length;k++)if(D.S[k].key&&D.S[k].ts<=T0+1000)i=k;
+function reader(D,t0){const T0=t0*1e6;let i=0,win=null;
+ // lecture par blocs de 4 Mo dans le fichier (rapide, et rien d'autre ne reste en mémoire)
+ const rd=async s=>{if(!win||s.o<win.o||s.o+s.n>win.o+win.b.byteLength){const o=s.o,e=Math.min(D.blob.size,Math.max(o+s.n,o+4194304));win={o,b:new Uint8Array(await D.blob.slice(o,e).arrayBuffer())}}return win.b.subarray(s.o-win.o,s.o-win.o+s.n)};for(let k=0;k<D.S.length;k++)if(D.S[k].key&&D.S[k].ts<=T0+1000)i=k;
  const out=[];let err=null,flushed=false,cur=null,nxt=null;const dec=new VideoDecoder({output:f=>out.push(f),error:e=>err=e});dec.configure(D.cfg);
  async function pull(){for(;;){if(err)throw err;if(out.length)return out.shift();if(flushed)return null;
-  while(i<D.S.length&&dec.decodeQueueSize<6){const s=D.S[i++];dec.decode(new EncodedVideoChunk({type:s.key?'key':'delta',timestamp:Math.round(s.ts),duration:Math.round(s.dur),data:s.data}))}
+  while(i<D.S.length&&dec.decodeQueueSize<6){const s=D.S[i++];const data=s.data||await rd(s);if(err)throw err;dec.decode(new EncodedVideoChunk({type:s.key?'key':'delta',timestamp:Math.round(s.ts),duration:Math.round(s.dur),data}))}
   if(i>=D.S.length){await dec.flush();flushed=true;continue}
   await new Promise(r=>setTimeout(r,1))}}
  return{async get(t){const T=t*1e6+800;if(!cur&&!nxt)nxt=await pull();while(nxt&&nxt.timestamp<=T){if(cur)cur.close();cur=nxt;nxt=await pull()}return cur||nxt},
