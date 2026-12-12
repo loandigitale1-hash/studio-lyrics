@@ -1014,7 +1014,11 @@ async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!w
   const grab=async(el,lt)=>{const D=DM.get(el);
    if(!D&&!el.requestVideoFrameCallback){await seekTo(el,lt);return}
    let r=RD.get(el);if(!r||lt<r.last-.001||lt>r.last+1.5){if(r)r.rd.close();r={rd:D?reader(D,lt):player(el,lt,H),last:lt};RD.set(el,r)}
-   r.last=lt;const f=await r.rd.get(lt);if(f)FO.set(el,{vf:f,rot:D?D.rot:0});else await seekTo(el,lt)};
+   r.last=lt;let f;
+   // si le décodage direct échoue (codec annoncé compatible mais refusé par le téléphone), on repasse par la lecture classique pour cette vidéo
+   try{f=await r.rd.get(lt)}catch(e){console.warn('décodage direct abandonné',e);try{r.rd.close()}catch(_){}DM.set(el,null);r={rd:el.requestVideoFrameCallback?player(el,lt,H):null,last:lt};RD.set(el,r);
+    if(!r.rd){await seekTo(el,lt);return}f=await r.rd.get(lt);FO.set(el,{vf:f,rot:0});if(!f)await seekTo(el,lt);return}
+   if(f)FO.set(el,{vf:f,rot:D?D.rot:0});else await seekTo(el,lt)};
   try{
   for(let i=0;i<N;i++){if(err)throw err;const t=i/fps,m=mediaAt(t);if(m.el)await grab(m.el,m.lt);if(rainOn()&&rainV&&rainV.duration)await grab(rainV,t%rainV.duration);draw(t*sp,true);
    const vf=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});ve.encode(vf,{keyFrame:i%(fps*2)===0});vf.close();
