@@ -506,9 +506,11 @@ $('gcand').onclick=async()=>{const t='Bonjour, je suis « '+pseudo+' ». Je souh
  if(r.err){$('gerr').textContent=r.err;return}
  finish(r);location.href=url};
 $('gadm').onclick=()=>{$('gadmbox').style.display=$('gadmbox').style.display==='none'?'block':'none'};
-const login=async()=>{const p=$('gphone').value.trim();if(!p)return;$('gerr').textContent='';$('gunlock').disabled=true;
+const login=async()=>{let p=$('gphone').value.trim();if(!p)return;
+ // un code à 6 chiffres tapé directement dans la case du numéro : c'est le code admin
+ if(/^\d{3}\s?\d{3}$/.test(p)){const c=p.replace(/\D/g,'');p=ls.get('sl_phone')||NUM;$('gphone').value=p;if(!$('gcode')){const i=document.createElement('input');i.id='gcode';i.inputMode='numeric';i.maxLength=6;$('gphone').after(i)}$('gcode').value=c}$('gerr').textContent='';$('gunlock').disabled=true;
  const r=await api({action:'login',phone:p,pseudo,dev,code:($('gcode')||{}).value||''});$('gunlock').disabled=false;
- if(r.err){$('gerr').textContent=r.err;if(r.needCode&&!$('gcode')){const c=document.createElement('input');c.id='gcode';c.inputMode='numeric';c.maxLength=6;c.placeholder='Code à 6 chiffres';c.autocomplete='one-time-code';$('gphone').after(c)}return}
+ if(r.err){$('gerr').textContent=r.err;if(r.needCode&&!$('gcode')){const c=document.createElement('input');c.id='gcode';c.inputMode='numeric';c.maxLength=6;c.placeholder='Code à 6 chiffres (ton autre appareil)';c.style.cssText='margin-top:10px;font-size:20px;letter-spacing:4px;text-align:center';setTimeout(()=>c.focus(),50);c.autocomplete='one-time-code';$('gphone').after(c)}return}
  ls.set('sl_phone',p);finish(r)};
 $('gunlock').onclick=login;$('gphone').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 /* ===== espace admin ===== */
