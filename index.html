@@ -807,11 +807,16 @@ $('xikey').oninput=()=>{try{localStorage.setItem('xikey',$('xikey').value.trim()
 $('autolyr').onclick=async()=>{if(!buf)return say("Importe d'abord un son.");const key=$('xikey').value.trim();
  const btn=$('autolyr');btn.disabled=true;stop();
  try{const {s,d}=seg(),off=new OfflineAudioContext(1,Math.ceil(d*16000),16000),src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start(0,s,d);
-  const pcm=(await off.startRendering()).getChannelData(0);let r,j;
-  for(const model of ['scribe_v3','scribe_v2']){say('Écoute des paroles…');const fd=new FormData();fd.append('model_id',model);fd.append('file',wav16(pcm),'passage.wav');fd.append('language_code',$('lang').value);fd.append('timestamps_granularity','word');fd.append('tag_audio_events','false');
-   r=await (key?fetch('https://api.elevenlabs.io/v1/speech-to-text',{method:'POST',headers:{'xi-api-key':key},body:fd}):fetch('/api/scribe',{method:'POST',body:fd,headers:{'x-token':window.__token||''}}));j=await r.json().catch(()=>({}));if(r.ok||r.status===401)break}
-  if(!r.ok)throw new Error(r.status===401?'clé API refusée':(j.detail&&(j.detail.message||j.detail))||('erreur '+r.status));
-  const ws=(j.words||[]).filter(w=>w.type==='word'&&w.text.trim());if(!ws.length)throw new Error('aucune parole entendue');
+  const pcm=(await off.startRendering()).getChannelData(0),R=16000,ws=[];
+  // le serveur accepte ~4 Mo par envoi (≈ 2 min) : on découpe le son en morceaux de 55 s, coupés sur un passage calme
+  const cuts=[0];while(pcm.length-cuts[cuts.length-1]>70*R){const t=cuts[cuts.length-1]+55*R;let best=t,bv=1e9;for(let x=t-6*R;x<t+6*R;x+=R/10){let e=0;for(let k=0;k<R/5;k+=4)e+=pcm[x+k]*pcm[x+k];if(e<bv){bv=e;best=x}}cuts.push(best+R/10|0)}cuts.push(pcm.length);
+  for(let c=0;c+1<cuts.length;c++){const part=pcm.subarray(cuts[c],cuts[c+1]),o=cuts[c]/R;let r,j;
+   for(const model of ['scribe_v3','scribe_v2']){say('Écoute des paroles…'+(cuts.length>2?' ('+(c+1)+'/'+(cuts.length-1)+')':''));const fd=new FormData();fd.append('model_id',model);fd.append('file',wav16(part),'passage.wav');fd.append('language_code',$('lang').value);fd.append('timestamps_granularity','word');fd.append('tag_audio_events','false');
+    try{r=await (key?fetch('https://api.elevenlabs.io/v1/speech-to-text',{method:'POST',headers:{'xi-api-key':key},body:fd}):fetch('/api/scribe',{method:'POST',body:fd,headers:{'x-token':window.__token||''}}));j=await r.json().catch(()=>({}))}catch(e){r={ok:false,status:0};j={}}
+    if(r.ok||r.status===401||r.status===429)break}
+   if(!r.ok)throw new Error(r.status===401?(key?'clé API refusée':'session expirée, reconnecte-toi'):r.status===0?'pas de connexion internet':r.status===413?'passage trop long':r.status===429?'trop de demandes, réessaie dans une minute':(j.detail&&(j.detail.message||(typeof j.detail==='string'&&j.detail)))||('erreur '+r.status));
+   (j.words||[]).filter(w=>w.type==='word'&&w.text.trim()).forEach(w=>ws.push({text:w.text,start:w.start+o,end:w.end+o}))}
+  if(!ws.length)throw new Error('aucune parole entendue');
   words=ws.map((w,i)=>({o:w.text.trim(),t:applyFix(w.text.trim()),g:false,a:w.start,b:Math.min(ws[i+1]?.start??d,Math.max(w.end,w.start+.1))}));autoBig();
   $('paste').value=words.map(w=>w.t).join(' ');list();save();say(words.length+' mots trouvés et calés. Corrige ceux qui sont faux dans la liste.')}
  catch(e){console.error(e);say('Paroles automatiques impossibles : '+e.message)}finally{btn.disabled=false}};
