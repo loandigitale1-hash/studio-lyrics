@@ -382,6 +382,8 @@ const $=id=>document.getElementById(id),g=$('gate');if(!g)return;
 const NUM='33766572049',ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 let dev=ls.get('sl_dev');if(!dev){dev=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/[^\w-]/g,'');ls.set('sl_dev',dev)}
 const api=async o=>{try{const r=await fetch('/api/auth',{method:'POST',body:JSON.stringify(o)});return await r.json()}catch(e){return{err:'Réseau indisponible.'}}};
+/* ===== rapports d'erreur (visibles dans l'espace admin) ===== */
+window.__report=(kind,msg)=>{try{if(!window.__token||(window.__repN=(window.__repN||0)+1)>6)return;api({action:'errlog',token:window.__token,kind,msg:String(msg).slice(0,400),ua:navigator.userAgent})}catch(e){}};
 /* ===== mise à jour : un onglet resté ouvert depuis la veille garde l'ancienne version du site (et ses bugs) ===== */
 (()=>{let ref=null;const h=t=>{let x=0;for(let i=0;i<t.length;i++)x=(x*31+t.charCodeAt(i))|0;return x};
  const get=()=>fetch('/',{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>t&&h(t)).catch(()=>null);
@@ -648,6 +650,9 @@ function adminUI(){
     L.append(d)});
    if(!n)L.innerHTML='<p style="opacity:.6;padding:10px 2px">Personne ici.</p>'};
   tools.querySelector('#msq').oninput=draw;tools.querySelectorAll('[data-f]').forEach(x=>x.onclick=()=>{window.__mf=x.dataset.f;tools.querySelectorAll('[data-f]').forEach(y=>y.classList.toggle('on',y===x));draw()});draw();
+  call({action:'errors'}).then(rr=>{const R=rr.errors||[];if(!R.length)return;const box=document.createElement('details');box.style.cssText='margin:18px 0 8px;padding:12px 14px;border-radius:14px;background:rgba(229,72,77,.1);border:1px solid rgba(229,72,77,.3)';
+   box.innerHTML='<summary style="font-weight:700;cursor:pointer">⚠️ Erreurs récentes chez les membres ('+R.length+')</summary>'+R.map(x=>'<div style="margin:10px 0 0;font-size:13px;line-height:1.4"><b>'+E(x.pseudo||'?')+'</b> · '+E(x.kind)+' · '+ago(x.at)+'<br><span style="opacity:.85">'+E(x.msg)+'</span><br><small style="opacity:.5">'+E(x.ua)+'</small></div>').join('')+'<button class="no" style="margin-top:10px">Tout effacer</button>';
+   box.querySelector('button').onclick=async()=>{await call({action:'errclear'});render()};L.after(box)});
   call({action:'reports'}).then(rr=>{const R=rr.reports||[];if(!R.length)return;const box=document.createElement('div');box.innerHTML='<h3 style="margin:18px 0 8px">Nouvelles agences signalées ('+R.length+')</h3>';R.forEach(x=>{const e=document.createElement('div');e.className='u';e.textContent='« '+x.name+' » — '+(x.pseudo||'?')+' · '+new Date(x.at).toLocaleDateString('fr-FR');box.append(e)});const c=document.createElement('button');c.textContent='Tout effacer';c.className='no';c.onclick=async()=>{await call({action:'repclear'});render()};box.append(c);L.after(box)});
   p.querySelector('#admx').onclick=()=>p.classList.remove('on');
   p.querySelector('#admview').onclick=()=>{window.__asUser=true;p.classList.remove('on');b.style.display='none';const back=document.createElement('button');back.id='admbtn';back.textContent='Retour admin';back.onclick=()=>{window.__asUser=false;back.remove();b.style.display='';render();p.classList.add('on')};document.body.append(back)}};
@@ -1052,7 +1057,7 @@ async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!w
    let r=RD.get(el);if(!r||lt<r.last-.001||lt>r.last+1.5){if(r){FO.delete(el);r.rd.close()}r={rd:D?reader(D,lt):player(el,lt,H),last:lt};RD.set(el,r)}
    r.last=lt;let f;
    // si le décodage direct échoue (codec annoncé compatible mais refusé par le téléphone), on repasse par la lecture classique pour cette vidéo
-   try{f=await r.rd.get(lt)}catch(e){console.warn('décodage direct abandonné',e);
+   try{f=await r.rd.get(lt)}catch(e){console.warn('décodage direct abandonné',e);window.__report&&window.__report('décodage',(e&&e.message||e)+' · codec '+(D&&D.cfg&&D.cfg.codec)+' · '+(D&&D.cfg?D.cfg.codedWidth+'x'+D.cfg.codedHeight:'')+' · à '+lt.toFixed(2)+' s · '+(el===introV?'intro':'clip'));
     // on garde une copie de la dernière image : au pire l'image reste figée, jamais un écran noir
     let keep=null;try{const o=FO.get(el);if(o&&o.vf&&o.vf.clone)keep={vf:o.vf.clone(),rot:o.rot}}catch(_){}FO.delete(el);try{r.rd.close()}catch(_){}DM.set(el,null);r={rd:el.requestVideoFrameCallback?player(el,lt,H):null,last:lt};RD.set(el,r);
     if(r.rd)try{f=await r.rd.get(lt)}catch(_){f=null}
@@ -1073,7 +1078,7 @@ async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!w
   for(let p=0;p<ab.length;p+=1024){const n=Math.min(1024,ab.length-p),data=new Float32Array(n*2);data.set(L.subarray(p,p+n));data.set(R.subarray(p,p+n),n);
    const a=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(p/sr*1e6),data});ae.encode(a);a.close()}
   await ae.flush();if(err)throw err;mux.finalize();showResult(new Blob([target.buffer],{type:'video/mp4'}),'mp4')}
- catch(e){console.error(e);say('Export impossible : '+e.message);window.__updCheck&&window.__updCheck()}
+ catch(e){console.error(e);say('Export impossible : '+e.message);window.__report&&window.__report('export',(e&&e.message||e)+' · '+q+'p'+fps+' · '+(e&&e.stack||'').split('\n').slice(0,3).join(' | '));window.__updCheck&&window.__updCheck()}
  finally{window.__busy=false;cv.width=1080;cv.height=1920;btn.disabled=false;draw(words[0]?.a||0)}}
 $('white').onclick=()=>{$('color').value='#ffffff';draw(words[0]?.a||0);save()};
 document.fonts.load('800 50px "League Spartan"').then(()=>draw(0));

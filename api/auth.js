@@ -75,6 +75,12 @@ module.exports = async (req, res) => {
     }
     const a = await verify(b.token);
     if (!a) return res.json({ err: 'session' });
+    // rapport d'erreur envoyé par le site (export, décodage…) : visible dans l'espace admin
+    if (b.action === 'errlog') {
+      const cut = (x, n) => String(x || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
+      await redis([['LPUSH', 'errlog', JSON.stringify({ pseudo: a.user.pseudo, kind: cut(b.kind, 30), msg: cut(b.msg, 400), ua: cut(b.ua, 220), at: Date.now() })], ['LTRIM', 'errlog', 0, 99]]);
+      return res.json({ ok: true });
+    }
     if (b.action === 'appcode') { const code = String(crypto.randomInt(100000, 1000000)); await redis([['SET', 'lk:' + code, a.phone, 'EX', 1800]]); return res.json({ code }); }
     // plus de validation : les anciens « en attente » entrent aussi (sauf ceux que l'admin a bloqués)
     if (b.action === 'me' && a.user.status === 'pending' && !a.user.blocked && a.phone !== OWNER) { a.user.status = 'approved'; a.user.apAt = a.user.apAt || Date.now(); await setUser(a.phone, a.user); }
@@ -105,6 +111,8 @@ module.exports = async (req, res) => {
       return res.json({ ok: true });
     }
     if (a.phone !== OWNER) return res.status(403).json({ err: 'admin' });
+    if (b.action === 'errors') { const [l] = await redis([['LRANGE', 'errlog', 0, 49]]); return res.json({ errors: (l || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean) }); }
+    if (b.action === 'errclear') { await redis([['DEL', 'errlog']]); return res.json({ ok: true }); }
     if (b.action === 'devcode') { if (a.phone !== OWNER) return res.json({ err: 'admin' }); const code = String(crypto.randomInt(100000, 1000000)); await redis([['SET', 'dc:' + code, OWNER, 'EX', 600]]); return res.json({ code }); }
     if (b.action === 'reports') { const [l] = await redis([['LRANGE', 'agrep', 0, 99]]); return res.json({ reports: (l || []).map(x => { try { return JSON.parse(x) } catch (e) { return null } }).filter(Boolean) }); }
     if (b.action === 'repclear') { await redis([['DEL', 'agrep']]); return res.json({ ok: true }); }
