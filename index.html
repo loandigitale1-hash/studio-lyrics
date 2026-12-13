@@ -1025,6 +1025,26 @@ function seekTo(v,tt){return new Promise(ok=>{if(Math.abs(v.currentTime-tt)<.004
  v.currentTime=tt;t1=setTimeout(fin,v.requestVideoFrameCallback?250:3000)})}
 function dock(v){if(v&&v.play&&!v.isConnected){v.style.cssText='position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none';document.body.append(v)}}
 const pick=async(list,test)=>{for(const x of list)try{if((await test(x)).supported)return x}catch{}return null};
+/* Conversion de secours : quand le téléphone n'arrive pas à décoder une vidéo (souvent du HEVC téléchargé de TikTok),
+   on la lit normalement (comme l'aperçu, qui marche) et on la réenregistre en H.264, que tout le monde sait décoder. */
+async function convertEl(v,t0,t1,onp){try{
+ if(!window.VideoEncoder||!v.requestVideoFrameCallback)return null;
+ dock(v);await seekTo(v,t0);const w0=v.videoWidth,h0=v.videoHeight;if(!w0||!h0)return null;
+ const sc=Math.min(1,1080/Math.min(w0,h0)),w=Math.round(w0*sc/2)*2,h=Math.round(h0*sc/2)*2;
+ const pk=await pick(['avc1.640028','avc1.4d0028','avc1.42e028','avc1.640033'],c=>VideoEncoder.isConfigSupported({codec:c,width:w,height:h,bitrate:12e6,framerate:30}));if(!pk)return null;
+ const {Muxer,ArrayBufferTarget}=await import('./mp4-muxer.mjs'),tg=new ArrayBufferTarget(),mx=new Muxer({target:tg,video:{codec:'avc',width:w,height:h},fastStart:'in-memory',firstTimestampBehavior:'offset'});
+ let er=null,n=0,last=-1;const enc=new VideoEncoder({output:(c,m)=>mx.addVideoChunk(c,m),error:e=>er=e});enc.configure({codec:pk,width:w,height:h,bitrate:12e6,framerate:30,avc:{format:'avc'}});
+ const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+ const m0=v.muted,r0=v.playbackRate;v.muted=true;v.playbackRate=1;
+ await new Promise(res=>{let done=false;const stop=()=>{if(done)return;done=true;v.pause();res()};
+  const tick=(now,md)=>{if(done)return;const t=md&&md.mediaTime!=null?md.mediaTime:v.currentTime;
+   if(t>last+1e-4&&t>=t0-.05){last=t;try{g.drawImage(v,0,0,w,h);const f=new VideoFrame(c,{timestamp:Math.max(0,Math.round((t-t0)*1e6)),duration:33333});if(enc.encodeQueueSize<30)enc.encode(f,{keyFrame:n%30===0});f.close();n++;onp&&onp(Math.min(1,(t-t0)/(t1-t0)))}catch(e){er=e}}
+   if(t>=t1-.03||v.ended||er)return stop();v.requestVideoFrameCallback(tick)};
+  v.requestVideoFrameCallback(tick);v.onended=stop;v.play().catch(stop);setTimeout(stop,(t1-t0)*2000+8000)});
+ v.onended=null;v.muted=m0;v.playbackRate=r0;
+ await enc.flush();enc.close();mx.finalize();if(er||n<2)return null;
+ const D=await demux(new Blob([tg.buffer],{type:'video/mp4'}));if(!D)return null;D.S.forEach(x=>x.ts+=t0*1e6);D.rot=0;D.conv=[t0,t1];return D}
+ catch(e){console.warn('conversion impossible',e);return null}}
 async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!window.VideoEncoder||!window.AudioEncoder)return play(0,true);
  stop();const q=+$('res').value,fps=+$('fps').value,W=q,H=Math.round(q*16/9/2)*2,len=outLen(),{s,d}=seg(),sp=num('speed'),N=Math.ceil(len*fps),btn=$('export');
  const lvl=q>1080?(fps>30?'640034':'640033'):(fps>30?'64002a':'640028'),vb=q>1080?(fps>30?22e6:16e6):(fps>30?10e6:8e6);
@@ -1046,20 +1066,31 @@ async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!w
   // préchauffage : chaque vidéo décode sa 1re image avant le début (évite le gel des premières images)
   say('Préparation des vidéos…');
   for(let t=0;t<len;t+=1/fps){const m=mediaAt(t);if(m.el&&!m.el._warm){m.el._warm=1;await seekTo(m.el,m.lt);await new Promise(r=>setTimeout(r,300))}}
-  [introV,...bgs].forEach(v=>v&&delete v._warm);
+  [introV,...bgs].forEach(v=>{if(v){delete v._warm;delete v._convTried;delete v._convAgain}});
   cv.width=W;cv.height=H;
   // décodage direct des vidéos quand le navigateur le permet (sinon on garde la méthode par recherche)
   const DM=new Map(),RD=new Map();say('Préparation des vidéos…');
   for(const v of [introV,...bgs])if(v&&v.play&&v._file&&!DM.has(v))DM.set(v,await demux(v._file));
   if(rainOn()&&rainV){try{DM.set(rainV,await demux(await (await fetch(rainV.currentSrc||rainV.src)).blob()))}catch(e){}}
-  const grab=async(el,lt)=>{const D=DM.get(el);
+  const phone=matchMedia('(pointer:coarse)').matches;
+  const conv=async(el,lt)=>{const end=Math.min(el.duration||lt+30,lt+30);say('Conversion de la vidéo pour ton téléphone… 0 %');
+   const D2=await convertEl(el,lt,end,p=>say('Conversion de la vidéo pour ton téléphone… '+Math.round(p*100)+' %'));say('Fabrication de la vidéo…');DM.set(el,D2);return D2};
+  const grab=async(el,lt)=>{let D=DM.get(el);
+   // sur téléphone, une vidéo que le décodage direct ne sait pas lire est d'abord convertie (la méthode par recherche y fige l'image)
+   if(!D&&phone&&el.requestVideoFrameCallback&&!el._convTried&&el!==rainV){el._convTried=1;D=await conv(el,lt)}
+   if(D&&D.conv&&(lt<D.conv[0]-.05||lt>D.conv[1]+.05)&&!el._convAgain){el._convAgain=1;const r0=RD.get(el);if(r0){FO.delete(el);try{r0.rd.close()}catch(_){}RD.delete(el)}D=await conv(el,lt)}
    if(!D&&!el.requestVideoFrameCallback){await seekTo(el,lt);return}
    let r=RD.get(el);if(!r||lt<r.last-.001||lt>r.last+1.5){if(r){FO.delete(el);r.rd.close()}r={rd:D?reader(D,lt):player(el,lt,H),last:lt};RD.set(el,r)}
    r.last=lt;let f;
    // si le décodage direct échoue (codec annoncé compatible mais refusé par le téléphone), on repasse par la lecture classique pour cette vidéo
-   try{f=await r.rd.get(lt)}catch(e){console.warn('décodage direct abandonné',e);window.__report&&window.__report('décodage',(e&&e.message||e)+' · codec '+(D&&D.cfg&&D.cfg.codec)+' · '+(D&&D.cfg?D.cfg.codedWidth+'x'+D.cfg.codedHeight:'')+' · à '+lt.toFixed(2)+' s · '+(el===introV?'intro':'clip'));
+   try{f=await r.rd.get(lt);
+    // image figée : le décodeur ne suit plus (vu sur iPhone avec du HEVC) → traité comme un échec
+    if(f&&D&&!D.conv&&f.timestamp!=null&&f.timestamp<(lt-.8)*1e6&&lt<(el.duration||1e9)-1)throw new Error('image figée')}catch(e){console.warn('décodage direct abandonné',e);window.__report&&window.__report('décodage',(e&&e.message||e)+' · codec '+(D&&D.cfg&&D.cfg.codec)+' · '+(D&&D.cfg?D.cfg.codedWidth+'x'+D.cfg.codedHeight:'')+' · à '+lt.toFixed(2)+' s · '+(el===introV?'intro':'clip'));
     // on garde une copie de la dernière image : au pire l'image reste figée, jamais un écran noir
-    let keep=null;try{const o=FO.get(el);if(o&&o.vf&&o.vf.clone)keep={vf:o.vf.clone(),rot:o.rot}}catch(_){}FO.delete(el);try{r.rd.close()}catch(_){}DM.set(el,null);r={rd:el.requestVideoFrameCallback?player(el,lt,H):null,last:lt};RD.set(el,r);
+    let keep=null;try{const o=FO.get(el);if(o&&o.vf&&o.vf.clone)keep={vf:o.vf.clone(),rot:o.rot}}catch(_){}FO.delete(el);try{r.rd.close()}catch(_){}DM.set(el,null);
+    // 1er recours : convertir la vidéo et reprendre au même endroit
+    if(!el._convTried&&el!==rainV){el._convTried=1;const D2=await conv(el,lt);if(D2){r={rd:reader(D2,lt),last:lt};RD.set(el,r);try{f=await r.rd.get(lt)}catch(_){f=null}if(f){keep&&keep.vf.close();FO.set(el,{vf:f,rot:0});return}try{r.rd.close()}catch(_){}DM.set(el,null)}}
+    r={rd:el.requestVideoFrameCallback?player(el,lt,H):null,last:lt};RD.set(el,r);
     if(r.rd)try{f=await r.rd.get(lt)}catch(_){f=null}
     if(f){keep&&keep.vf.close();FO.set(el,{vf:f,rot:0})}else if(keep)FO.set(el,keep);else await seekTo(el,lt);return}
    if(f)FO.set(el,{vf:f,rot:D?D.rot:0});else await seekTo(el,lt)};
