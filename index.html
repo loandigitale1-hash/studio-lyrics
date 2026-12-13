@@ -383,6 +383,10 @@ const NUM='33766572049',ls={get:k=>{try{return localStorage.getItem(k)}catch(e){
 let dev=ls.get('sl_dev');if(!dev){dev=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/[^\w-]/g,'');ls.set('sl_dev',dev)}
 const api=async o=>{try{const r=await fetch('/api/auth',{method:'POST',body:JSON.stringify(o)});return await r.json()}catch(e){return{err:'Réseau indisponible.'}}};
 /* ===== rapports d'erreur (visibles dans l'espace admin) ===== */
+document.addEventListener('visibilitychange',()=>{if(window.__busy&&document.visibilityState==='hidden')window.__left=1;else if(window.__busy&&window.__left){window.__left=0;const m=document.getElementById('msg');if(m)m.textContent='⚠️ Reste sur cette page pendant l’export, sinon le téléphone le met en pause.'}});
+addEventListener('beforeunload',e=>{if(window.__busy){e.preventDefault();e.returnValue=''}});
+addEventListener('error',e=>{if(e&&e.message&&!/ResizeObserver|Script error/.test(e.message))window.__report&&window.__report('js',e.message+' @'+(e.filename||'').split('/').pop()+':'+e.lineno)});
+addEventListener('unhandledrejection',e=>{const m=e&&e.reason&&(e.reason.message||e.reason);if(m&&!/AbortError|NotAllowedError|play\(\)/.test(String(m)))window.__report&&window.__report('js',String(m).slice(0,300))});
 window.__report=(kind,msg)=>{try{if(!window.__token||(window.__repN=(window.__repN||0)+1)>6)return;api({action:'errlog',token:window.__token,kind,msg:String(msg).slice(0,400),ua:navigator.userAgent})}catch(e){}};
 /* ===== mise à jour : un onglet resté ouvert depuis la veille garde l'ancienne version du site (et ses bugs) ===== */
 (()=>{let ref=null;const h=t=>{let x=0;for(let i=0;i<t.length;i++)x=(x*31+t.charCodeAt(i))|0;return x};
@@ -1000,7 +1004,7 @@ function reader(D,t0){const T0=t0*1e6;let i=0,win=null;
  // lecture par blocs de 4 Mo dans le fichier (rapide, et rien d'autre ne reste en mémoire)
  const rd=async s=>{if(!win||s.o<win.o||s.o+s.n>win.o+win.b.byteLength){const o=s.o,e=Math.min(D.blob.size,Math.max(o+s.n,o+4194304));win={o,b:new Uint8Array(await D.blob.slice(o,e).arrayBuffer())}}return win.b.subarray(s.o-win.o,s.o-win.o+s.n)};for(let k=0;k<D.S.length;k++)if(D.S[k].key&&D.S[k].ts<=T0+1000)i=k;
  const out=[];let err=null,flushed=false,cur=null,nxt=null;const dec=new VideoDecoder({output:f=>out.push(f),error:e=>err=e});dec.configure(D.cfg);
- async function pull(){for(;;){if(err)throw err;if(out.length)return out.shift();if(flushed)return null;
+ async function pull(){const t0=performance.now();for(;;){if(err)throw err;if(out.length)return out.shift();if(flushed)return null;if(performance.now()-t0>10000)throw new Error('décodeur bloqué');
   while(i<D.S.length&&dec.decodeQueueSize<6){const s=D.S[i++];const data=s.data||await rd(s);if(err)throw err;dec.decode(new EncodedVideoChunk({type:s.key?'key':'delta',timestamp:Math.round(s.ts),duration:Math.round(s.dur),data}))}
   if(i>=D.S.length){await dec.flush();flushed=true;continue}
   await new Promise(r=>setTimeout(r,1))}}
@@ -1052,6 +1056,8 @@ async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!w
  const sr=48000,acd=await pick([['aac','mp4a.40.2'],['opus','opus']],([,c])=>AudioEncoder.isConfigSupported({codec:c,sampleRate:sr,numberOfChannels:2,bitrate:256000,bitrateMode:'constant'}));
  if(!vc||!acd)return play(0,true);
  btn.disabled=true;window.__busy=true;let err=null;
+ // l'écran qui se met en veille coupe l'export sur téléphone : on le garde allumé pendant l'export
+ let wl=null;try{wl=await navigator.wakeLock?.request('screen')}catch(e){}window.__wl=wl;
  try{say('Préparation du son…');
   const off=new OfflineAudioContext(2,Math.ceil(len*sr),sr),src=off.createBufferSource(),out=off.createGain();src.buffer=buf;src.playbackRate.value=sp;src.connect(out);
   const wet=num('reverb');if(wet){const n=Math.floor(sr*2.2),ir=off.createBuffer(2,n,sr);for(let c=0;c<2;c++){const x=ir.getChannelData(c);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**3}
@@ -1110,7 +1116,7 @@ async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!w
    const a=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(p/sr*1e6),data});ae.encode(a);a.close()}
   await ae.flush();if(err)throw err;mux.finalize();showResult(new Blob([target.buffer],{type:'video/mp4'}),'mp4')}
  catch(e){console.error(e);say('Export impossible : '+e.message);window.__report&&window.__report('export',(e&&e.message||e)+' · '+q+'p'+fps+' · '+(e&&e.stack||'').split('\n').slice(0,3).join(' | '));window.__updCheck&&window.__updCheck()}
- finally{window.__busy=false;cv.width=1080;cv.height=1920;btn.disabled=false;draw(words[0]?.a||0)}}
+ finally{window.__busy=false;try{window.__wl&&window.__wl.release()}catch(e){}window.__wl=null;cv.width=1080;cv.height=1920;btn.disabled=false;draw(words[0]?.a||0)}}
 $('white').onclick=()=>{$('color').value='#ffffff';draw(words[0]?.a||0);save()};
 document.fonts.load('800 50px "League Spartan"').then(()=>draw(0));
 document.querySelectorAll('section input,section select').forEach(el=>el.addEventListener('input',()=>{if(!session)draw(words[0]?.a||0)}));
