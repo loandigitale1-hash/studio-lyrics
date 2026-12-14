@@ -1394,7 +1394,7 @@ const sw=()=>{$('sersw').innerHTML=shades($('serc').value,Math.min(+$('sern').va
 $('serc').oninput=$('sern').oninput=sw;
 const kats=()=>{$('serk').innerHTML=cats.map(c=>'<label class="cat"><input type="checkbox" value="'+E(c.id)+'" checked>'+E((c.emoji||'')+' '+c.name)+' ('+(c.clips||[]).length+')</label>').join('')||'<span class="s">Banque vide.</span>'};
 $('serx').onclick=()=>{if(running&&!confirm('Une série est en cours. Fermer quand même ?'))return;S.classList.remove('on')};
-window.__serie=()=>{S.classList.add('on');kats();sw();draw()};
+window.__serie=()=>{if(!window.__admin||window.__asUser)return;S.classList.add('on');kats();sw();draw()};
 
 // ---- intros ----
 $('serf').onchange=e=>{for(const f of e.target.files)intros.push({f,url:URL.createObjectURL(f),start:0,dur:20,intro:3,words:null});e.target.value='';draw()};
@@ -1420,7 +1420,7 @@ async function lyrics(it){await load(it);
 // ---- génération ----
 let cap=null;const _show=showResult;showResult=function(blob,ext){cap=blob;return _show.apply(this,arguments)};
 const ready=async els=>{for(let k=0;k<100;k++){if(els.every(v=>!v||(v.play?v.readyState>=1:v.complete)))return;await sleep(100)}};
-$('sergo').onclick=async()=>{
+$('sergo').onclick=async()=>{if(!window.__admin||window.__asUser)return;
  const todo=intros.filter(x=>x.words&&x.words.length);if(!todo.length)return alert('Valide d’abord les paroles d’au moins une intro.');
  const ks=[...$('serk').querySelectorAll('input:checked')].map(x=>x.value),pool=cats.filter(c=>ks.includes(c.id)).flatMap(c=>(c.clips||[]).map(x=>({url:x.url||x.src||x,cat:c.id}))).filter(x=>typeof x.url==='string');
  if(!pool.length)return alert('Choisis au moins une catégorie de clips.');
