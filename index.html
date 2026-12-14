@@ -834,7 +834,7 @@ function covUpdate(){try{const el=$('cov');if(!el)return;if(!buf){el.hidden=true
  const m=need-have;el.className='bad';el.hidden=false;
  el.textContent='⚠️ Il manque '+f(m)+' s de vidéo : tes vidéos font '+f(have)+' s pour '+f(need)+' s de son. Ajoute une vidéo ou rallonge la durée des clips (sinon ils se répètent).'}catch(e){}}
 setInterval(covUpdate,400);
-function draw(src,fadeOn=!!session){try{drawIn(src,fadeOn)}catch(e){console.error(e)}}
+function draw(src,fadeOn=!!session){try{drawIn(src,fadeOn);return null}catch(e){console.error(e);return e}}
 let rainV=null;try{rainV=document.createElement('video');rainV.muted=rainV.loop=rainV.playsInline=true;rainV.preload='auto';rainV.src='rain.mp4';rainV.onloadeddata=()=>{if(!session)draw(words[0]?.a||0)};rainV.onerror=()=>{rainV=null}}catch(e){rainV=null}
 const rainOn=()=>$('rain').value==='1';
 /* Pluie : gouttes extraites de la vidéo, indépendantes des niveaux de gris du lecteur (pas de voile sur iPhone) */
@@ -1104,7 +1104,10 @@ async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!w
     if(f){keep&&keep.vf.close();FO.set(el,{vf:f,rot:0})}else if(keep)FO.set(el,keep);else await seekTo(el,lt);return}
    if(f)FO.set(el,{vf:f,rot:D?D.rot:0});else await seekTo(el,lt)};
   try{
-  for(let i=0;i<N;i++){if(err)throw err;const t=i/fps,m=mediaAt(t);if(m.el)await grab(m.el,m.lt);if(rainOn()&&rainV&&rainV.duration)await grab(rainV,t%rainV.duration);draw(t*sp,true);
+  let drawErr=0;for(let i=0;i<N;i++){if(err)throw err;const t=i/fps,m=mediaAt(t);if(m.el)await grab(m.el,m.lt);if(rainOn()&&rainV&&rainV.duration)await grab(rainV,t%rainV.duration);
+   // une image qui plante ne doit plus donner un écran noir sans paroles : on retente sans l'image décodée, puis sans la vidéo, et on prévient l'admin
+   let de=draw(t*sp,true);if(de){if(!drawErr){drawErr=1;window.__report&&window.__report('image',(de.message||de)+' · '+(de.stack||'').split('\n').slice(0,2).join(' | '))}
+    if(m.el){const o=FO.get(m.el);FO.delete(m.el);de=draw(t*sp,true);if(de&&o)FO.set(m.el,o)}if(de)throw new Error('image impossible à dessiner : '+(de.message||de))}
    const vf=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});ve.encode(vf,{keyFrame:i%(fps*2)===0});vf.close();
    while(ve.encodeQueueSize>3)await new Promise(r=>setTimeout(r,4));
    if(i%15===0)say('Fabrication de la vidéo : '+Math.round(i/N*100)+' %')}
@@ -1402,6 +1405,7 @@ const css=document.createElement('style');css.textContent=`
 #ser .bot .in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:16px}#ser .bot .sm{flex:1;min-width:0}#ser .bot .sm b{font-size:15px}#ser .bot .sm div{font-size:12.5px;color:#9a9ab0;margin-top:2px}
 #ser .bar{height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}#ser .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff3b6b,#8a5cff);width:0;transition:width .4s}
 #ser .bot .g{padding:13px 22px;font-size:14.5px}
+#ser.run{background:transparent;pointer-events:none}#ser.run .wrap,#ser.run .top{visibility:hidden}#ser.run .bot{pointer-events:auto}
 #ser label{text-align:left;margin:0}#ser .grid2 label,#ser .it label{align-items:stretch}#ser .it input[type=number]{width:84px}
 #ser .tg input[type=checkbox]{all:revert;width:18px;height:18px;margin:0;accent-color:#8a5cff}#ser .bar{height:6px!important;padding:0!important;border:0!important;min-height:0!important}#ser .prev div{min-height:0}#ser .grid2 input[type=color]{all:revert;width:100%;height:36px;padding:2px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:#0e0e16;cursor:pointer}#ser .bot button.g,#ser .bot button.g:focus,#ser .bot button.g:hover{background:linear-gradient(90deg,#ff3b6b,#8a5cff)!important;color:#fff!important}`;
 document.head.append(css);
@@ -1475,14 +1479,14 @@ async function lyrics(it){await load(it);
 // ---- génération ----
 let cap=null;const _show=showResult;showResult=function(blob,ext){cap=blob;return _show.apply(this,arguments)};
 const ready=async els=>{for(let k=0;k<100;k++){if(els.every(v=>!v||(v.play?v.readyState>=1:v.complete)))return;await sleep(100)}};
-const jdraw=()=>{$('serjc').hidden=!jobs.length;$('serjobs').innerHTML=jobs.map(j=>'<div class="job '+(j.s||'')+'"><i style="background:'+j.c+'"></i><span>'+E(j.name)+'</span>'+(j.u?'<a href="'+j.u+'" download="'+E(j.name)+'">⬇</a>':'<em>'+(j.s==='run'?'en cours…':j.s==='err'?'erreur':'en attente')+'</em>')+'</div>').join('');const r=$('serjobs').querySelector('.run');r&&r.scrollIntoView({block:'nearest'})};
+const jdraw=()=>{$('serjc').hidden=!jobs.length;$('serjobs').innerHTML=jobs.map(j=>'<div class="job '+(j.s||'')+'"><i style="background:'+j.c+'"></i><span>'+E(j.name)+'</span>'+(j.u?'<a href="'+j.u+'" download="'+E(j.name)+'">⬇</a>':'<em title="'+E(j.msg||'')+'">'+(j.s==='run'?'en cours…':j.s==='err'?'ratée : '+E((j.msg||'').slice(0,60)):'en attente')+'</em>')+'</div>').join('');const r=$('serjobs').querySelector('.run');r&&r.scrollIntoView({block:'nearest'})};
 $('sergo').onclick=async()=>{if(!window.__admin||window.__asUser)return;
  const todo=intros.filter(x=>x.words&&x.words.length);if(!todo.length)return;
  const pool=cats.filter(c=>sel.has(c.id)).flatMap(c=>(c.clips||[]).map(x=>({url:x.url||x,cat:c.id}))).filter(x=>typeof x.url==='string');if(!pool.length)return;
  const N=Math.max(1,Math.min(50,+$('sern').value||1)),cols=shades($('serc').value,N),per=Math.max(1,+$('serd').value||3);
  const keep={color:$('color').value,res:$('res').value,nuit:$('nuit').value,rain:$('rain').value};
  jobs.forEach(j=>j.u&&URL.revokeObjectURL(j.u));jobs=[];for(const it of todo)for(let v=0;v<N;v++)jobs.push({it,v,c:cols[v],name:it.f.name.replace(/\.[^.]+$/,'').slice(0,40)+' - var '+String(v+1).padStart(2,'0')+'.mp4'});jdraw();
- running=true;stopReq=false;$('sergo').disabled=true;$('serstop').hidden=false;$('serstop').disabled=false;let n=0,fin='';const t0=Date.now(),cache=new Map();
+ running=true;stopReq=false;S.classList.add('run');$('sergo').disabled=true;$('serstop').hidden=false;$('serstop').disabled=false;let n=0,fin='';const t0=Date.now(),cache=new Map();
  const file=async u=>{if(!cache.has(u)){const r=await fetch(u);if(!r.ok)throw new Error('clip introuvable : '+u);cache.set(u,new File([await r.blob()],u.split('/').pop(),{type:'video/mp4'}))}return cache.get(u)};
  let deck=shuffle(pool);const draw1=k=>{const out=[];while(out.length<k){if(!deck.length)deck=shuffle(pool);const c=deck.shift();if(!out.includes(c)||pool.length<k)out.push(c)}return out};
  try{for(const j of jobs){if(stopReq)throw'stop';const it=j.it;j.s='run';jdraw();
@@ -1494,12 +1498,13 @@ $('sergo').onclick=async()=>{if(!window.__admin||window.__asUser)return;
    ['color','res','nuit','rain'].forEach(x=>$(x).dispatchEvent(new Event('change',{bubbles:true})));redraw&&redraw();
    await ready([introV,...bgs]);await sleep(300);
    $('serst').textContent='Vidéo '+(n+1)+'/'+jobs.length+' : export… reste sur cet onglet'+eta;
-   cap=null;try{await exportVideo()}catch(e){}if(!cap){j.s='err';jdraw();throw new Error(($('msg')&&$('msg').textContent)||'export raté')}
+   cap=null;try{await exportVideo()}catch(e){}if(!cap){await sleep(1500);await ready([introV,...bgs]);try{await exportVideo()}catch(e){}}
+   if(!cap){j.s='err';j.msg=($('msg')&&$('msg').textContent)||'export raté';jdraw();window.__report&&window.__report('série',j.name+' : '+j.msg);continue}
    j.u=URL.createObjectURL(cap);j.s='ok';const a=document.createElement('a');a.href=j.u;a.download=j.name;document.body.append(a);a.click();a.remove();
    n++;$('serbar').style.width=(n/jobs.length*100)+'%';jdraw();sum()}
-  fin='✓ Terminé : '+n+' vidéos téléchargées en '+fmt((Date.now()-t0)/1000)+'.'}
+  const bad=jobs.filter(j=>j.s==='err').length;fin=(bad?'⚠️ ':'✓ ')+'Terminé : '+n+' vidéo'+(n>1?'s':'')+' téléchargée'+(n>1?'s':'')+' en '+fmt((Date.now()-t0)/1000)+(bad?' · '+bad+' ratée'+(bad>1?'s':'')+' (détail dans la liste)':'')+'.'}
  catch(e){jobs.forEach(j=>{if(j.s==='run')j.s='err'});jdraw();fin=e==='stop'?'Arrêté : '+n+' vidéos faites.':'⚠️ Erreur : '+(e&&e.message||e)+' ('+n+' vidéos faites).';if(e!=='stop')window.__report&&window.__report('série',e&&e.message||e)}
- finally{running=false;$('serstop').hidden=true;$('color').value=keep.color;$('res').value=keep.res;$('nuit').value=keep.nuit;$('rain').value=keep.rain;['color','res','nuit','rain'].forEach(x=>$(x).dispatchEvent(new Event('change',{bubbles:true})));sum();$('serst').textContent=fin}};
+ finally{running=false;S.classList.remove('run');$('serstop').hidden=true;$('color').value=keep.color;$('res').value=keep.res;$('nuit').value=keep.nuit;$('rain').value=keep.rain;['color','res','nuit','rain'].forEach(x=>$(x).dispatchEvent(new Event('change',{bubbles:true})));sum();$('serst').textContent=fin}};
 $('serstop').onclick=()=>{stopReq=true;$('serstop').disabled=true;$('serst').textContent+=' — arrêt après cette vidéo'};
 })();
 </script>
