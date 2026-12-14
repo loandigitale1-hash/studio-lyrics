@@ -627,7 +627,7 @@ function adminUI(){
  const b=document.createElement('button');b.id='admbtn';b.textContent='Admin';const p=document.createElement('div');p.id='adm';document.body.append(b,p);
  const call=o=>api({...o,token:window.__token});
  const render=async()=>{const r=await call({action:'list'});const us=(r.users||[]).filter(Boolean);if(r.err&&!us.length){p.innerHTML='<h2>Espace admin</h2><p>Impossible de charger les membres ('+String(r.err).replace(/</g,'')+'). <button id="admx">Fermer</button></p>';p.querySelector('#admx').onclick=()=>p.classList.remove('on');return}
-  p.innerHTML='<h2>Espace admin</h2><p style="opacity:.7;margin:0 0 10px">'+us.length+' membres</p><div style="display:flex;gap:8px;margin-bottom:10px"><button id="admview">👁 Voir comme un utilisateur</button><button id="admx">Fermer</button></div><div id="admlist"></div>';
+  p.innerHTML='<h2>Espace admin</h2><p style="opacity:.7;margin:0 0 10px">'+us.length+' membres</p><div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button id="admser" class="ok" style="background:linear-gradient(90deg,#ff3b6b,#8a5cff);color:#fff">🎬 Série de vidéos</button><button id="admview">👁 Voir comme un utilisateur</button><button id="admx">Fermer</button></div><div id="admlist"></div>';
   for(const f of [()=>pushBox(),()=>stats(us)])try{p.querySelector('#admlist').before(f())}catch(e){console.error(e)}
   const L=p.querySelector('#admlist');
   // liste des membres : une carte par personne (nom en entier, infos lisibles, boutons en dessous)
@@ -654,6 +654,7 @@ function adminUI(){
     L.append(d)});
    if(!n)L.innerHTML='<p style="opacity:.6;padding:10px 2px">Personne ici.</p>'};
   tools.querySelector('#msq').oninput=draw;tools.querySelectorAll('[data-f]').forEach(x=>x.onclick=()=>{window.__mf=x.dataset.f;tools.querySelectorAll('[data-f]').forEach(y=>y.classList.toggle('on',y===x));draw()});draw();
+  {const b=p.querySelector('#admser');if(b)b.onclick=()=>{p.classList.remove('on');window.__serie&&window.__serie()}}
   call({action:'errors'}).then(rr=>{const R=rr.errors||[];if(!R.length)return;const box=document.createElement('details');box.style.cssText='margin:18px 0 8px;padding:12px 14px;border-radius:14px;background:rgba(229,72,77,.1);border:1px solid rgba(229,72,77,.3)';
    box.innerHTML='<summary style="font-weight:700;cursor:pointer">⚠️ Erreurs récentes chez les membres ('+R.length+')</summary>'+R.map(x=>'<div style="margin:10px 0 0;font-size:13px;line-height:1.4"><b>'+E(x.pseudo||'?')+'</b> · '+E(x.kind)+' · '+ago(x.at)+'<br><span style="opacity:.85">'+E(x.msg)+'</span><br><small style="opacity:.5">'+E(x.ua)+'</small></div>').join('')+'<button class="no" style="margin-top:10px">Tout effacer</button>';
    box.querySelector('button').onclick=async()=>{await call({action:'errclear'});render()};L.after(box)});
@@ -1349,6 +1350,102 @@ const w=setInterval(()=>{if(!document.getElementById('gate')){clearInterval(w);s
     b.classList.add('ld');try{const r=await fetch(it.url);if(!r.ok)throw 0;const bl=await r.blob();const f=new File([bl],it.url.split('/').pop(),{type:'video/mp4'});f._bank=it.url;f._label=k.name+' '+(n+1);f._prev=it.url.replace(/\/([^/]+)\.mp4$/,'/prev/$1.jpg');stop();setBg([...bgFiles,f],[...clips]);save()}catch(e){alert('Impossible de charger cette vidéo.')}b.classList.remove('ld')};
    g.append(b)});sync()}
  fetch('bank/clips.json?'+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{cats=(j&&j.categories)||[];bar()});
+})();
+</script>
+<script>
+/* ===== Série (admin, PC) : plusieurs intros → paroles validées → N variations (couleur + clips différents) exportées à la suite ===== */
+(()=>{
+const $=id=>document.getElementById(id),E=x=>String(x??'').replace(/[<&"]/g,c=>({'<':'&lt;','&':'&amp;','"':'&quot;'})[c]);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let intros=[],cats=[],running=false,stopReq=false;
+fetch('bank/clips.json?'+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{cats=(j&&j.categories)||[]});
+const hex2hsl=h=>{const n=parseInt(h.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let H=0,S=0;
+ if(mx!==mn){const d=mx-mn;S=l>.5?d/(2-mx-mn):d/(mx+mn);H=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;H*=60}return[H,S*100,l*100]};
+const hsl2hex=(h,s,l)=>{s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>Math.round(255*(l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)))));return'#'+[f(0),f(8),f(4)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+// N nuances autour de la couleur choisie : on reste dans la même famille (teinte ±14°, saturation et luminosité un peu variées)
+const shades=(base,n)=>{const[h,s,l]=hex2hsl(base);return[...Array(n)].map((_,i)=>{const t=n>1?i/(n-1)*2-1:0;return hsl2hex((h+t*14+360)%360,Math.max(35,Math.min(100,s+(i%3-1)*10)),Math.max(45,Math.min(82,l+((i*7)%5-2)*5)))})};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const css=document.createElement('style');css.textContent=`#ser{position:fixed;inset:0;z-index:70;background:#07070c;color:#fff;overflow:auto;padding:22px 18px 60px;font-family:system-ui;display:none}#ser.on{display:block}
+#ser .in{max-width:980px;margin:0 auto}#ser h2{margin:0 0 4px;font-size:22px}#ser h3{margin:22px 0 8px;font-size:16px}#ser p.s{margin:0 0 12px;opacity:.65;font-size:13.5px}
+#ser .x{position:fixed;top:14px;right:16px;border:0;background:#222;color:#fff;border-radius:10px;padding:8px 12px;font:600 14px system-ui;cursor:pointer}
+#ser .it{display:grid;grid-template-columns:110px 1fr;gap:14px;padding:12px;border-radius:14px;background:rgba(255,255,255,.06);margin:0 0 10px}#ser .it video{width:110px;height:196px;object-fit:cover;border-radius:10px;background:#000}
+#ser .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}#ser label{font-size:13px;opacity:.9}#ser input[type=number]{width:70px;padding:6px;border-radius:8px;border:1px solid #333;background:#111;color:#fff}
+#ser textarea{width:100%;box-sizing:border-box;min-height:70px;padding:8px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;font:13px system-ui}
+#ser button.b{padding:9px 14px;border-radius:10px;border:0;background:#2a2a36;color:#fff;font:600 13.5px system-ui;cursor:pointer}#ser button.g{background:linear-gradient(90deg,#ff3b6b,#8a5cff)}#ser button:disabled{opacity:.45;cursor:default}
+#ser .ok{color:#3ddc97;font-weight:700}#ser .cat{display:inline-flex;gap:6px;align-items:center;padding:7px 11px;border-radius:999px;border:1px solid #333;cursor:pointer;font-size:13px}#ser .cat input{margin:0}
+#ser .sw{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#ser .sw i{width:26px;height:26px;border-radius:7px;display:inline-block;border:1px solid rgba(255,255,255,.2)}
+#ser .res{display:flex;flex-direction:column;gap:6px;margin-top:10px}#ser .res a{color:#b9b2ff}#ser .bar{height:8px;border-radius:9px;background:#222;overflow:hidden;margin:8px 0}#ser .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff3b6b,#8a5cff);width:0}`;
+document.head.append(css);
+const S=document.createElement('div');S.id='ser';document.body.append(S);
+S.innerHTML=`<button class="x" id="serx">✕ Fermer</button><div class="in">
+<h2>🎬 Série de vidéos</h2><p class="s">Règle d'abord ta DA dans l'éditeur (police, taille, style, filtre) : la série la garde et fait varier la couleur et les clips d'après.</p>
+<h3>1. Tes vidéos d'intro (avec leur son)</h3><input type="file" id="serf" accept="video/*" multiple>
+<div id="serl"></div>
+<h3>2. Variations</h3>
+<div class="row"><label>Variations par intro <input type="number" id="sern" value="10" min="1" max="50"></label><label>Couleur de base <input type="color" id="serc" value="#3aa0ff"></label>
+<label>Qualité <select id="serq"><option value="1080">1080p</option><option value="2160">4K</option></select></label><label>Secondes par clip <input type="number" id="serd" value="3" min="1" max="10" step="0.5"></label></div>
+<div class="sw" id="sersw"></div>
+<p class="s" style="margin-top:8px">Clips d'après pris dans :</p><div class="row" id="serk"></div>
+<div class="row"><label><input type="checkbox" id="sernuit"> Filtre Nuit sur une variation sur deux</label><label><input type="checkbox" id="serrain"> Pluie sur une variation sur trois</label></div>
+<h3>3. Lancer</h3><div class="row"><button class="b g" id="sergo">Créer toutes les vidéos</button><button class="b" id="serstop" disabled>Arrêter après la vidéo en cours</button></div>
+<div class="bar"><i id="serbar"></i></div><div id="serst" class="s"></div><div class="res" id="serres"></div></div>`;
+const sw=()=>{$('sersw').innerHTML=shades($('serc').value,Math.min(+$('sern').value||1,50)).map(c=>'<i title="'+c+'" style="background:'+c+'"></i>').join('')};
+$('serc').oninput=$('sern').oninput=sw;
+const kats=()=>{$('serk').innerHTML=cats.map(c=>'<label class="cat"><input type="checkbox" value="'+E(c.id)+'" checked>'+E((c.emoji||'')+' '+c.name)+' ('+(c.clips||[]).length+')</label>').join('')||'<span class="s">Banque vide.</span>'};
+$('serx').onclick=()=>{if(running&&!confirm('Une série est en cours. Fermer quand même ?'))return;S.classList.remove('on')};
+window.__serie=()=>{S.classList.add('on');kats();sw();draw()};
+
+// ---- intros ----
+$('serf').onchange=e=>{for(const f of e.target.files)intros.push({f,url:URL.createObjectURL(f),start:0,dur:20,intro:3,words:null});e.target.value='';draw()};
+function draw(){const L=$('serl');L.innerHTML='';intros.forEach((it,i)=>{const d=document.createElement('div');d.className='it';
+ d.innerHTML='<video src="'+it.url+'" muted playsinline preload="metadata"></video><div><b>'+E(it.f.name)+'</b>'
+ +'<div class="row"><label>Début du son (s) <input type="number" data-k="start" value="'+it.start+'" min="0" step="0.5"></label><label>Durée (s) <input type="number" data-k="dur" value="'+it.dur+'" min="3" max="180" step="0.5"></label><label>Intro (s) <input type="number" data-k="intro" value="'+it.intro+'" min="0" max="30" step="0.5"></label></div>'
+ +'<div class="row"><button class="b" data-a="lyr">'+(it.words?'Revoir les paroles':'Trouver et vérifier les paroles')+'</button>'+(it.words?'<span class="ok">✓ '+it.words.length+' mots validés</span>':'<span class="s" style="margin:0">pas encore de paroles</span>')+'<button class="b" data-a="del" style="margin-left:auto">Retirer</button></div></div>';
+ d.querySelectorAll('[data-k]').forEach(x=>x.onchange=()=>{it[x.dataset.k]=+x.value;if(x.dataset.k!=='intro')it.words=null;draw()});
+ d.querySelector('[data-a=del]').onclick=()=>{intros.splice(i,1);draw()};
+ d.querySelector('[data-a=lyr]').onclick=()=>lyrics(it);L.append(d)})}
+
+// ---- paroles : on ouvre l'intro dans l'éditeur normal (outils de correction habituels), puis on revient ----
+async function load(it){if(audioFile!==it.f){await loadSound(it.f)}$('start').value=it.start;$('dur').value=it.dur;$('intro').value=it.intro;}
+async function lyrics(it){await load(it);
+ if(it.words){words=it.words.map(w=>({...w}));list();redraw()}
+ else{words=[];list();$('autolyr').click();for(let k=0;k<240&&($('autolyr').disabled||!words.length);k++){await sleep(500);if(!$('autolyr').disabled&&!words.length&&k>4)break}}
+ S.classList.remove('on');const ad=$('adm');ad&&ad.classList.remove('on');const h=$('home');if(h)h.hidden=true;window.__go&&window.__go(2);
+ const b=document.createElement('button');b.id='serok';b.textContent='✓ Paroles validées : retour à la série';
+ b.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:65;padding:14px 22px;border:0;border-radius:999px;background:linear-gradient(90deg,#ff3b6b,#8a5cff);color:#fff;font:700 15px system-ui;box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer';
+ $('serok')&&$('serok').remove();document.body.append(b);
+ b.onclick=()=>{it.words=words.map(w=>({...w}));it.start=+$('start').value;it.dur=+$('dur').value;it.intro=+$('intro').value;b.remove();S.classList.add('on');draw()}}
+
+// ---- génération ----
+let cap=null;const _show=showResult;showResult=function(blob,ext){cap=blob;return _show.apply(this,arguments)};
+const ready=async els=>{for(let k=0;k<100;k++){if(els.every(v=>!v||(v.play?v.readyState>=1:v.complete)))return;await sleep(100)}};
+$('sergo').onclick=async()=>{
+ const todo=intros.filter(x=>x.words&&x.words.length);if(!todo.length)return alert('Valide d’abord les paroles d’au moins une intro.');
+ const ks=[...$('serk').querySelectorAll('input:checked')].map(x=>x.value),pool=cats.filter(c=>ks.includes(c.id)).flatMap(c=>(c.clips||[]).map(x=>({url:x.url||x.src||x,cat:c.id}))).filter(x=>typeof x.url==='string');
+ if(!pool.length)return alert('Choisis au moins une catégorie de clips.');
+ const N=Math.max(1,Math.min(50,+$('sern').value||1)),cols=shades($('serc').value,N),per=Math.max(1,+$('serd').value||3);
+ const keep={color:$('color').value,res:$('res').value,nuit:$('nuit').value,rain:$('rain').value};
+ running=true;stopReq=false;$('sergo').disabled=true;$('serstop').disabled=false;const total=todo.length*N;let n=0;const cache=new Map();
+ const file=async u=>{if(!cache.has(u)){const r=await fetch(u);if(!r.ok)throw new Error('clip introuvable : '+u);cache.set(u,new File([await r.blob()],u.split('/').pop(),{type:'video/mp4'}))}return cache.get(u)};
+ let deck=shuffle(pool);const draw1=k=>{const out=[];while(out.length<k){if(!deck.length)deck=shuffle(pool);const c=deck.shift();if(!out.includes(c)||pool.length<k)out.push(c)}return out};
+ try{for(const [ii,it] of todo.entries()){for(let v=0;v<N;v++){if(stopReq)throw'stop';
+   $('serst').textContent='Intro '+(ii+1)+'/'+todo.length+' · variation '+(v+1)+'/'+N+' : préparation…';
+   await load(it);words=it.words.map(w=>({...w}));list();
+   const rest=Math.max(1,it.dur-it.intro),k=Math.max(1,Math.round(rest/per)),pick=draw1(k),fs=[];for(const c of pick)fs.push(await file(c.url));
+   setBg(fs,fs.map(()=>({d:+(rest/k).toFixed(2),s:0})));
+   $('color').value=cols[v];$('res').value=$('serq').value;$('nuit').value=$('sernuit').checked&&v%2===1?'1':keep.nuit;$('rain').value=$('serrain').checked&&v%3===2?'1':keep.rain;
+   ['color','res','nuit','rain'].forEach(x=>$(x).dispatchEvent(new Event('change',{bubbles:true})));redraw&&redraw();
+   await ready([introV,...bgs]);await sleep(300);
+   $('serst').textContent='Intro '+(ii+1)+'/'+todo.length+' · variation '+(v+1)+'/'+N+' : export… (reste sur cette page)';
+   cap=null;await exportVideo();if(!cap)throw new Error(($('msg')&&$('msg').textContent)||'export raté');
+   const name=it.f.name.replace(/\.[^.]+$/,'').slice(0,40)+' - var '+String(v+1).padStart(2,'0')+'.mp4',u=URL.createObjectURL(cap);
+   const a=document.createElement('a');a.href=u;a.download=name;a.textContent='⬇ '+name+' ('+(cap.size/1048576).toFixed(1)+' Mo) · '+cols[v];$('serres').append(a);a.click();
+   n++;$('serbar').style.width=(n/total*100)+'%'}}
+  $('serst').textContent='✓ Terminé : '+n+' vidéos téléchargées.'}
+ catch(e){$('serst').textContent=e==='stop'?'Arrêté : '+n+' vidéos faites.':'Erreur : '+(e&&e.message||e)+' ('+n+' vidéos faites).';if(e!=='stop')window.__report&&window.__report('série',e&&e.message||e)}
+ finally{running=false;$('sergo').disabled=false;$('serstop').disabled=true;$('color').value=keep.color;$('res').value=keep.res;$('nuit').value=keep.nuit;$('rain').value=keep.rain;['color','res','nuit','rain'].forEach(x=>$(x).dispatchEvent(new Event('change',{bubbles:true})))}};
+$('serstop').onclick=()=>{stopReq=true;$('serstop').disabled=true;$('serst').textContent+=' — arrêt après cette vidéo'};
 })();
 </script>
 </body></html>
