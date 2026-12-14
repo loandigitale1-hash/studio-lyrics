@@ -1357,56 +1357,109 @@ const w=setInterval(()=>{if(!document.getElementById('gate')){clearInterval(w);s
 (()=>{
 const $=id=>document.getElementById(id),E=x=>String(x??'').replace(/[<&"]/g,c=>({'<':'&lt;','&':'&amp;','"':'&quot;'})[c]);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let intros=[],cats=[],running=false,stopReq=false;
-fetch('bank/clips.json?'+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{cats=(j&&j.categories)||[]});
+let intros=[],cats=[],sel=null,running=false,stopReq=false,jobs=[];
+fetch('bank/clips.json?'+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{cats=(j&&j.categories)||[];sel=new Set(cats.map(c=>c.id));kats();sum()});
 const hex2hsl=h=>{const n=parseInt(h.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let H=0,S=0;
  if(mx!==mn){const d=mx-mn;S=l>.5?d/(2-mx-mn):d/(mx+mn);H=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;H*=60}return[H,S*100,l*100]};
 const hsl2hex=(h,s,l)=>{s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>Math.round(255*(l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)))));return'#'+[f(0),f(8),f(4)].map(x=>x.toString(16).padStart(2,'0')).join('')};
-// N nuances autour de la couleur choisie : on reste dans la même famille (teinte ±14°, saturation et luminosité un peu variées)
-const shades=(base,n)=>{const[h,s,l]=hex2hsl(base);return[...Array(n)].map((_,i)=>{const t=n>1?i/(n-1)*2-1:0;return hsl2hex((h+t*14+360)%360,Math.max(35,Math.min(100,s+(i%3-1)*10)),Math.max(45,Math.min(82,l+((i*7)%5-2)*5)))})};
+// N nuances autour de la couleur choisie : même famille (teinte ±14°, saturation et luminosité un peu variées)
+const shades=(base,n)=>{const[h,s,l]=hex2hsl(base);if(s<8)return[...Array(n)].map((_,i)=>hsl2hex(h,s,Math.max(70,Math.min(100,l-(i%4)*6))));return[...Array(n)].map((_,i)=>{const t=n>1?i/(n-1)*2-1:0;return hsl2hex((h+t*14+360)%360,Math.max(35,Math.min(100,s+(i%3-1)*10)),Math.max(45,Math.min(82,l+((i*7)%5-2)*5)))})};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=s=>s<60?Math.round(s)+' s':Math.floor(s/60)+' min'+(s%60>=30?' 30':'');
+const PRE=[['Bleu','#3aa0ff'],['Cyan','#33e1ff'],['Rose','#ff4fa3'],['Violet','#a06bff'],['Rouge','#ff3b3b'],['Orange','#ff8a2a'],['Or','#ffd23a'],['Vert','#38e08c'],['Blanc','#ffffff']];
 
-const css=document.createElement('style');css.textContent=`#ser{position:fixed;inset:0;z-index:70;background:#07070c;color:#fff;overflow:auto;padding:22px 18px 60px;font-family:system-ui;display:none}#ser.on{display:block}
-#ser .in{max-width:980px;margin:0 auto}#ser h2{margin:0 0 4px;font-size:22px}#ser h3{margin:22px 0 8px;font-size:16px}#ser p.s{margin:0 0 12px;opacity:.65;font-size:13.5px}
-#ser .x{position:fixed;top:14px;right:16px;border:0;background:#222;color:#fff;border-radius:10px;padding:8px 12px;font:600 14px system-ui;cursor:pointer}
-#ser .it{display:grid;grid-template-columns:110px 1fr;gap:14px;padding:12px;border-radius:14px;background:rgba(255,255,255,.06);margin:0 0 10px}#ser .it video{width:110px;height:196px;object-fit:cover;border-radius:10px;background:#000}
-#ser .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}#ser label{font-size:13px;opacity:.9}#ser input[type=number]{width:70px;padding:6px;border-radius:8px;border:1px solid #333;background:#111;color:#fff}
-#ser textarea{width:100%;box-sizing:border-box;min-height:70px;padding:8px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;font:13px system-ui}
-#ser button.b{padding:9px 14px;border-radius:10px;border:0;background:#2a2a36;color:#fff;font:600 13.5px system-ui;cursor:pointer}#ser button.g{background:linear-gradient(90deg,#ff3b6b,#8a5cff)}#ser button:disabled{opacity:.45;cursor:default}
-#ser .ok{color:#3ddc97;font-weight:700}#ser .cat{display:inline-flex;gap:6px;align-items:center;padding:7px 11px;border-radius:999px;border:1px solid #333;cursor:pointer;font-size:13px}#ser .cat input{margin:0}
-#ser .sw{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#ser .sw i{width:26px;height:26px;border-radius:7px;display:inline-block;border:1px solid rgba(255,255,255,.2)}
-#ser .res{display:flex;flex-direction:column;gap:6px;margin-top:10px}#ser .res a{color:#b9b2ff}#ser .bar{height:8px;border-radius:9px;background:#222;overflow:hidden;margin:8px 0}#ser .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff3b6b,#8a5cff);width:0}`;
+const css=document.createElement('style');css.textContent=`
+#ser{position:fixed;inset:0;z-index:70;background:radial-gradient(1200px 600px at 10% -10%,#2a1440 0,transparent 60%),radial-gradient(900px 500px at 110% 10%,#0f2a44 0,transparent 55%),#07070c;color:#fff;overflow:auto;font-family:system-ui,-apple-system,sans-serif;display:none}
+#ser.on{display:block}#ser *{box-sizing:border-box}
+#ser .top{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:16px;padding:14px 24px;background:rgba(7,7,12,.82);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.07)}
+#ser .top h2{margin:0;font-size:19px;white-space:nowrap}#ser .steps{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}
+#ser .steps span{padding:6px 12px;border-radius:999px;font:600 12.5px system-ui;background:rgba(255,255,255,.06);color:#9a9ab0}#ser .steps span.on{background:#fff;color:#000}#ser .steps span.ok{background:rgba(56,224,140,.16);color:#6ff0b0}
+#ser .x{border:0;background:rgba(255,255,255,.08);color:#fff;border-radius:10px;padding:8px 13px;font:600 13.5px system-ui;cursor:pointer}
+#ser .wrap{max-width:1180px;margin:0 auto;padding:22px 24px 140px;display:grid;grid-template-columns:1.25fr 1fr;gap:22px}@media(max-width:980px){#ser .wrap{grid-template-columns:1fr}}
+#ser .card{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:18px}#ser .card h3{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:8px}#ser .card h3 i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ff3b6b,#8a5cff);font-size:12.5px}
+#ser .hint{margin:0 0 14px;color:#9a9ab0;font-size:13px;line-height:1.45}
+#ser .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:22px;border:2px dashed rgba(167,139,255,.4);border-radius:16px;text-align:center;cursor:pointer;color:#cfc8ff;transition:.15s}#ser .drop.hov,#ser .drop:hover{background:rgba(138,92,255,.1);border-color:#a78bff}#ser .drop b{font-size:15px;color:#fff}#ser .drop small{color:#9a9ab0}
+#ser .its{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+#ser .it{display:grid;grid-template-columns:78px 1fr auto;gap:14px;align-items:center;padding:10px;border-radius:16px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06)}
+#ser .it video{width:78px;height:138px;object-fit:cover;border-radius:11px;background:#000;cursor:pointer}#ser .it .nm{font-weight:700;font-size:14px;word-break:break-all;margin-bottom:6px}
+#ser .it .f{display:flex;flex-wrap:wrap;gap:8px}#ser .it label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#9a9ab0}
+#ser input[type=number],#ser select{width:76px;padding:7px 8px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:#0e0e16;color:#fff;font:600 13.5px system-ui}#ser select{width:auto}
+#ser .st{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 10px;border-radius:999px;font:700 12px system-ui}#ser .st.ok{background:rgba(56,224,140,.16);color:#6ff0b0}#ser .st.no{background:rgba(255,180,60,.14);color:#ffc46b}
+#ser .it .ac{display:flex;flex-direction:column;gap:6px}
+#ser button.b{padding:9px 14px;border-radius:11px;border:0;background:rgba(255,255,255,.1);color:#fff;font:650 13px system-ui;cursor:pointer;white-space:nowrap}#ser button.b:hover{background:rgba(255,255,255,.16)}
+#ser button.g{background:linear-gradient(90deg,#ff3b6b,#8a5cff)}#ser button.g:hover{filter:brightness(1.1)}#ser button.d{background:transparent;color:#ff7b7b;border:1px solid rgba(255,107,107,.35)}#ser button:disabled{opacity:.4;cursor:default}
+#ser .pre{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}#ser .pre button{display:flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#ddd;font:600 12.5px system-ui;cursor:pointer}#ser .pre button i{width:14px;height:14px;border-radius:50%}#ser .pre button.on{background:#fff;color:#000}
+#ser .pre label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#ddd;padding:3px 8px;border-radius:999px;border:1px dashed rgba(255,255,255,.2)}#ser input[type=color]{width:26px;height:22px;border:0;background:none;padding:0}
+#ser .prev{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin:6px 0 16px}#ser .prev div{aspect-ratio:9/16;border-radius:10px;background:linear-gradient(180deg,#1b1d2a,#0b0b12);display:grid;place-items:center;font:800 13px var(--sf,system-ui);text-transform:uppercase;letter-spacing:.3px;text-shadow:0 2px 8px rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.06)}
+#ser .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}#ser .grid2 label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#9a9ab0}#ser .grid2 select,#ser .grid2 input{width:100%}
+#ser .cats{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 4px}#ser .cats button{padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:transparent;color:#bbb;font:600 12.5px system-ui;cursor:pointer}#ser .cats button.on{background:rgba(138,92,255,.25);border-color:#a78bff;color:#fff}
+#ser .tg{display:flex;flex-direction:column;gap:8px;margin-top:14px}#ser .tg label{display:flex;align-items:center;gap:10px;font-size:13px;color:#ddd;cursor:pointer}#ser .tg input{width:18px;height:18px;accent-color:#8a5cff}
+#ser .side{display:flex;flex-direction:column;gap:22px}
+#ser .jobs{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:360px;overflow:auto}#ser .job{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:11px;background:rgba(0,0,0,.25);font-size:13px}#ser .job i{width:16px;height:16px;border-radius:5px;flex:0 0 auto}#ser .job span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ser .job em{font-style:normal;font-size:12px;color:#9a9ab0}#ser .job a{color:#b9b2ff;font-weight:700;text-decoration:none}#ser .job.run{outline:1px solid #a78bff}#ser .job.ok em{color:#6ff0b0}#ser .job.err em{color:#ff7b7b}
+#ser .bot{position:fixed;left:0;right:0;bottom:0;z-index:3;padding:14px 24px;background:rgba(7,7,12,.9);backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.08)}
+#ser .bot .in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:16px}#ser .bot .sm{flex:1;min-width:0}#ser .bot .sm b{font-size:15px}#ser .bot .sm div{font-size:12.5px;color:#9a9ab0;margin-top:2px}
+#ser .bar{height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}#ser .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff3b6b,#8a5cff);width:0;transition:width .4s}
+#ser .bot .g{padding:13px 22px;font-size:14.5px}
+#ser label{text-align:left;margin:0}#ser .grid2 label,#ser .it label{align-items:stretch}#ser .it input[type=number]{width:84px}
+#ser .tg input[type=checkbox]{all:revert;width:18px;height:18px;margin:0;accent-color:#8a5cff}#ser .bar{height:6px!important;padding:0!important;border:0!important;min-height:0!important}#ser .prev div{min-height:0}#ser .grid2 input[type=color]{all:revert;width:100%;height:36px;padding:2px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:#0e0e16;cursor:pointer}#ser .bot button.g,#ser .bot button.g:focus,#ser .bot button.g:hover{background:linear-gradient(90deg,#ff3b6b,#8a5cff)!important;color:#fff!important}`;
 document.head.append(css);
 const S=document.createElement('div');S.id='ser';document.body.append(S);
-S.innerHTML=`<button class="x" id="serx">✕ Fermer</button><div class="in">
-<h2>🎬 Série de vidéos</h2><p class="s">Règle d'abord ta DA dans l'éditeur (police, taille, style, filtre) : la série la garde et fait varier la couleur et les clips d'après.</p>
-<h3>1. Tes vidéos d'intro (avec leur son)</h3><input type="file" id="serf" accept="video/*" multiple>
-<div id="serl"></div>
-<h3>2. Variations</h3>
-<div class="row"><label>Variations par intro <input type="number" id="sern" value="10" min="1" max="50"></label><label>Couleur de base <input type="color" id="serc" value="#3aa0ff"></label>
-<label>Qualité <select id="serq"><option value="1080">1080p</option><option value="2160">4K</option></select></label><label>Secondes par clip <input type="number" id="serd" value="3" min="1" max="10" step="0.5"></label></div>
-<div class="sw" id="sersw"></div>
-<p class="s" style="margin-top:8px">Clips d'après pris dans :</p><div class="row" id="serk"></div>
-<div class="row"><label><input type="checkbox" id="sernuit"> Filtre Nuit sur une variation sur deux</label><label><input type="checkbox" id="serrain"> Pluie sur une variation sur trois</label></div>
-<h3>3. Lancer</h3><div class="row"><button class="b g" id="sergo">Créer toutes les vidéos</button><button class="b" id="serstop" disabled>Arrêter après la vidéo en cours</button></div>
-<div class="bar"><i id="serbar"></i></div><div id="serst" class="s"></div><div class="res" id="serres"></div></div>`;
-const sw=()=>{$('sersw').innerHTML=shades($('serc').value,Math.min(+$('sern').value||1,50)).map(c=>'<i title="'+c+'" style="background:'+c+'"></i>').join('')};
-$('serc').oninput=$('sern').oninput=sw;
-const kats=()=>{$('serk').innerHTML=cats.map(c=>'<label class="cat"><input type="checkbox" value="'+E(c.id)+'" checked>'+E((c.emoji||'')+' '+c.name)+' ('+(c.clips||[]).length+')</label>').join('')||'<span class="s">Banque vide.</span>'};
-$('serx').onclick=()=>{if(running&&!confirm('Une série est en cours. Fermer quand même ?'))return;S.classList.remove('on')};
-window.__serie=()=>{if(!window.__admin||window.__asUser)return;S.classList.add('on');kats();sw();draw()};
+S.innerHTML=`<div class="top"><h2>🎬 Série de vidéos</h2><div class="steps" id="sers"><span>1 · Intros</span><span>2 · Paroles</span><span>3 · Variations</span><span>4 · Export</span></div><button class="x" id="serx">✕ Fermer</button></div>
+<div class="wrap"><div>
+ <div class="card"><h3><i>1</i>Tes vidéos d'intro</h3><p class="hint">Chaque vidéo garde son propre son. Règle le passage du son et la durée de l'intro, puis valide les paroles.</p>
+  <label class="drop" id="serdrop"><b>＋ Ajouter des vidéos</b><small>Glisse-les ici ou clique · plusieurs à la fois</small><input type="file" id="serf" accept="video/*" multiple hidden></label>
+  <div class="its" id="serl"></div></div>
+</div><div class="side">
+ <div class="card"><h3><i>2</i>Variations</h3><p class="hint">La police, la taille et le style viennent de l'éditeur. Ici, seules la couleur des paroles et les clips changent d'une vidéo à l'autre.</p>
+  <div class="pre" id="serpre"></div>
+  <div class="prev" id="serprev"></div>
+  <div class="grid2"><label>Variations par intro<input type="number" id="sern" value="10" min="1" max="50"></label><label>Durée de chaque clip (s)<input type="number" id="serd" value="3" min="1" max="10" step="0.5"></label>
+   <label>Qualité<select id="serq"><option value="1080">1080p · rapide</option><option value="2160">4K · plus lent</option></select></label><label>Couleur perso<input type="color" id="serc" value="#3aa0ff"></label></div>
+  <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12.5px;color:#9a9ab0">Clips d'après pris dans</span><button class="b" id="serall" style="padding:5px 10px;font-size:12px">Tout / rien</button></div>
+  <div class="cats" id="serk"></div>
+  <div class="tg"><label><input type="checkbox" id="sernuit">🌙 Filtre Nuit sur une variation sur deux</label><label><input type="checkbox" id="serrain">🌧 Pluie sur une variation sur trois</label></div></div>
+ <div class="card" id="serjc" hidden><h3><i>4</i>Export</h3><div class="jobs" id="serjobs"></div></div>
+</div></div>
+<div class="bot"><div class="in"><div class="sm"><b id="sersum">Ajoute une vidéo d'intro</b><div id="serst">—</div><div class="bar"><i id="serbar"></i></div></div><button class="b d" id="serstop" hidden>Arrêter après celle-ci</button><button class="b g" id="sergo" disabled>Créer les vidéos</button></div></div>`;
+
+// ---- variations ----
+const font=()=>{const f=$('font');S.style.setProperty('--sf','"'+(f?f.value:'system-ui')+'", system-ui')};
+function pre(){$('serpre').innerHTML=PRE.map(([n,c])=>'<button data-c="'+c+'"'+($('serc').value.toLowerCase()===c?' class="on"':'')+'><i style="background:'+c+'"></i>'+n+'</button>').join('');
+ $('serpre').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('serc').value=b.dataset.c;pre();prev()})}
+function prev(){font();const n=Math.min(+$('sern').value||1,50);$('serprev').innerHTML=shades($('serc').value,n).map((c,i)=>'<div style="color:'+c+'" title="Variation '+(i+1)+' · '+c+'">Paroles</div>').join('');sum()}
+$('serc').oninput=()=>{pre();prev()};$('sern').oninput=prev;$('serd').oninput=$('serq').onchange=sum;
+function kats(){if(!sel)return;$('serk').innerHTML=cats.map(c=>'<button data-k="'+E(c.id)+'"'+(sel.has(c.id)?' class="on"':'')+'>'+E((c.emoji?c.emoji+' ':'')+c.name)+' · '+(c.clips||[]).length+'</button>').join('');
+ $('serk').querySelectorAll('button').forEach(b=>b.onclick=()=>{sel.has(b.dataset.k)?sel.delete(b.dataset.k):sel.add(b.dataset.k);kats();sum()})}
+$('serall').onclick=()=>{sel=sel.size===cats.length?new Set():new Set(cats.map(c=>c.id));kats();sum()};
+
+// ---- résumé + étapes ----
+function sum(){const ok=intros.filter(x=>x.words&&x.words.length),N=Math.max(1,Math.min(50,+$('sern').value||1)),tot=ok.length*N,sec=ok.reduce((a,x)=>a+x.dur,0)*N;
+ const per=$('serq').value==='2160'?2.2:1.1;
+ $('sersum').textContent=!intros.length?'Ajoute une vidéo d’intro':!ok.length?'Valide les paroles d’au moins une intro':tot+' vidéo'+(tot>1?'s':'')+' à créer';
+ if(!running)$('serst').textContent=!ok.length?(intros.length?intros.length+' intro(s), paroles à valider':'—'):ok.length+' intro'+(ok.length>1?'s':'')+' × '+N+' variations · environ '+fmt(sec*per+tot*4)+' · '+(sel?sel.size:0)+' catégorie(s) de clips';
+ $('sergo').disabled=running||!tot||!sel||!sel.size;
+ const st=[intros.length>0,ok.length>0&&ok.length===intros.length,tot>0,jobs.length&&jobs.every(j=>j.s==='ok')];
+ [...$('sers').children].forEach((x,i)=>{x.className=st[i]?'ok':(st.slice(0,i).every(Boolean)&&!st[i]?'on':'')})}
 
 // ---- intros ----
-$('serf').onchange=e=>{for(const f of e.target.files)intros.push({f,url:URL.createObjectURL(f),start:0,dur:20,intro:3,words:null});e.target.value='';draw()};
+const add=fl=>{for(const f of fl){if(!/^video\//.test(f.type)&&!/\.(mp4|mov|m4v|webm)$/i.test(f.name))continue;const it={f,url:URL.createObjectURL(f),start:0,dur:20,intro:3,words:null,len:0};intros.push(it);
+ const v=document.createElement('video');v.preload='metadata';v.src=it.url;v.onloadedmetadata=()=>{it.len=v.duration||0;if(it.len)it.dur=Math.min(20,Math.floor(it.len*2)/2);draw()}}draw()};
+$('serf').onchange=e=>{add([...e.target.files]);e.target.value=''};
+const dz=$('serdrop');['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('hov')}));['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('hov')}));dz.addEventListener('drop',e=>add([...e.dataTransfer.files]));
 function draw(){const L=$('serl');L.innerHTML='';intros.forEach((it,i)=>{const d=document.createElement('div');d.className='it';
- d.innerHTML='<video src="'+it.url+'" muted playsinline preload="metadata"></video><div><b>'+E(it.f.name)+'</b>'
- +'<div class="row"><label>Début du son (s) <input type="number" data-k="start" value="'+it.start+'" min="0" step="0.5"></label><label>Durée (s) <input type="number" data-k="dur" value="'+it.dur+'" min="3" max="180" step="0.5"></label><label>Intro (s) <input type="number" data-k="intro" value="'+it.intro+'" min="0" max="30" step="0.5"></label></div>'
- +'<div class="row"><button class="b" data-a="lyr">'+(it.words?'Revoir les paroles':'Trouver et vérifier les paroles')+'</button>'+(it.words?'<span class="ok">✓ '+it.words.length+' mots validés</span>':'<span class="s" style="margin:0">pas encore de paroles</span>')+'<button class="b" data-a="del" style="margin-left:auto">Retirer</button></div></div>';
- d.querySelectorAll('[data-k]').forEach(x=>x.onchange=()=>{it[x.dataset.k]=+x.value;if(x.dataset.k!=='intro')it.words=null;draw()});
- d.querySelector('[data-a=del]').onclick=()=>{intros.splice(i,1);draw()};
- d.querySelector('[data-a=lyr]').onclick=()=>lyrics(it);L.append(d)})}
+ d.innerHTML='<video src="'+it.url+'#t=0.5" muted playsinline preload="metadata" title="Survole pour lire"></video><div><div class="nm">'+E(it.f.name)+(it.len?' <span style="color:#9a9ab0;font-weight:500">· '+fmt(it.len)+'</span>':'')+'</div>'
+ +'<div class="f"><label>Son à partir de (s)<input type="number" data-k="start" value="'+it.start+'" min="0" step="0.5"></label><label>Durée vidéo (s)<input type="number" data-k="dur" value="'+it.dur+'" min="3" max="180" step="0.5"></label><label>Intro (s)<input type="number" data-k="intro" value="'+it.intro+'" min="0" max="30" step="0.5"></label></div>'
+ +(it.words?'<span class="st ok">✓ '+it.words.length+' mots validés</span>':'<span class="st no">Paroles à valider</span>')+'</div>'
+ +'<div class="ac"><button class="b'+(it.words?'':' g')+'" data-a="lyr">'+(it.words?'Revoir les paroles':'Paroles →')+'</button><button class="b d" data-a="del">Retirer</button></div>';
+ const v=d.querySelector('video');v.onmouseenter=()=>{v.currentTime=it.start;v.play().catch(()=>{})};v.onmouseleave=()=>v.pause();
+ d.querySelectorAll('[data-k]').forEach(x=>x.onchange=()=>{const k=x.dataset.k,old=it[k];it[k]=+x.value;if(k!=='intro'&&old!==it[k])it.words=null;draw()});
+ d.querySelector('[data-a=del]').onclick=()=>{URL.revokeObjectURL(it.url);intros.splice(i,1);draw()};
+ d.querySelector('[data-a=lyr]').onclick=()=>lyrics(it);L.append(d)});sum()}
 
-// ---- paroles : on ouvre l'intro dans l'éditeur normal (outils de correction habituels), puis on revient ----
+$('serx').onclick=()=>{if(running&&!confirm('Une série est en cours. Fermer quand même ?'))return;S.classList.remove('on')};
+window.__serie=()=>{if(!window.__admin||window.__asUser)return;S.classList.add('on');pre();prev();kats();draw()};
+
+// ---- paroles : l'intro s'ouvre dans l'éditeur normal (outils de correction habituels), puis retour à la série ----
 async function load(it){if(audioFile!==it.f){await loadSound(it.f)}$('start').value=it.start;$('dur').value=it.dur;$('intro').value=it.intro;}
 async function lyrics(it){await load(it);
  if(it.words){words=it.words.map(w=>({...w}));list();redraw()}
@@ -1420,31 +1473,31 @@ async function lyrics(it){await load(it);
 // ---- génération ----
 let cap=null;const _show=showResult;showResult=function(blob,ext){cap=blob;return _show.apply(this,arguments)};
 const ready=async els=>{for(let k=0;k<100;k++){if(els.every(v=>!v||(v.play?v.readyState>=1:v.complete)))return;await sleep(100)}};
+const jdraw=()=>{$('serjc').hidden=!jobs.length;$('serjobs').innerHTML=jobs.map(j=>'<div class="job '+(j.s||'')+'"><i style="background:'+j.c+'"></i><span>'+E(j.name)+'</span>'+(j.u?'<a href="'+j.u+'" download="'+E(j.name)+'">⬇</a>':'<em>'+(j.s==='run'?'en cours…':j.s==='err'?'erreur':'en attente')+'</em>')+'</div>').join('');const r=$('serjobs').querySelector('.run');r&&r.scrollIntoView({block:'nearest'})};
 $('sergo').onclick=async()=>{if(!window.__admin||window.__asUser)return;
- const todo=intros.filter(x=>x.words&&x.words.length);if(!todo.length)return alert('Valide d’abord les paroles d’au moins une intro.');
- const ks=[...$('serk').querySelectorAll('input:checked')].map(x=>x.value),pool=cats.filter(c=>ks.includes(c.id)).flatMap(c=>(c.clips||[]).map(x=>({url:x.url||x.src||x,cat:c.id}))).filter(x=>typeof x.url==='string');
- if(!pool.length)return alert('Choisis au moins une catégorie de clips.');
+ const todo=intros.filter(x=>x.words&&x.words.length);if(!todo.length)return;
+ const pool=cats.filter(c=>sel.has(c.id)).flatMap(c=>(c.clips||[]).map(x=>({url:x.url||x,cat:c.id}))).filter(x=>typeof x.url==='string');if(!pool.length)return;
  const N=Math.max(1,Math.min(50,+$('sern').value||1)),cols=shades($('serc').value,N),per=Math.max(1,+$('serd').value||3);
  const keep={color:$('color').value,res:$('res').value,nuit:$('nuit').value,rain:$('rain').value};
- running=true;stopReq=false;$('sergo').disabled=true;$('serstop').disabled=false;const total=todo.length*N;let n=0;const cache=new Map();
+ jobs.forEach(j=>j.u&&URL.revokeObjectURL(j.u));jobs=[];for(const it of todo)for(let v=0;v<N;v++)jobs.push({it,v,c:cols[v],name:it.f.name.replace(/\.[^.]+$/,'').slice(0,40)+' - var '+String(v+1).padStart(2,'0')+'.mp4'});jdraw();
+ running=true;stopReq=false;$('sergo').disabled=true;$('serstop').hidden=false;$('serstop').disabled=false;let n=0,fin='';const t0=Date.now(),cache=new Map();
  const file=async u=>{if(!cache.has(u)){const r=await fetch(u);if(!r.ok)throw new Error('clip introuvable : '+u);cache.set(u,new File([await r.blob()],u.split('/').pop(),{type:'video/mp4'}))}return cache.get(u)};
  let deck=shuffle(pool);const draw1=k=>{const out=[];while(out.length<k){if(!deck.length)deck=shuffle(pool);const c=deck.shift();if(!out.includes(c)||pool.length<k)out.push(c)}return out};
- try{for(const [ii,it] of todo.entries()){for(let v=0;v<N;v++){if(stopReq)throw'stop';
-   $('serst').textContent='Intro '+(ii+1)+'/'+todo.length+' · variation '+(v+1)+'/'+N+' : préparation…';
+ try{for(const j of jobs){if(stopReq)throw'stop';const it=j.it;j.s='run';jdraw();
+   const eta=n?' · reste ~'+fmt((Date.now()-t0)/n*(jobs.length-n)/1000):'';$('serst').textContent='Vidéo '+(n+1)+'/'+jobs.length+' : préparation…'+eta;
    await load(it);words=it.words.map(w=>({...w}));list();
-   const rest=Math.max(1,it.dur-it.intro),k=Math.max(1,Math.round(rest/per)),pick=draw1(k),fs=[];for(const c of pick)fs.push(await file(c.url));
+   const rest=Math.max(1,it.dur-it.intro),k=Math.max(1,Math.round(rest/per)),fs=[];for(const c of draw1(k))fs.push(await file(c.url));
    setBg(fs,fs.map(()=>({d:+(rest/k).toFixed(2),s:0})));
-   $('color').value=cols[v];$('res').value=$('serq').value;$('nuit').value=$('sernuit').checked&&v%2===1?'1':keep.nuit;$('rain').value=$('serrain').checked&&v%3===2?'1':keep.rain;
+   $('color').value=j.c;$('res').value=$('serq').value;$('nuit').value=$('sernuit').checked&&j.v%2===1?'1':keep.nuit;$('rain').value=$('serrain').checked&&j.v%3===2?'1':keep.rain;
    ['color','res','nuit','rain'].forEach(x=>$(x).dispatchEvent(new Event('change',{bubbles:true})));redraw&&redraw();
    await ready([introV,...bgs]);await sleep(300);
-   $('serst').textContent='Intro '+(ii+1)+'/'+todo.length+' · variation '+(v+1)+'/'+N+' : export… (reste sur cette page)';
-   cap=null;await exportVideo();if(!cap)throw new Error(($('msg')&&$('msg').textContent)||'export raté');
-   const name=it.f.name.replace(/\.[^.]+$/,'').slice(0,40)+' - var '+String(v+1).padStart(2,'0')+'.mp4',u=URL.createObjectURL(cap);
-   const a=document.createElement('a');a.href=u;a.download=name;a.textContent='⬇ '+name+' ('+(cap.size/1048576).toFixed(1)+' Mo) · '+cols[v];$('serres').append(a);a.click();
-   n++;$('serbar').style.width=(n/total*100)+'%'}}
-  $('serst').textContent='✓ Terminé : '+n+' vidéos téléchargées.'}
- catch(e){$('serst').textContent=e==='stop'?'Arrêté : '+n+' vidéos faites.':'Erreur : '+(e&&e.message||e)+' ('+n+' vidéos faites).';if(e!=='stop')window.__report&&window.__report('série',e&&e.message||e)}
- finally{running=false;$('sergo').disabled=false;$('serstop').disabled=true;$('color').value=keep.color;$('res').value=keep.res;$('nuit').value=keep.nuit;$('rain').value=keep.rain;['color','res','nuit','rain'].forEach(x=>$(x).dispatchEvent(new Event('change',{bubbles:true})))}};
+   $('serst').textContent='Vidéo '+(n+1)+'/'+jobs.length+' : export… reste sur cet onglet'+eta;
+   cap=null;try{await exportVideo()}catch(e){}if(!cap){j.s='err';jdraw();throw new Error(($('msg')&&$('msg').textContent)||'export raté')}
+   j.u=URL.createObjectURL(cap);j.s='ok';const a=document.createElement('a');a.href=j.u;a.download=j.name;document.body.append(a);a.click();a.remove();
+   n++;$('serbar').style.width=(n/jobs.length*100)+'%';jdraw();sum()}
+  fin='✓ Terminé : '+n+' vidéos téléchargées en '+fmt((Date.now()-t0)/1000)+'.'}
+ catch(e){jobs.forEach(j=>{if(j.s==='run')j.s='err'});jdraw();fin=e==='stop'?'Arrêté : '+n+' vidéos faites.':'⚠️ Erreur : '+(e&&e.message||e)+' ('+n+' vidéos faites).';if(e!=='stop')window.__report&&window.__report('série',e&&e.message||e)}
+ finally{running=false;$('serstop').hidden=true;$('color').value=keep.color;$('res').value=keep.res;$('nuit').value=keep.nuit;$('rain').value=keep.rain;['color','res','nuit','rain'].forEach(x=>$(x).dispatchEvent(new Event('change',{bubbles:true})));sum();$('serst').textContent=fin}};
 $('serstop').onclick=()=>{stopReq=true;$('serstop').disabled=true;$('serst').textContent+=' — arrêt après cette vidéo'};
 })();
 </script>
