@@ -1447,13 +1447,15 @@ S.innerHTML=`<div class="top"><h2>🎬 Série de vidéos</h2><div class="steps" 
 
 // ---- variations ----
 const font=()=>{const f=$('font');S.style.setProperty('--sf','"'+(f?f.value:'system-ui')+'", system-ui')};
-let accts=[{name:'Compte 1',color:'#3aa0ff',n:10}];
-function acc(){$('seracc').innerHTML=accts.map((a,i)=>'<div class="acc"><input type="text" data-i="'+i+'" data-k="name" value="'+E(a.name)+'"><input type="color" data-i="'+i+'" data-k="color" value="'+a.color+'"><input type="number" data-i="'+i+'" data-k="n" min="1" max="50" value="'+a.n+'" title="vidéos"><button data-x="'+i+'" title="Retirer">✕</button></div>').join('');
- $('seracc').querySelectorAll('[data-k]').forEach(x=>x.oninput=()=>{const a=accts[+x.dataset.i];a[x.dataset.k]=x.dataset.k==='n'?Math.max(1,Math.min(50,+x.value||1)):x.value;prev()});
+const FL=[['','Filtre de l’éditeur'],['none','Sans filtre'],['bleu','Filtre bleu'],['orange','Filtre orange'],['rouge','Filtre rouge'],['violet','Filtre violet'],['rose','Filtre rose']];
+const flOf=n=>/orange|^or$/i.test(n)?'orange':/bleu|cyan/i.test(n)?'bleu':/violet/i.test(n)?'violet':/rose/i.test(n)?'rose':/rouge/i.test(n)?'rouge':'';
+let accts=[{name:'Compte 1',color:'#3aa0ff',n:10,filt:''}];
+function acc(){$('seracc').innerHTML=accts.map((a,i)=>'<div class="acc"><input type="text" data-i="'+i+'" data-k="name" value="'+E(a.name)+'"><input type="color" data-i="'+i+'" data-k="color" value="'+a.color+'"><input type="number" data-i="'+i+'" data-k="n" min="1" max="50" value="'+a.n+'" title="vidéos"><button data-x="'+i+'" title="Retirer">✕</button><select data-i="'+i+'" data-k="filt" style="grid-column:1/-1;width:100%">'+FL.map(([k,t])=>'<option value="'+k+'"'+((a.filt||'')===k?' selected':'')+'>'+t+'</option>').join('')+'</select></div>').join('');
+ $('seracc').querySelectorAll('[data-k]').forEach(x=>x.oninput=x.onchange=()=>{const a=accts[+x.dataset.i];a[x.dataset.k]=x.dataset.k==='n'?Math.max(1,Math.min(50,+x.value||1)):x.value;prev()});
  $('seracc').querySelectorAll('[data-x]').forEach(x=>x.onclick=()=>{accts.splice(+x.dataset.x,1);if(!accts.length)accts.push({name:'Compte 1',color:'#3aa0ff',n:+$('sern').value||10});acc();prev()});prev()}
-$('seradd').onclick=()=>{accts.push({name:'Compte '+(accts.length+1),color:'#ff8a2a',n:+$('sern').value||10});acc()};
+$('seradd').onclick=()=>{accts.push({name:'Compte '+(accts.length+1),color:'#ff8a2a',n:+$('sern').value||10,filt:''});acc()};
 function pre(){$('serpre').innerHTML=PRE.map(([n,c])=>'<button data-c="'+c+'"'+($('serc').value.toLowerCase()===c?' class="on"':'')+'><i style="background:'+c+'"></i>'+n+'</button>').join('');
- $('serpre').querySelectorAll('button').forEach(b=>b.onclick=()=>{const nm=b.textContent.trim(),c=b.dataset.c;const blank=accts.length===1&&/^Compte \d+$/.test(accts[0].name);if(blank)accts[0]={name:nm,color:c,n:accts[0].n};else accts.push({name:nm,color:c,n:+$('sern').value||10});acc()})}
+ $('serpre').querySelectorAll('button').forEach(b=>b.onclick=()=>{const nm=b.textContent.trim(),c=b.dataset.c;const blank=accts.length===1&&/^Compte \d+$/.test(accts[0].name);if(blank)accts[0]={name:nm,color:c,n:accts[0].n,filt:flOf(nm)};else accts.push({name:nm,color:c,n:+$('sern').value||10,filt:flOf(nm)});acc()})}
 function prev(){font();$('serprev').innerHTML=accts.map(a=>shades(a.color,Math.min(a.n,8)).map((c,i)=>'<div style="color:'+c+'" title="'+E(a.name)+' · '+(i+1)+' · '+c+'">Paroles</div>').join('')).join('');sum()}
 $('sern').oninput=()=>{};$('serd').oninput=$('serq').onchange=sum;
 function kats(){if(!sel)return;$('serk').innerHTML=cats.map(c=>'<button data-k="'+E(c.id)+'"'+(sel.has(c.id)?' class="on"':'')+'>'+E((c.emoji?c.emoji+' ':'')+c.name)+' · '+(c.clips||[]).length+'</button>').join('');
@@ -1514,8 +1516,8 @@ $('sergo').onclick=async()=>{if(!window.__admin||window.__asUser)return;
  const todo=intros.filter(x=>x.words&&x.words.length);if(!todo.length)return;
  const pool=cats.filter(c=>sel.has(c.id)).flatMap(c=>(c.clips||[]).map(x=>({url:x.url||x,cat:c.id}))).filter(x=>typeof x.url==='string');if(!pool.length)return;
  const per=Math.max(1,+$('serd').value||3);
- const keep={color:$('color').value,res:$('res').value,nuit:$('nuit').value,rain:$('rain').value};
- jobs.forEach(j=>j.u&&URL.revokeObjectURL(j.u));jobs=[];for(const [ai,ac] of accts.entries()){const cols=shades(ac.color,ac.n),nm=(ac.name||'Compte').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,30)||'Compte';for(let v=0;v<ac.n;v++){const it=todo[(v+ai)%todo.length];jobs.push({it,v,c:cols[v],name:nm+' - '+String(v+1).padStart(2,'0')+' - '+it.f.name.replace(/\.[^.]+$/,'').slice(0,30)+'.mp4'})}}jdraw();
+ const keep={color:$('color').value,res:$('res').value,nuit:$('nuit').value,rain:$('rain').value,filt:$('filt').value};
+ jobs.forEach(j=>j.u&&URL.revokeObjectURL(j.u));jobs=[];for(const [ai,ac] of accts.entries()){const cols=shades(ac.color,ac.n),nm=(ac.name||'Compte').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,30)||'Compte';for(let v=0;v<ac.n;v++){const it=todo[(v+ai)%todo.length];jobs.push({it,v,c:cols[v],filt:ac.filt||'',name:nm+' - '+String(v+1).padStart(2,'0')+' - '+it.f.name.replace(/\.[^.]+$/,'').slice(0,30)+'.mp4'})}}jdraw();
  running=true;stopReq=false;S.classList.add('run');$('sergo').disabled=true;$('serstop').hidden=false;$('serstop').disabled=false;let n=0,fin='';const t0=Date.now(),cache=new Map();
  const file=async u=>{if(!cache.has(u)){const r=await fetch(u);if(!r.ok)throw new Error('clip introuvable : '+u);cache.set(u,new File([await r.blob()],u.split('/').pop(),{type:'video/mp4'}))}return cache.get(u)};
  let deck=shuffle(pool);const draw1=k=>{const out=[];while(out.length<k){if(!deck.length)deck=shuffle(pool);const c=deck.shift();if(!out.includes(c)||pool.length<k)out.push(c)}return out};
@@ -1524,8 +1526,8 @@ $('sergo').onclick=async()=>{if(!window.__admin||window.__asUser)return;
    await load(it);words=it.words.map(w=>({...w}));list();
    const rest=Math.max(1,it.dur-it.intro),k=Math.max(1,Math.round(rest/per)),fs=[];for(const c of draw1(k))fs.push(await file(c.url));
    setBg(fs,fs.map(()=>({d:+(rest/k).toFixed(2),s:0})));
-   $('color').value=j.c;$('res').value=$('serq').value;$('nuit').value=$('sernuit').checked&&j.v%2===1?'1':keep.nuit;$('rain').value=$('serrain').checked&&j.v%3===2?'1':keep.rain;
-   ['color','res','nuit','rain'].forEach(x=>$(x).dispatchEvent(new Event('change',{bubbles:true})));redraw&&redraw();
+   $('color').value=j.c;$('filt').value=j.filt||keep.filt;$('res').value=$('serq').value;$('nuit').value=$('sernuit').checked&&j.v%2===1?'1':keep.nuit;$('rain').value=$('serrain').checked&&j.v%3===2?'1':keep.rain;
+   ['color','filt','res','nuit','rain'].forEach(x=>$(x).dispatchEvent(new Event('change',{bubbles:true})));redraw&&redraw();
    await ready([introV,...bgs]);await sleep(300);
    $('serst').textContent='Vidéo '+(n+1)+'/'+jobs.length+' : export… reste sur cet onglet'+eta;
    cap=null;try{await exportVideo()}catch(e){}if(!cap){await sleep(1500);await ready([introV,...bgs]);try{await exportVideo()}catch(e){}}
@@ -1534,7 +1536,7 @@ $('sergo').onclick=async()=>{if(!window.__admin||window.__asUser)return;
    n++;$('serbar').style.width=(n/jobs.length*100)+'%';jdraw();sum()}
   const bad=jobs.filter(j=>j.s==='err').length;fin=(bad?'⚠️ ':'✓ ')+'Terminé : '+n+' vidéo'+(n>1?'s':'')+' téléchargée'+(n>1?'s':'')+' en '+fmt((Date.now()-t0)/1000)+(bad?' · '+bad+' ratée'+(bad>1?'s':'')+' (détail dans la liste)':'')+'.'}
  catch(e){jobs.forEach(j=>{if(j.s==='run')j.s='err'});jdraw();fin=e==='stop'?'Arrêté : '+n+' vidéos faites.':'⚠️ Erreur : '+(e&&e.message||e)+' ('+n+' vidéos faites).';if(e!=='stop')window.__report&&window.__report('série',e&&e.message||e)}
- finally{running=false;S.classList.remove('run');$('serstop').hidden=true;$('color').value=keep.color;$('res').value=keep.res;$('nuit').value=keep.nuit;$('rain').value=keep.rain;['color','res','nuit','rain'].forEach(x=>$(x).dispatchEvent(new Event('change',{bubbles:true})));sum();$('serst').textContent=fin}};
+ finally{running=false;S.classList.remove('run');$('serstop').hidden=true;$('color').value=keep.color;$('filt').value=keep.filt;$('res').value=keep.res;$('nuit').value=keep.nuit;$('rain').value=keep.rain;['color','filt','res','nuit','rain'].forEach(x=>$(x).dispatchEvent(new Event('change',{bubbles:true})));sum();$('serst').textContent=fin}};
 $('serstop').onclick=()=>{stopReq=true;$('serstop').disabled=true;$('serst').textContent+=' — arrêt après cette vidéo'};
 })();
 </script>
