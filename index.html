@@ -384,6 +384,13 @@ const $=id=>document.getElementById(id),g=$('gate');if(!g)return;
 const NUM='33766572049',ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 let dev=ls.get('sl_dev');if(!dev){dev=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/[^\w-]/g,'');ls.set('sl_dev',dev)}
 const api=async o=>{try{const r=await fetch('/api/auth',{method:'POST',body:JSON.stringify(o)});return await r.json()}catch(e){return{err:'Réseau indisponible.'}}};
+/* ===== signaler un problème à Loan sur WhatsApp, avec un message tout prêt ===== */
+window.__problem=(what,msg)=>{try{if(window.__admin&&!window.__asUser)return;document.getElementById('prb')&&document.getElementById('prb').remove();
+ const ua=navigator.userAgent,dv=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Android':/Mac/.test(ua)?'Mac':/Windows/.test(ua)?'PC Windows':'autre',bw=/CriOS|Chrome/.test(ua)&&!/Edg/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':/Firefox|FxiOS/.test(ua)?'Firefox':/Edg/.test(ua)?'Edge':'navigateur',os=(ua.match(/OS (\d+[_\d]*)|Android ([\d.]+)|Windows NT ([\d.]+)/)||[]).slice(1).find(Boolean)||'';
+ const g=id=>{const e=document.getElementById(id);return e?e.value:''},txt='Bonjour, j’ai un problème sur Studio Lyrics 🛠\n\n• Pseudo : '+(pseudo||'?')+'\n• Problème : '+what+'\n• Message : '+String(msg).slice(0,300)+'\n• Appareil : '+dv+' '+os.replace(/_/g,'.')+' · '+bw+'\n• Réglages : '+[g('res')&&g('res')+'p',g('fps')&&g('fps')+' i/s',g('dur')&&g('dur')+' s'].filter(Boolean).join(' · ')+'\n• Heure : '+new Date().toLocaleString('fr-FR')+'\n\n(Tu peux transférer ce message tel quel à Claude pour corriger.)';
+ const d=document.createElement('div');d.id='prb';d.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:3600;max-width:460px;margin:0 auto;padding:16px;border-radius:18px;background:#15151f;border:1px solid rgba(255,107,107,.35);box-shadow:0 18px 50px rgba(0,0,0,.6);color:#fff;font-family:system-ui';
+ d.innerHTML='<b style="display:block;font-size:15.5px">😕 Un problème est survenu</b><p style="margin:6px 0 12px;color:#a1a1b5;font-size:13.5px;line-height:1.45">Envoie-le en un geste : le message est déjà écrit, avec tous les détails pour qu’on le corrige vite.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="prbgo" style="flex:1;min-width:200px;padding:12px;border:0;border-radius:12px;background:#25d366;color:#04120a;font:800 14.5px system-ui;cursor:pointer">📩 Envoyer le problème sur WhatsApp</button><button type="button" id="prbx" style="padding:12px 14px;border:0;border-radius:12px;background:#2a2a36;color:#fff;font:600 14px system-ui;cursor:pointer">Fermer</button></div>';
+ document.body.append(d);d.querySelector('#prbx').onclick=()=>d.remove();d.querySelector('#prbgo').onclick=()=>{d.remove();location.href='https://wa.me/'+NUM+'?text='+encodeURIComponent(txt)}}catch(e){}};
 /* ===== rapports d'erreur (visibles dans l'espace admin) ===== */
 document.addEventListener('visibilitychange',()=>{if(window.__busy&&document.visibilityState==='hidden')window.__left=1;else if(window.__busy&&window.__left){window.__left=0;const m=document.getElementById('msg');if(m)m.textContent='⚠️ Reste sur cette page pendant l’export, sinon le téléphone le met en pause.'}});
 addEventListener('beforeunload',e=>{if(window.__busy){e.preventDefault();e.returnValue=''}});
@@ -637,11 +644,11 @@ function adminUI(){
   const E=x=>String(x??'').replace(/[<&"]/g,c=>({'<':'&lt;','&':'&amp;','"':'&quot;'})[c]);
   const tools=document.createElement('div');tools.className='mt';tools.innerHTML='<input id="msq" placeholder="🔎 Chercher un pseudo ou un contact" autocapitalize="off"><div class="mf">'+[['all','Tous'],['free','Gratuits'],['pro','Pro'],['unl','♾️ Illimités'],['blk','Bloqués']].map(([k,t])=>'<button data-f="'+k+'"'+(k===(window.__mf||'all')?' class="on"':'')+'>'+t+'</button>').join('')+'</div>';L.before(tools);
   const kind=u=>u.status==='admin'?'admin':u.status!=='approved'?'blk':u.plan==='unl'?'unl':u.plan==='pro'?'pro':'free';
-  const BADGE={admin:['Admin','#8a5cff'],blk:['Bloqué','#e5484d'],unl:['♾️ Illimité','#22b573'],pro:['PRO 💎','#f5a524'],free:['Gratuit','#6b6b80']};
+  const BADGE={admin:['Admin','#8a5cff'],blk:['Bloqué','#e5484d'],unl:['♾️ Illimité','#22b573'],pro:['PRO 💎','#f5a524'],free:['Gratuit','#6b6b80']};const bdg=(u,k)=>k==='pro'&&u.daily?['PRO 💎 · '+u.daily+'/jour','#f5a524']:BADGE[k];
   const sorted=[...us].sort((a,b)=>(a.status==='admin')-(b.status==='admin')||(b.last||b.at||0)-(a.last||a.at||0));
   const draw=()=>{const q=(tools.querySelector('#msq').value||'').trim().toLowerCase(),f=window.__mf||'all';L.innerHTML='';let n=0;
    sorted.forEach(u=>{const k=kind(u);if(f!=='all'&&k!==f)return;if(q&&!((u.pseudo||'')+' '+(u.contact||'')+' '+(u.phone||'')).toLowerCase().includes(q))return;n++;
-    const d=document.createElement('div');d.className='mc'+(u.test?' tst':'');const [bt,bc]=BADGE[k];
+    const d=document.createElement('div');d.className='mc'+(u.test?' tst':'');const [bt,bc]=bdg(u,k);
     const meta=k==='admin'?[]:['⏱ '+dur(u.time),'🎬 '+u.vids+' vidéo'+(u.vids>1?'s':''),...(u.ev&&u.ev.pw?['💎 popup Pro ×'+u.ev.pw]:[]),...(u.ev&&u.ev.pwsend?['👉 a cliqué Pro']:[]),...(u.days>1?['📅 '+u.days+' jours']:[])];
     const ag=[...(u.ag||[]),u.other].filter(Boolean);
     d.innerHTML='<div class="mh"><div class="av">'+E((u.pseudo||'?').trim().charAt(0).toUpperCase()||'?')+'</div><div class="mn"><b>'+E(u.pseudo||'?')+'</b><span class="bd" style="background:'+bc+'">'+bt+'</span>'+(u.test?'<span class="bd" style="background:#3a3a48">🧪 test</span>':'')+'<small>'+(k==='admin'?'toi':u.last?'vu '+ago(u.last):'jamais venu')+(u.at?' · inscrit le '+new Date(u.at).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):'')+'</small></div></div>'
@@ -650,6 +657,7 @@ function adminUI(){
      +(ag.length?'<div class="ma">Agences : '+E(ag.join(', '))+'</div>':'');
     if(k!=='admin'){const A=document.createElement('div');A.className='mb';const mk=(t,c,fn,conf)=>{const x=document.createElement('button');x.textContent=t;x.className=c;x.onclick=async()=>{if(conf&&!confirm(conf))return;x.disabled=true;await fn();render()};A.append(x)};
      mk(u.plan==='pro'?'💎 Pro ✓':'💎 Pro',u.plan==='pro'?'sel':'',()=>call({action:'plan',phone:u.phone,plan:u.plan==='pro'?'free':'pro'}));
+     mk(u.daily?'🎬 '+u.daily+' / jour ✓':'🎬 Vidéos / jour',u.daily?'sel':'',async()=>{const v=prompt('Combien de vidéos par jour pour '+(u.pseudo||'ce membre')+' ? (0 = normal : 2 par jour en Pro, 1 par semaine en gratuit)',u.daily||10);if(v===null)return;await call({action:'daily',phone:u.phone,daily:+v||0})});
      mk(u.plan==='unl'?'♾️ Illimité ✓':'♾️ Illimité',u.plan==='unl'?'sel':'',()=>call({action:'plan',phone:u.phone,plan:u.plan==='unl'?'free':'unl'}));
      mk(u.test?'🧪 Test ✓':'🧪 Test',u.test?'sel':'',()=>call({action:'test',phone:u.phone,test:!u.test}));
      if(u.status==='approved')mk('Bloquer','dg',()=>call({action:'set',phone:u.phone,status:'pending'}),'Bloquer '+(u.pseudo||'ce membre')+' ? Il ne pourra plus utiliser le site.');else mk('Débloquer','sel',()=>call({action:'set',phone:u.phone,status:'approved'}));
@@ -768,7 +776,7 @@ const outLen=()=>seg().d/num('speed');
 async function loadSound(f){stop();say('Lecture du fichier…');
  try{const big=f.size>120e6&&/video|mp4|quicktime/.test(f.type+f.name);
   if(big){say('Gros fichier ('+Math.round(f.size/1048576)+' Mo) : lecture du son seulement…');try{buf=await decodeViaWebCodecs(f)}catch(e0){console.warn(e0);buf=await ctx().decodeAudioData(await f.arrayBuffer())}}
-  else try{buf=await ctx().decodeAudioData(await f.arrayBuffer())}catch(e1){say('Lecture du son…');buf=await decodeViaWebCodecs(f)}audioFile=f;setIntro();if(!$('pname').value)$('pname').value=f.name.replace(/\.[^.]+$/,'');const keep=window.__keep;window.__keep=null;if(!keep){$('start').value=0;$('dur').value=(Math.floor(buf.duration*100)/100).toFixed(2)}$('start').dispatchEvent(new Event('input'));words=keep||[];list();redraw&&redraw();save();say('Son importé en entier : raccourcis le début ou la fin avec la timeline si tu veux.')}catch(x){console.warn(x);const m=String(x&&x.message||x);say(/no audio track/.test(m)?"Ce fichier n'a pas de son : choisis une vidéo ou un son avec de l'audio.":/codec|asc|esds|EncodingError|decode/i.test(m)?"Format de son non lu par ton téléphone : essaie un autre fichier (mp4, mov, m4a, mp3).":"Impossible de lire l'audio de ce fichier ("+m+').')}}
+  else try{buf=await ctx().decodeAudioData(await f.arrayBuffer())}catch(e1){say('Lecture du son…');buf=await decodeViaWebCodecs(f)}audioFile=f;setIntro();if(!$('pname').value)$('pname').value=f.name.replace(/\.[^.]+$/,'');const keep=window.__keep;window.__keep=null;if(!keep){$('start').value=0;$('dur').value=(Math.floor(buf.duration*100)/100).toFixed(2)}$('start').dispatchEvent(new Event('input'));words=keep||[];list();redraw&&redraw();save();say('Son importé en entier : raccourcis le début ou la fin avec la timeline si tu veux.')}catch(x){console.warn(x);const m=String(x&&x.message||x);if(!/no audio track/.test(m)&&!window.__serieRun)window.__problem&&window.__problem('import du son ('+(f&&f.name||'?')+', '+Math.round((f&&f.size||0)/1048576)+' Mo)',m);say(/no audio track/.test(m)?"Ce fichier n'a pas de son : choisis une vidéo ou un son avec de l'audio.":/codec|asc|esds|EncodingError|decode/i.test(m)?"Format de son non lu par ton téléphone : essaie un autre fichier (mp4, mov, m4a, mp3).":"Impossible de lire l'audio de ce fichier ("+m+').')}}
 $('audio').onchange=e=>{const f=e.target.files[0];if(f)loadSound(f)};
 function best(){if(!buf)return say("Importe d'abord un son.");const d=buf.getChannelData(0),r=buf.sampleRate,e=[];
  for(let i=0;i<d.length;i+=r){let s=0,n=Math.min(r,d.length-i);for(let j=0;j<n;j+=20)s+=d[i+j]**2;e.push(s/n)}
@@ -938,7 +946,7 @@ $('autolyr').onclick=async()=>{if(!buf)return say("Importe d'abord un son.");con
   if(!ws.length)throw new Error('aucune parole entendue');
   words=ws.map((w,i)=>({o:w.text.trim(),t:applyFix(w.text.trim()),g:false,a:w.start,b:Math.min(ws[i+1]?.start??d,Math.max(w.end,w.start+.1))}));autoBig();
   $('paste').value=words.map(w=>w.t).join(' ');list();save();say(words.length+' mots trouvés et calés. Corrige ceux qui sont faux dans la liste.')}
- catch(e){console.error(e);say('Paroles automatiques impossibles : '+e.message)}finally{btn.disabled=false}};
+ catch(e){console.error(e);say('Paroles automatiques impossibles : '+e.message);window.__problem&&window.__problem('paroles automatiques',e.message)}finally{btn.disabled=false}};
 $('auto').onclick=async()=>{if(!buf)return say("Importe d'abord un son.");const t=$('paste').value.trim().split(/\s+/).filter(Boolean);if(!t.length)return say('Colle les paroles du passage.');
  const btn=$('auto');btn.disabled=true;stop();
  try{const {s,d}=seg(),off=new OfflineAudioContext(1,Math.ceil(d*16000),16000),src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start(0,s,d);
@@ -947,7 +955,7 @@ $('auto').onclick=async()=>{if(!buf)return say("Importe d'abord un son.");const 
   const st=await alignLyrics(pcm,t.map(w=>w.replace(/\*/g,'')),$('lang').value,say);
   words=t.map((w,i)=>({t:w.replace(/\*/g,''),g:w.includes('*'),a:st[i],b:Math.min(st[i+1]??d,st[i]+1.2)}));if(!t.some(w=>w.includes('*')))autoBig();list();save();
   say(words.length+' mots calés en écoutant le son. Lance la lecture pour vérifier.')}
- catch(e){console.error(e);say('Calage impossible : '+e.message)}finally{btn.disabled=false}};
+ catch(e){console.error(e);say('Calage impossible : '+e.message);window.__problem&&window.__problem('calage des paroles',e.message)}finally{btn.disabled=false}};
 // recalage partiel : on garde les mots inchangés, on n'écoute que les passages modifiés
 async function realignChanged(t,pcm,d,alignLyrics){
  const nt=t.map(w=>w.replace(/\*/g,'')),K=x=>bare(x)||x.toLowerCase(),O=words,n=O.length,m=nt.length;
@@ -1123,7 +1131,7 @@ async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!w
   for(let p=0;p<ab.length;p+=1024){const n=Math.min(1024,ab.length-p),data=new Float32Array(n*2);data.set(L.subarray(p,p+n));data.set(R.subarray(p,p+n),n);
    const a=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(p/sr*1e6),data});ae.encode(a);a.close()}
   await ae.flush();if(err)throw err;mux.finalize();showResult(new Blob([target.buffer],{type:'video/mp4'}),'mp4')}
- catch(e){console.error(e);say('Export impossible : '+e.message);window.__report&&window.__report('export',(e&&e.message||e)+' · '+q+'p'+fps+' · '+(e&&e.stack||'').split('\n').slice(0,3).join(' | '));window.__updCheck&&window.__updCheck()}
+ catch(e){console.error(e);say('Export impossible : '+e.message);window.__problem&&window.__problem('export de la vidéo',e.message);window.__report&&window.__report('export',(e&&e.message||e)+' · '+q+'p'+fps+' · '+(e&&e.stack||'').split('\n').slice(0,3).join(' | '));window.__updCheck&&window.__updCheck()}
  finally{window.__busy=false;try{window.__wl&&window.__wl.release()}catch(e){}window.__wl=null;cv.width=1080;cv.height=1920;btn.disabled=false;draw(words[0]?.a||0)}}
 $('white').onclick=()=>{$('color').value='#ffffff';draw(words[0]?.a||0);save()};
 document.fonts.load('800 50px "League Spartan"').then(()=>draw(0));
@@ -1300,7 +1308,7 @@ const closeModal=()=>{$('hmodal').querySelectorAll('video').forEach(v=>v.pause()
 $('hmodal').querySelector('.hmx').onclick=closeModal;$('hmodal').onclick=e=>{if(e.target.id==='hmodal')closeModal()};
 function plan(){const q=window.__q||{},adm=window.__admin&&!window.__asUser,L=+q.left||0;
  let t1='Plan gratuit',t2=L+' vidéo'+(L>1?'s':'')+' disponible'+(L>1?'s':''),t4=q.resetAt&&!L?'Prochaine vidéo gratuite le '+new Date(q.resetAt).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+'.':'Passe au Pro pour faire plus de vidéos.',pct=L>0?100:0,chip=L+' dispo';
- if(adm){t1='Admin';t2='Illimité';t4='Tu as accès à tout.';pct=100;chip='Admin'}else if(q.unl){t1='Accès illimité ♾️';t2='Vidéos illimitées';t4='Fais autant de vidéos que tu veux.';pct=100;chip='Illimité'}else if(q.plan==='pro'){t1='Plan Pro';t2=L+' vidéo'+(L>1?'s':'')+' aujourd’hui';t4='2 vidéos par jour.';pct=L*50;chip='Pro · '+L}
+ if(adm){t1='Admin';t2='Illimité';t4='Tu as accès à tout.';pct=100;chip='Admin'}else if(q.unl){t1='Accès illimité ♾️';t2='Vidéos illimitées';t4='Fais autant de vidéos que tu veux.';pct=100;chip='Illimité'}else if(q.plan==='pro'){t1='Plan Pro';t2=L+' vidéo'+(L>1?'s':'')+' aujourd’hui';const per=q.per||2;t4=per+' vidéos par jour.';pct=Math.round(L/per*100);chip='Pro · '+L}
  $('hpl1').textContent=t1;$('hpl2').textContent=t2;$('hpl3').style.width=pct+'%';$('hpl4').textContent=t4;$('hchip').textContent=chip;$('hchip').style.visibility=adm?'hidden':'';
  $('home').querySelector('.hplan .hup').hidden=adm||q.plan==='pro';
  let ps='';try{ps=localStorage.getItem('sl_pseudo')||''}catch(e){}$('hhi').textContent=ps?'Salut '+ps:'Salut'}

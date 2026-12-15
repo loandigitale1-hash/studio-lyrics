@@ -28,7 +28,8 @@ const quota = (phone, u) => {
   if (phone === OWNER) return { plan: 'admin', left: 99 };
   const now = Date.now(), used = (u.used || []).filter(t => now - t < 3 * WEEK);
   if (u.plan === 'unl') return { plan: 'pro', unl: true, left: 99 };
-  if (u.plan === 'pro') { const today = used.filter(t => DAY(t) === DAY(now)).length; return { plan: 'pro', left: Math.max(0, 2 - today) }; }
+  // nombre de vidéos par jour choisi par l'admin pour ce membre (sinon 2 pour le Pro)
+  if (u.plan === 'pro' || u.daily > 0) { const per = u.daily > 0 ? u.daily : 2, today = (u.vAt || used).filter(t => DAY(t) === DAY(now)).length; return { plan: 'pro', per, left: Math.max(0, per - today) }; }
   const ap = u.apAt || now, start = ap + Math.floor((now - ap) / WEEK) * WEEK, n = used.filter(t => t >= start).length;
   return { plan: 'free', left: Math.max(0, 1 - n), resetAt: start + WEEK };
 };
@@ -134,7 +135,7 @@ module.exports = async (req, res) => {
     if (b.action === 'list') {
       const [ids] = await redis([['SMEMBERS', 'uidx']]);
       const vals = ids.length ? (await redis([['MGET', ...ids.map(i => 'u:' + i)]]))[0] : [];
-      const users = ids.map((p, i) => { let u = {}; try { u = (vals[i] && JSON.parse(vals[i])) || {}; } catch (e) {} return { phone: p, pseudo: u.pseudo, contact: u.contact || '', status: p === OWNER || u.alias === OWNER ? 'admin' : u.status, at: u.at, apAt: u.apAt, plan: u.plan || 'free', proAt: u.proAt, ag: u.onb ? u.onb.ag : null, other: u.onb ? u.onb.other : '', time: u.time || 0, last: u.last, days: (u.days || []).length, dl: u.days || [], vids: u.vids || (u.used || []).length, vAt: u.vAt || u.used || [], ev: u.ev || {}, test: !!u.test }; }).sort((x, y) => (y.at || 0) - (x.at || 0));
+      const users = ids.map((p, i) => { let u = {}; try { u = (vals[i] && JSON.parse(vals[i])) || {}; } catch (e) {} return { phone: p, pseudo: u.pseudo, contact: u.contact || '', status: p === OWNER || u.alias === OWNER ? 'admin' : u.status, at: u.at, apAt: u.apAt, plan: u.plan || 'free', proAt: u.proAt, ag: u.onb ? u.onb.ag : null, other: u.onb ? u.onb.other : '', time: u.time || 0, last: u.last, days: (u.days || []).length, dl: u.days || [], vids: u.vids || (u.used || []).length, vAt: u.vAt || u.used || [], ev: u.ev || {}, test: !!u.test, daily: u.daily || 0 }; }).sort((x, y) => (y.at || 0) - (x.at || 0));
       return res.json({ users });
     }
     const phone = /^dev-[\w-]+$/.test(String(b.phone || '')) ? String(b.phone) : norm(b.phone);
@@ -147,6 +148,7 @@ module.exports = async (req, res) => {
       const o = await getUser(OWNER); o.devs = [...new Set([...(o.devs || []), u.dev, ...(u.devs || [])].filter(Boolean))].slice(-8);
       u.alias = OWNER; await setUser(OWNER, o); await setUser(phone, u); return res.json({ ok: true });
     }
+    if (b.action === 'daily') { const u = await getUser(phone); if (u) { const n = Math.max(0, Math.min(500, Math.round(+b.daily || 0))); if (n) { u.daily = n; if (u.plan !== 'unl') u.plan = 'pro'; if (!u.proAt) u.proAt = Date.now(); } else delete u.daily; await setUser(phone, u); } return res.json({ ok: true }); }
     if (b.action === 'test') { const u = await getUser(phone); if (u) { u.test = !!b.test; await setUser(phone, u); } return res.json({ ok: true }); }
     if (b.action === 'del') { await redis([['DEL', 'u:' + phone], ['SREM', 'uidx', phone]]); return res.json({ ok: true }); }
     res.json({ err: 'action' });
