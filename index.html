@@ -1385,7 +1385,7 @@ const hsl2hex=(h,s,l)=>{s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l)
 const shades=(base,n)=>{const[h,s,l]=hex2hsl(base);if(s<8)return[...Array(n)].map((_,i)=>hsl2hex(h,s,Math.max(70,Math.min(100,l-(i%4)*6))));return[...Array(n)].map((_,i)=>{const t=n>1?i/(n-1)*2-1:0;return hsl2hex((h+t*14+360)%360,Math.max(35,Math.min(100,s+(i%3-1)*10)),Math.max(45,Math.min(82,l+((i*7)%5-2)*5)))})};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const fmt=s=>s<60?Math.round(s)+' s':Math.floor(s/60)+' min'+(s%60>=30?' 30':'');
-const PRE=[['Bleu','#3aa0ff'],['Cyan','#33e1ff'],['Rose','#ff4fa3'],['Violet','#a06bff'],['Rouge','#ff3b3b'],['Orange','#ff8a2a'],['Or','#ffd23a'],['Vert','#38e08c'],['Blanc','#ffffff']];
+const PRE=[['Bleu foncé','#1f4fd6'],['Bleu','#3aa0ff'],['Cyan','#33e1ff'],['Rose','#ff4fa3'],['Violet','#a06bff'],['Rouge','#ff3b3b'],['Orange','#ff8a2a'],['Or','#ffd23a'],['Vert','#38e08c'],['Blanc','#ffffff']];
 
 const css=document.createElement('style');css.textContent=`
 #ser{position:fixed;inset:0;z-index:70;background:radial-gradient(1200px 600px at 10% -10%,#2a1440 0,transparent 60%),radial-gradient(900px 500px at 110% 10%,#0f2a44 0,transparent 55%),#07070c;color:#fff;overflow:auto;font-family:system-ui,-apple-system,sans-serif;display:none}
@@ -1419,6 +1419,7 @@ const css=document.createElement('style');css.textContent=`
 #ser .bot .in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:16px}#ser .bot .sm{flex:1;min-width:0}#ser .bot .sm b{font-size:15px}#ser .bot .sm div{font-size:12.5px;color:#9a9ab0;margin-top:2px}
 #ser .bar{height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}#ser .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff3b6b,#8a5cff);width:0;transition:width .4s}
 #ser .bot .g{padding:13px 22px;font-size:14.5px}
+#ser .acc{display:grid;grid-template-columns:1fr 44px 70px 34px;gap:8px;align-items:center;margin:0 0 8px}#ser .acc input[type=text]{width:100%;padding:8px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:#0e0e16;color:#fff;font:600 13.5px system-ui}#ser .acc input[type=color]{all:revert;width:44px;height:34px;border:0;padding:0;background:none;cursor:pointer}#ser .acc input[type=number]{width:70px}#ser .acc button{height:34px;padding:0;border-radius:9px;border:0;background:rgba(255,255,255,.08);color:#ff7b7b;cursor:pointer}
 #ser.run{background:transparent;pointer-events:none}#ser.run .wrap,#ser.run .top{visibility:hidden}#ser.run .bot{pointer-events:auto}
 #ser label{text-align:left;margin:0}#ser .grid2 label,#ser .it label{align-items:stretch}#ser .it input[type=number]{width:84px}
 #ser .tg input[type=checkbox]{all:revert;width:18px;height:18px;margin:0;accent-color:#8a5cff}#ser .bar{height:6px!important;padding:0!important;border:0!important;min-height:0!important}#ser .prev div{min-height:0}#ser .grid2 input[type=color]{all:revert;width:100%;height:36px;padding:2px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:#0e0e16;cursor:pointer}#ser .bot button.g,#ser .bot button.g:focus,#ser .bot button.g:hover{background:linear-gradient(90deg,#ff3b6b,#8a5cff)!important;color:#fff!important}`;
@@ -1427,14 +1428,16 @@ const S=document.createElement('div');S.id='ser';document.body.append(S);
 S.innerHTML=`<div class="top"><h2>🎬 Série de vidéos</h2><div class="steps" id="sers"><span>1 · Intros</span><span>2 · Paroles</span><span>3 · Variations</span><span>4 · Export</span></div><button class="x" id="serx">✕ Fermer</button></div>
 <div class="wrap"><div>
  <div class="card"><h3><i>1</i>Tes vidéos d'intro</h3><p class="hint">Chaque vidéo garde son propre son. Règle le passage du son et la durée de l'intro, puis valide les paroles.</p>
+  <button class="b" id="sercamp" style="width:100%;margin:0 0 10px;padding:12px">📥 Prendre les vidéos de départ d’une campagne ou d’un son viral</button><div id="sercl" class="cats" hidden style="margin:-2px 0 12px"></div>
   <label class="drop" id="serdrop"><b>＋ Ajouter des vidéos</b><small>Glisse-les ici ou clique · plusieurs à la fois</small><input type="file" id="serf" accept="video/*" multiple hidden></label>
   <div class="its" id="serl"></div></div>
 </div><div class="side">
- <div class="card"><h3><i>2</i>Variations</h3><p class="hint">La police, la taille et le style viennent de l'éditeur. Ici, seules la couleur des paroles et les clips changent d'une vidéo à l'autre.</p>
+ <div class="card"><h3><i>2</i>Comptes et variations</h3><p class="hint">Un compte = une couleur de paroles et un nombre de vidéos. Les vidéos d'un compte se répartissent sur tes intros, avec des clips différents à chaque fois. La police et le style viennent de l'éditeur.</p>
   <div class="pre" id="serpre"></div>
+  <div id="seracc"></div><button class="b" id="seradd" style="margin:8px 0 12px">＋ Ajouter un compte</button>
   <div class="prev" id="serprev"></div>
-  <div class="grid2"><label>Variations par intro<input type="number" id="sern" value="10" min="1" max="50"></label><label>Durée de chaque clip (s)<input type="number" id="serd" value="3" min="1" max="10" step="0.5"></label>
-   <label>Qualité<select id="serq"><option value="1080">1080p · rapide</option><option value="2160">4K · plus lent</option></select></label><label>Couleur perso<input type="color" id="serc" value="#3aa0ff"></label></div>
+  <div class="grid2"><label>Vidéos par compte (nouveaux)<input type="number" id="sern" value="10" min="1" max="50"></label><label>Durée de chaque clip (s)<input type="number" id="serd" value="3" min="1" max="10" step="0.5"></label>
+   <label>Qualité<select id="serq"><option value="1080">1080p · rapide</option><option value="2160">4K · plus lent</option></select></label><label style="display:none">Couleur perso<input type="color" id="serc" value="#3aa0ff"></label></div>
   <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12.5px;color:#9a9ab0">Clips d'après pris dans</span><button class="b" id="serall" style="padding:5px 10px;font-size:12px">Tout / rien</button></div>
   <div class="cats" id="serk"></div>
   <div class="tg"><label><input type="checkbox" id="sernuit">🌙 Filtre Nuit sur une variation sur deux</label><label><input type="checkbox" id="serrain">🌧 Pluie sur une variation sur trois</label></div></div>
@@ -1444,19 +1447,24 @@ S.innerHTML=`<div class="top"><h2>🎬 Série de vidéos</h2><div class="steps" 
 
 // ---- variations ----
 const font=()=>{const f=$('font');S.style.setProperty('--sf','"'+(f?f.value:'system-ui')+'", system-ui')};
+let accts=[{name:'Compte 1',color:'#3aa0ff',n:10}];
+function acc(){$('seracc').innerHTML=accts.map((a,i)=>'<div class="acc"><input type="text" data-i="'+i+'" data-k="name" value="'+E(a.name)+'"><input type="color" data-i="'+i+'" data-k="color" value="'+a.color+'"><input type="number" data-i="'+i+'" data-k="n" min="1" max="50" value="'+a.n+'" title="vidéos"><button data-x="'+i+'" title="Retirer">✕</button></div>').join('');
+ $('seracc').querySelectorAll('[data-k]').forEach(x=>x.oninput=()=>{const a=accts[+x.dataset.i];a[x.dataset.k]=x.dataset.k==='n'?Math.max(1,Math.min(50,+x.value||1)):x.value;prev()});
+ $('seracc').querySelectorAll('[data-x]').forEach(x=>x.onclick=()=>{accts.splice(+x.dataset.x,1);if(!accts.length)accts.push({name:'Compte 1',color:'#3aa0ff',n:+$('sern').value||10});acc();prev()});prev()}
+$('seradd').onclick=()=>{accts.push({name:'Compte '+(accts.length+1),color:'#ff8a2a',n:+$('sern').value||10});acc()};
 function pre(){$('serpre').innerHTML=PRE.map(([n,c])=>'<button data-c="'+c+'"'+($('serc').value.toLowerCase()===c?' class="on"':'')+'><i style="background:'+c+'"></i>'+n+'</button>').join('');
- $('serpre').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('serc').value=b.dataset.c;pre();prev()})}
-function prev(){font();const n=Math.min(+$('sern').value||1,50);$('serprev').innerHTML=shades($('serc').value,n).map((c,i)=>'<div style="color:'+c+'" title="Variation '+(i+1)+' · '+c+'">Paroles</div>').join('');sum()}
-$('serc').oninput=()=>{pre();prev()};$('sern').oninput=prev;$('serd').oninput=$('serq').onchange=sum;
+ $('serpre').querySelectorAll('button').forEach(b=>b.onclick=()=>{const nm=b.textContent.trim(),c=b.dataset.c;const blank=accts.length===1&&/^Compte \d+$/.test(accts[0].name);if(blank)accts[0]={name:nm,color:c,n:accts[0].n};else accts.push({name:nm,color:c,n:+$('sern').value||10});acc()})}
+function prev(){font();$('serprev').innerHTML=accts.map(a=>shades(a.color,Math.min(a.n,8)).map((c,i)=>'<div style="color:'+c+'" title="'+E(a.name)+' · '+(i+1)+' · '+c+'">Paroles</div>').join('')).join('');sum()}
+$('sern').oninput=()=>{};$('serd').oninput=$('serq').onchange=sum;
 function kats(){if(!sel)return;$('serk').innerHTML=cats.map(c=>'<button data-k="'+E(c.id)+'"'+(sel.has(c.id)?' class="on"':'')+'>'+E((c.emoji?c.emoji+' ':'')+c.name)+' · '+(c.clips||[]).length+'</button>').join('');
  $('serk').querySelectorAll('button').forEach(b=>b.onclick=()=>{sel.has(b.dataset.k)?sel.delete(b.dataset.k):sel.add(b.dataset.k);kats();sum()})}
 $('serall').onclick=()=>{sel=sel.size===cats.length?new Set():new Set(cats.map(c=>c.id));kats();sum()};
 
 // ---- résumé + étapes ----
-function sum(){const ok=intros.filter(x=>x.words&&x.words.length),N=Math.max(1,Math.min(50,+$('sern').value||1)),tot=ok.length*N,sec=ok.reduce((a,x)=>a+x.dur,0)*N;
+function sum(){const ok=intros.filter(x=>x.words&&x.words.length),tot=ok.length?accts.reduce((a,x)=>a+x.n,0):0,avg=ok.length?ok.reduce((a,x)=>a+x.dur,0)/ok.length:0,sec=avg*tot;
  const per=$('serq').value==='2160'?2.2:1.1;
  $('sersum').textContent=!intros.length?'Ajoute une vidéo d’intro':!ok.length?'Valide les paroles d’au moins une intro':tot+' vidéo'+(tot>1?'s':'')+' à créer';
- if(!running)$('serst').textContent=!ok.length?(intros.length?intros.length+' intro(s), paroles à valider':'—'):ok.length+' intro'+(ok.length>1?'s':'')+' × '+N+' variations · environ '+fmt(sec*per+tot*4)+' · '+(sel?sel.size:0)+' catégorie(s) de clips';
+ if(!running)$('serst').textContent=!ok.length?(intros.length?intros.length+' intro(s), paroles à valider':'—'):accts.length+' compte'+(accts.length>1?'s':'')+' · '+ok.length+' intro'+(ok.length>1?'s':'')+' · environ '+fmt(sec*per+tot*4)+' · '+(sel?sel.size:0)+' catégorie(s) de clips';
  $('sergo').disabled=running||!tot||!sel||!sel.size;
  const st=[intros.length>0,ok.length>0&&ok.length===intros.length,tot>0,jobs.length&&jobs.every(j=>j.s==='ok')];
  [...$('sers').children].forEach((x,i)=>{x.className=st[i]?'ok':(st.slice(0,i).every(Boolean)&&!st[i]?'on':'')})}
@@ -1465,6 +1473,13 @@ function sum(){const ok=intros.filter(x=>x.words&&x.words.length),N=Math.max(1,M
 const add=fl=>{for(const f of fl){if(!/^video\//.test(f.type)&&!/\.(mp4|mov|m4v|webm)$/i.test(f.name))continue;const it={f,url:URL.createObjectURL(f),start:0,dur:20,intro:3,words:null,len:0};intros.push(it);
  const v=document.createElement('video');v.preload='metadata';v.src=it.url;v.onloadedmetadata=()=>{it.len=v.duration||0;if(it.len)it.dur=Math.min(20,Math.floor(it.len*2)/2);draw()}}draw()};
 $('serf').onchange=e=>{add([...e.target.files]);e.target.value=''};
+let camps=null;$('sercamp').onclick=async()=>{const L=$('sercl');if(!L.hidden){L.hidden=true;return}
+ if(!camps)camps=await fetch('bank/campaigns.json?'+Date.now()).then(r=>r.json()).then(j=>j.campaigns||[]).catch(()=>[]);
+ L.innerHTML=camps.map((c,i)=>'<button data-i="'+i+'">'+(c.type==='viral'?'🔥 ':'🤝 ')+E(c.title)+' · '+E(c.artist||'')+' ('+(c.starts||[]).length+')</button>').join('')||'<span class="hint">Aucune campagne.</span>';L.hidden=false;
+ L.querySelectorAll('button').forEach(b=>b.onclick=async()=>{const c=camps[+b.dataset.i];b.disabled=true;b.textContent='Chargement…';
+  for(const [k,st] of (c.starts||[]).entries()){try{const r=await fetch(st.url);const f=new File([await r.blob()],(c.artist?c.artist+' - ':'')+c.title+' - début '+(k+1)+'.mp4',{type:'video/mp4'});
+   intros.push({f,url:URL.createObjectURL(f),start:st.start||0,dur:st.dur||20,intro:st.intro??3,words:null,len:st.dur||0,grp:c.id})}catch(e){}}
+  L.hidden=true;draw()})};
 const dz=$('serdrop');['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('hov')}));['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('hov')}));dz.addEventListener('drop',e=>add([...e.dataTransfer.files]));
 function draw(){const L=$('serl');L.innerHTML='';intros.forEach((it,i)=>{const d=document.createElement('div');d.className='it';
  d.innerHTML='<video src="'+it.url+'#t=0.5" muted playsinline preload="metadata" title="Survole pour lire"></video><div><div class="nm">'+E(it.f.name)+(it.len?' <span style="color:#9a9ab0;font-weight:500">· '+fmt(it.len)+'</span>':'')+'</div>'
@@ -1477,7 +1492,7 @@ function draw(){const L=$('serl');L.innerHTML='';intros.forEach((it,i)=>{const d
  d.querySelector('[data-a=lyr]').onclick=()=>lyrics(it);L.append(d)});sum()}
 
 $('serx').onclick=()=>{if(running&&!confirm('Une série est en cours. Fermer quand même ?'))return;S.classList.remove('on')};
-window.__serie=()=>{if(!window.__admin||window.__asUser)return;S.classList.add('on');pre();prev();kats();draw()};
+window.__serie=()=>{if(!window.__admin||window.__asUser)return;S.classList.add('on');pre();acc();kats();draw()};
 
 // ---- paroles : l'intro s'ouvre dans l'éditeur normal (outils de correction habituels), puis retour à la série ----
 async function load(it){if(audioFile!==it.f){await loadSound(it.f)}$('start').value=it.start;$('dur').value=it.dur;$('intro').value=it.intro;}
@@ -1488,7 +1503,8 @@ async function lyrics(it){await load(it);
  const b=document.createElement('button');b.id='serok';b.textContent='✓ Paroles validées : retour à la série';
  b.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:65;padding:14px 22px;border:0;border-radius:999px;background:linear-gradient(90deg,#ff3b6b,#8a5cff);color:#fff;font:700 15px system-ui;box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer';
  $('serok')&&$('serok').remove();document.body.append(b);
- b.onclick=()=>{it.words=words.map(w=>({...w}));it.start=+$('start').value;it.dur=+$('dur').value;it.intro=+$('intro').value;b.remove();S.classList.add('on');draw()}}
+ b.onclick=()=>{it.words=words.map(w=>({...w}));it.start=+$('start').value;it.dur=+$('dur').value;it.intro=+$('intro').value;
+  if(it.grp)intros.forEach(o=>{if(o!==it&&o.grp===it.grp&&!o.words&&o.start===it.start&&Math.abs(o.dur-it.dur)<.05){o.words=it.words.map(w=>({...w}))}});b.remove();S.classList.add('on');draw()}}
 
 // ---- génération ----
 let cap=null;const _show=showResult;showResult=function(blob,ext){cap=blob;return _show.apply(this,arguments)};
@@ -1497,9 +1513,9 @@ const jdraw=()=>{$('serjc').hidden=!jobs.length;$('serjobs').innerHTML=jobs.map(
 $('sergo').onclick=async()=>{if(!window.__admin||window.__asUser)return;
  const todo=intros.filter(x=>x.words&&x.words.length);if(!todo.length)return;
  const pool=cats.filter(c=>sel.has(c.id)).flatMap(c=>(c.clips||[]).map(x=>({url:x.url||x,cat:c.id}))).filter(x=>typeof x.url==='string');if(!pool.length)return;
- const N=Math.max(1,Math.min(50,+$('sern').value||1)),cols=shades($('serc').value,N),per=Math.max(1,+$('serd').value||3);
+ const per=Math.max(1,+$('serd').value||3);
  const keep={color:$('color').value,res:$('res').value,nuit:$('nuit').value,rain:$('rain').value};
- jobs.forEach(j=>j.u&&URL.revokeObjectURL(j.u));jobs=[];for(const it of todo)for(let v=0;v<N;v++)jobs.push({it,v,c:cols[v],name:it.f.name.replace(/\.[^.]+$/,'').slice(0,40)+' - var '+String(v+1).padStart(2,'0')+'.mp4'});jdraw();
+ jobs.forEach(j=>j.u&&URL.revokeObjectURL(j.u));jobs=[];for(const [ai,ac] of accts.entries()){const cols=shades(ac.color,ac.n),nm=(ac.name||'Compte').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,30)||'Compte';for(let v=0;v<ac.n;v++){const it=todo[(v+ai)%todo.length];jobs.push({it,v,c:cols[v],name:nm+' - '+String(v+1).padStart(2,'0')+' - '+it.f.name.replace(/\.[^.]+$/,'').slice(0,30)+'.mp4'})}}jdraw();
  running=true;stopReq=false;S.classList.add('run');$('sergo').disabled=true;$('serstop').hidden=false;$('serstop').disabled=false;let n=0,fin='';const t0=Date.now(),cache=new Map();
  const file=async u=>{if(!cache.has(u)){const r=await fetch(u);if(!r.ok)throw new Error('clip introuvable : '+u);cache.set(u,new File([await r.blob()],u.split('/').pop(),{type:'video/mp4'}))}return cache.get(u)};
  let deck=shuffle(pool);const draw1=k=>{const out=[];while(out.length<k){if(!deck.length)deck=shuffle(pool);const c=deck.shift();if(!out.includes(c)||pool.length<k)out.push(c)}return out};
