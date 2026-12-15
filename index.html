@@ -652,6 +652,7 @@ function adminUI(){
      mk(u.plan==='unl'?'♾️ Illimité ✓':'♾️ Illimité',u.plan==='unl'?'sel':'',()=>call({action:'plan',phone:u.phone,plan:u.plan==='unl'?'free':'unl'}));
      mk(u.test?'🧪 Test ✓':'🧪 Test',u.test?'sel':'',()=>call({action:'test',phone:u.phone,test:!u.test}));
      if(u.status==='approved')mk('Bloquer','dg',()=>call({action:'set',phone:u.phone,status:'pending'}),'Bloquer '+(u.pseudo||'ce membre')+' ? Il ne pourra plus utiliser le site.');else mk('Débloquer','sel',()=>call({action:'set',phone:u.phone,status:'approved'}));
+     mk('👑 C’est moi (admin)','',()=>call({action:'adopt',phone:u.phone}),'Ce compte « '+(u.pseudo||'?')+' » est à toi (un autre appareil) ? Il deviendra admin, avec ton compte.');
      mk('Supprimer','dg',()=>call({action:'del',phone:u.phone}),'Supprimer définitivement le compte de '+(u.pseudo||'ce membre')+' ?');d.append(A)}
     L.append(d)});
    if(!n)L.innerHTML='<p style="opacity:.6;padding:10px 2px">Personne ici.</p>'};

@@ -17,7 +17,10 @@ const verify = async (tok) => {
   const [phone, dev, sig] = String(tok || '').split('.');
   if (!phone || !dev || !sig || sign(phone, dev) !== tok) return null;
   const user = await getUser(phone);
-  return user && (user.dev === dev || (user.devs || []).includes(dev)) ? { phone, user } : null;
+  if (!user || !(user.dev === dev || (user.devs || []).includes(dev))) return null;
+  // compte relié au propriétaire (ex. son navigateur sur PC) : on agit en tant que propriétaire
+  if (user.alias === OWNER && phone !== OWNER) { const o = await getUser(OWNER); if (o && (o.dev === dev || (o.devs || []).includes(dev))) return { phone: OWNER, user: o, via: phone }; }
+  return { phone, user };
 };
 const WEEK = 7 * 864e5, DAY = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
 // quota : gratuit = 1 vidéo par semaine glissante depuis l'acceptation ; pro = 2 par jour ; admin = illimité
@@ -43,6 +46,10 @@ module.exports = async (req, res) => {
       if (b.phone === undefined || b.phone === '') { /* candidature sans numéro */ }
       if (!dev || !pseudo) return res.json({ err: 'Infos manquantes.' });
       let u = await getUser(phone);
+      if (u && u.alias === OWNER && phone !== OWNER && (u.dev === dev || (u.devs || []).includes(dev))) {
+        const o = await getUser(OWNER);
+        if (o && (o.dev === dev || (o.devs || []).includes(dev))) return res.json({ token: sign(phone, dev), status: 'approved', admin: true, pseudo: o.pseudo || u.pseudo, ...quota(OWNER, o) });
+      }
       if (u && u.dev !== dev && !(u.devs || []).includes(dev)) {
         // le propriétaire peut ajouter un appareil avec un code à usage unique créé depuis son panneau admin
         const code = String(b.code || '').replace(/\D/g, '');
@@ -119,13 +126,19 @@ module.exports = async (req, res) => {
     if (b.action === 'list') {
       const [ids] = await redis([['SMEMBERS', 'uidx']]);
       const vals = ids.length ? (await redis([['MGET', ...ids.map(i => 'u:' + i)]]))[0] : [];
-      const users = ids.map((p, i) => { let u = {}; try { u = (vals[i] && JSON.parse(vals[i])) || {}; } catch (e) {} return { phone: p, pseudo: u.pseudo, contact: u.contact || '', status: p === OWNER ? 'admin' : u.status, at: u.at, apAt: u.apAt, plan: u.plan || 'free', proAt: u.proAt, ag: u.onb ? u.onb.ag : null, other: u.onb ? u.onb.other : '', time: u.time || 0, last: u.last, days: (u.days || []).length, dl: u.days || [], vids: u.vids || (u.used || []).length, vAt: u.vAt || u.used || [], ev: u.ev || {}, test: !!u.test }; }).sort((x, y) => (y.at || 0) - (x.at || 0));
+      const users = ids.map((p, i) => { let u = {}; try { u = (vals[i] && JSON.parse(vals[i])) || {}; } catch (e) {} return { phone: p, pseudo: u.pseudo, contact: u.contact || '', status: p === OWNER || u.alias === OWNER ? 'admin' : u.status, at: u.at, apAt: u.apAt, plan: u.plan || 'free', proAt: u.proAt, ag: u.onb ? u.onb.ag : null, other: u.onb ? u.onb.other : '', time: u.time || 0, last: u.last, days: (u.days || []).length, dl: u.days || [], vids: u.vids || (u.used || []).length, vAt: u.vAt || u.used || [], ev: u.ev || {}, test: !!u.test }; }).sort((x, y) => (y.at || 0) - (x.at || 0));
       return res.json({ users });
     }
     const phone = /^dev-[\w-]+$/.test(String(b.phone || '')) ? String(b.phone) : norm(b.phone);
     if (!phone || phone === OWNER) return res.json({ err: 'numéro' });
     if (b.action === 'set') { const u = await getUser(phone); if (u) { u.status = b.status === 'approved' ? 'approved' : 'pending'; u.blocked = u.status === 'pending'; if (u.status === 'approved' && !u.apAt) u.apAt = Date.now(); await setUser(phone, u); } return res.json({ ok: true }); }
     if (b.action === 'plan') { const u = await getUser(phone); if (u) { u.plan = ['pro', 'unl'].includes(b.plan) ? b.plan : 'free'; if (u.plan !== 'free' && !u.proAt) u.proAt = Date.now(); await setUser(phone, u); } return res.json({ ok: true }); }
+    // « c'est moi » : relie le compte d'un membre (un autre appareil du propriétaire) au compte admin
+    if (b.action === 'adopt') {
+      const u = await getUser(phone); if (!u || phone === OWNER) return res.json({ err: 'compte introuvable' });
+      const o = await getUser(OWNER); o.devs = [...new Set([...(o.devs || []), u.dev, ...(u.devs || [])].filter(Boolean))].slice(-8);
+      u.alias = OWNER; await setUser(OWNER, o); await setUser(phone, u); return res.json({ ok: true });
+    }
     if (b.action === 'test') { const u = await getUser(phone); if (u) { u.test = !!b.test; await setUser(phone, u); } return res.json({ ok: true }); }
     if (b.action === 'del') { await redis([['DEL', 'u:' + phone], ['SREM', 'uidx', phone]]); return res.json({ ok: true }); }
     res.json({ err: 'action' });
