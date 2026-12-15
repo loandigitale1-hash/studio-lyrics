@@ -1,11 +1,11 @@
 {
  "campaigns": [
   {
-   "id": "naiart-1",
+   "id": "naiart-chems-elvira",
    "type": "camp",
    "agency": "Naiart",
-   "title": "Campagne Naiart",
-   "artist": "Naiart",
+   "title": "Elvira",
+   "artist": "Chems",
    "cover": "bank/clips/naiart1/prev/start1.webp",
    "starts": [
     {
