@@ -88,6 +88,14 @@ module.exports = async (req, res) => {
       await redis([['LPUSH', 'errlog', JSON.stringify({ pseudo: a.user.pseudo, kind: cut(b.kind, 30), msg: cut(b.msg, 400), ua: cut(b.ua, 220), at: Date.now() })], ['LTRIM', 'errlog', 0, 99]]);
       return res.json({ ok: true });
     }
+    // code de secours à usage unique : relie l'appareil d'un membre au compte admin (quand le propriétaire n'a pas son appareil admin sous la main)
+    if (b.action === 'claim') {
+      const h = crypto.createHash('sha256').update(String(b.secret || '')).digest('hex');
+      if (h !== 'a100b1cb1c96702c55f6b67f74ced5d42944d993514f972aa22587dd47367743' || a.phone === OWNER) return res.json({ err: 'code invalide' });
+      const [used] = await redis([['SET', 'claim:used', '1', 'NX']]); if (used !== 'OK') return res.json({ err: 'code déjà utilisé' });
+      const o = await getUser(OWNER), u = a.user; if (!o) return res.json({ err: 'compte admin introuvable' }); o.devs = [...new Set([...(o.devs || []), u.dev, ...(u.devs || [])].filter(Boolean))].slice(-8);
+      u.alias = OWNER; await setUser(OWNER, o); await setUser(a.phone, u); return res.json({ ok: true });
+    }
     if (b.action === 'appcode') { const code = String(crypto.randomInt(100000, 1000000)); await redis([['SET', 'lk:' + code, a.phone, 'EX', 1800]]); return res.json({ code }); }
     // plus de validation : les anciens « en attente » entrent aussi (sauf ceux que l'admin a bloqués)
     if (b.action === 'me' && a.user.status === 'pending' && !a.user.blocked && a.phone !== OWNER) { a.user.status = 'approved'; a.user.apAt = a.user.apAt || Date.now(); await setUser(a.phone, a.user); }
