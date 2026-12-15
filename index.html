@@ -659,6 +659,7 @@ function adminUI(){
      mk(u.plan==='pro'?'💎 Pro ✓':'💎 Pro',u.plan==='pro'?'sel':'',()=>call({action:'plan',phone:u.phone,plan:u.plan==='pro'?'free':'pro'}));
      mk(u.daily?'🎬 '+u.daily+' / jour ✓':'🎬 Vidéos / jour',u.daily?'sel':'',async()=>{const v=prompt('Combien de vidéos par jour pour '+(u.pseudo||'ce membre')+' ? (0 = normal : 2 par jour en Pro, 1 par semaine en gratuit)',u.daily||10);if(v===null)return;await call({action:'daily',phone:u.phone,daily:+v||0})});
      mk(u.plan==='unl'?'♾️ Illimité ✓':'♾️ Illimité',u.plan==='unl'?'sel':'',()=>call({action:'plan',phone:u.phone,plan:u.plan==='unl'?'free':'unl'}));
+     {const x=document.createElement('button');x.textContent='🔑 Code de connexion';x.onclick=async()=>{x.disabled=true;const r=await call({action:'mkcode',phone:u.phone});x.disabled=false;if(r.code)prompt('Code pour '+(u.pseudo||'ce membre')+' (valable 24 h, une seule fois). Il le tape dans l’app : « J’ai déjà un compte : entrer mon code ».',r.code);else alert(r.err||'Erreur')};A.append(x)}
      mk(u.test?'🧪 Test ✓':'🧪 Test',u.test?'sel':'',()=>call({action:'test',phone:u.phone,test:!u.test}));
      if(u.status==='approved')mk('Bloquer','dg',()=>call({action:'set',phone:u.phone,status:'pending'}),'Bloquer '+(u.pseudo||'ce membre')+' ? Il ne pourra plus utiliser le site.');else mk('Débloquer','sel',()=>call({action:'set',phone:u.phone,status:'approved'}));
      mk('👑 C’est moi (admin)','',()=>call({action:'adopt',phone:u.phone}),'Ce compte « '+(u.pseudo||'?')+' » est à toi (un autre appareil) ? Il deviendra admin, avec ton compte.');

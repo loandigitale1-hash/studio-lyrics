@@ -149,6 +149,7 @@ module.exports = async (req, res) => {
       u.alias = OWNER; await setUser(OWNER, o); await setUser(phone, u); return res.json({ ok: true });
     }
     if (b.action === 'daily') { const u = await getUser(phone); if (u) { const n = Math.max(0, Math.min(500, Math.round(+b.daily || 0))); if (n) { u.daily = n; if (u.plan !== 'unl') u.plan = 'pro'; if (!u.proAt) u.proAt = Date.now(); } else delete u.daily; await setUser(phone, u); } return res.json({ ok: true }); }
+    if (b.action === 'mkcode') { const u = await getUser(phone); if (!u) return res.json({ err: 'compte introuvable' }); const code = String(crypto.randomInt(100000, 1000000)); await redis([['SET', 'lk:' + code, phone, 'EX', 86400]]); return res.json({ code }); }
     if (b.action === 'test') { const u = await getUser(phone); if (u) { u.test = !!b.test; await setUser(phone, u); } return res.json({ ok: true }); }
     if (b.action === 'del') { await redis([['DEL', 'u:' + phone], ['SREM', 'uidx', phone]]); return res.json({ ok: true }); }
     res.json({ err: 'action' });
