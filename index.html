@@ -845,7 +845,10 @@ function covUpdate(){try{const el=$('cov');if(!el)return;if(!buf){el.hidden=true
  const m=need-have;el.className='bad';el.hidden=false;
  el.textContent='⚠️ Il manque '+f(m)+' s de vidéo : tes vidéos font '+f(have)+' s pour '+f(need)+' s de son. Ajoute une vidéo ou rallonge la durée des clips (sinon ils se répètent).'}catch(e){}}
 setInterval(covUpdate,400);
-function draw(src,fadeOn=!!session){try{drawIn(src,fadeOn);return null}catch(e){console.error(e);return e}}
+// si un dessin plante au milieu (après un save/translate), le canevas restait décalé ou transparent : toutes les images suivantes sortaient vides, sans paroles.
+// On repart donc toujours d'un état propre, avant et après chaque image.
+const gReset=()=>{try{for(let i=0;i<24;i++)g.restore()}catch(e){}g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';try{g.filter='none'}catch(e){}g.shadowBlur=0;g.shadowColor='transparent'};
+function draw(src,fadeOn=!!session){gReset();try{drawIn(src,fadeOn);return null}catch(e){console.error(e);gReset();return e}}
 let rainV=null;try{rainV=document.createElement('video');rainV.muted=rainV.loop=rainV.playsInline=true;rainV.preload='auto';rainV.src='rain.mp4';rainV.onloadeddata=()=>{if(!session)draw(words[0]?.a||0)};rainV.onerror=()=>{rainV=null}}catch(e){rainV=null}
 const rainOn=()=>$('rain').value==='1';
 /* Pluie : gouttes extraites de la vidéo, indépendantes des niveaux de gris du lecteur (pas de voile sur iPhone) */
@@ -994,7 +997,7 @@ function coverVF(f,rot){const W=cv.width,H=cv.height,w=f.displayWidth||f.width,h
  // Safari (iPhone) ne sait pas agrandir une VideoFrame : l'image restait petite dans un coin en 4K.
  // On la copie d'abord à sa taille réelle dans un canevas, puis on agrandit le canevas (ça, Safari le fait bien).
  let src=f;if(Math.abs(k-1)>.001){if(VFC.width!==w||VFC.height!==h){VFC.width=w;VFC.height=h}VFG.drawImage(f,0,0,w,h);src=VFC}
- g.save();g.translate(W/2,H/2);g.rotate(rot*Math.PI/180);g.drawImage(src,-w*k/2,-h*k/2,w*k,h*k);g.restore()}
+ g.save();try{g.translate(W/2,H/2);g.rotate(rot*Math.PI/180);g.drawImage(src,-w*k/2,-h*k/2,w*k,h*k)}finally{g.restore()}}
 const VFC=document.createElement('canvas'),VFG=VFC.getContext('2d');
 async function demux(blob){
  if(!window.MP4Box||!window.VideoDecoder||!blob)return null;
