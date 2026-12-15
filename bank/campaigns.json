@@ -1,6 +1,37 @@
 {
  "campaigns": [
   {
+   "id": "naiart-1",
+   "type": "camp",
+   "agency": "Naiart",
+   "title": "Campagne Naiart",
+   "artist": "Naiart",
+   "cover": "bank/clips/naiart1/prev/start1.webp",
+   "starts": [
+    {
+     "name": "Début 1",
+     "url": "bank/clips/naiart1/start1.mp4",
+     "start": 0,
+     "dur": 10.8,
+     "intro": 3
+    },
+    {
+     "name": "Début 2",
+     "url": "bank/clips/naiart1/start2.mp4",
+     "start": 0,
+     "dur": 10.8,
+     "intro": 3
+    },
+    {
+     "name": "Début 3",
+     "url": "bank/clips/naiart1/start3.mp4",
+     "start": 0,
+     "dur": 10.8,
+     "intro": 3
+    }
+   ]
+  },
+  {
    "id": "lmk-alors-on-danse",
    "type": "viral",
    "title": "Alors On Danse (Remix)",

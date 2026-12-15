@@ -1222,8 +1222,8 @@ function card(c){const b=document.createElement('button');b.className='hcard';b.
  const first=(c.cover)?null:(c.starts&&c.starts[0]);
  if(c.cover){const i=new Image();i.src=c.cover;i.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';b.append(i)}
  else if(first)b.append(vid(first.url));else{const d=document.createElement('div');d.className='ph';b.append(d)}
- const tg=document.createElement('span');tg.className='tag';tg.textContent=c.demo?'EXEMPLE':(c.type==='viral'?'VIRAL':'CAMPAGNE');b.append(tg);
- const t=document.createElement('div');t.className='t';const n=document.createElement('b');n.textContent=c.title;const a=document.createElement('small');a.textContent=c.artist||'';t.append(n,a);b.append(t);
+ const tg=document.createElement('span');tg.className='tag';tg.textContent=c.demo?'EXEMPLE':(c.type==='viral'?'VIRAL':(c.agency?c.agency.toUpperCase():'CAMPAGNE'));b.append(tg);
+ const t=document.createElement('div');t.className='t';const n=document.createElement('b');n.textContent=c.title;const a=document.createElement('small');a.textContent=[c.artist,c.agency&&c.agency!==c.artist?c.agency:'',c.rpm?'RPM '+c.rpm:''].filter(Boolean).join(' · ');t.append(n,a);b.append(t);
  b.onclick=()=>openSheet(c);return b}
 function openList(kind){const gl=$('hgl');gl.replaceChildren();
  const L=data.filter(c=>kind==='viral'?c.type==='viral':c.type!=='viral');
