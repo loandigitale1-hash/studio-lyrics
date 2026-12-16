@@ -6,31 +6,61 @@
    "agency": "Naiart",
    "title": "Elvira",
    "artist": "Chems",
-   "cover": "bank/clips/naiart1/prev/elvira1.webp",
+   "cover": "bank/clips/naiart1/prev/elvira1c.webp",
    "starts": [
     {
      "name": "Début 1",
-     "url": "bank/clips/naiart1/elvira1.mp4",
+     "url": "bank/clips/naiart1/elvira1c.mp4",
      "start": 0,
      "dur": 20,
      "intro": 3
     },
     {
      "name": "Début 2",
-     "url": "bank/clips/naiart1/elvira2.mp4",
+     "url": "bank/clips/naiart1/elvira2c.mp4",
      "start": 0,
      "dur": 20,
      "intro": 3
     },
     {
      "name": "Début 3",
-     "url": "bank/clips/naiart1/elvira3.mp4",
+     "url": "bank/clips/naiart1/elvira3c.mp4",
      "start": 0,
      "dur": 20,
      "intro": 3
     }
    ],
    "rpm": "1 €"
+  },
+  {
+   "id": "black-pearl",
+   "type": "viral",
+   "title": "Black Pearl",
+   "artist": "REALKAHN & L'VSTRO",
+   "cover": "bank/clips/blackpearl/prev/bp1.webp",
+   "starts": [
+    {
+     "name": "Début 1",
+     "url": "bank/clips/blackpearl/bp1.mp4",
+     "start": 0,
+     "dur": 22,
+     "intro": 3
+    },
+    {
+     "name": "Début 2",
+     "url": "bank/clips/blackpearl/bp2.mp4",
+     "start": 0,
+     "dur": 22,
+     "intro": 3
+    },
+    {
+     "name": "Début 3",
+     "url": "bank/clips/blackpearl/bp3.mp4",
+     "start": 0,
+     "dur": 22,
+     "intro": 3
+    }
+   ]
   },
   {
    "id": "scuba",
