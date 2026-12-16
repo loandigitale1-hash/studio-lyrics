@@ -33,6 +33,36 @@
    "rpm": "1 €"
   },
   {
+   "id": "l2b-dedans",
+   "type": "viral",
+   "title": "Dedans",
+   "artist": "L2B",
+   "cover": "bank/clips/l2b/prev/l2b1.webp",
+   "starts": [
+    {
+     "name": "Début 1",
+     "url": "bank/clips/l2b/l2b1.mp4",
+     "start": 0,
+     "dur": 21.8,
+     "intro": 3
+    },
+    {
+     "name": "Début 2",
+     "url": "bank/clips/l2b/l2b2.mp4",
+     "start": 0,
+     "dur": 21.8,
+     "intro": 3
+    },
+    {
+     "name": "Début 3",
+     "url": "bank/clips/l2b/l2b3.mp4",
+     "start": 0,
+     "dur": 21.8,
+     "intro": 3
+    }
+   ]
+  },
+  {
    "id": "lmk-alors-on-danse",
    "type": "viral",
    "title": "Alors On Danse (Remix)",

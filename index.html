@@ -329,6 +329,7 @@ body:has(#homebtn:not([hidden])) .hero{margin-top:46px}
 <div class="row"><select id="plist"></select> <button id="open">Ouvrir</button> <button id="del">Supprimer</button></div><div id="saved"></div></section>
 <section><h2><i class="n">1</i>Ton son <small style="font:600 12px system-ui;margin-left:4px">MP3 ou vidéo</small></h2>
 <input type="file" id="audio" accept="audio/*,video/*">
+<div id="ivbox" hidden style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);font-size:13.5px"><b>🎬 Ta vidéo est dans un fichier à part ?</b> <span style="opacity:.75">Ajoute-la ici : elle passera avec ce son.</span><br><input type="file" id="ivid" accept="video/*" style="margin-top:8px"> <button type="button" id="ivx" hidden style="margin-top:8px">Retirer la vidéo</button></div>
 <div id="tl" hidden><style>
 #tlscroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border-radius:10px;background:#0d0d10;margin-top:10px;padding:6px 0;touch-action:pan-x}#tlin{padding:0 22px;width:max-content}
 #tlstrip{position:relative;height:60px}#tlcv{position:absolute;left:0;top:0;height:60px;border-radius:4px}
@@ -778,7 +779,10 @@ async function loadSound(f){stop();say('Lecture du fichier…');
  try{const big=f.size>120e6&&/video|mp4|quicktime/.test(f.type+f.name);
   if(big){say('Gros fichier ('+Math.round(f.size/1048576)+' Mo) : lecture du son seulement…');try{buf=await decodeViaWebCodecs(f)}catch(e0){console.warn(e0);buf=await ctx().decodeAudioData(await f.arrayBuffer())}}
   else try{buf=await ctx().decodeAudioData(await f.arrayBuffer())}catch(e1){say('Lecture du son…');buf=await decodeViaWebCodecs(f)}audioFile=f;setIntro();if(!$('pname').value)$('pname').value=f.name.replace(/\.[^.]+$/,'');const keep=window.__keep;window.__keep=null;if(!keep){$('start').value=0;$('dur').value=(Math.floor(buf.duration*100)/100).toFixed(2)}$('start').dispatchEvent(new Event('input'));words=keep||[];list();redraw&&redraw();save();say('Son importé en entier : raccourcis le début ou la fin avec la timeline si tu veux.')}catch(x){console.warn(x);const m=String(x&&x.message||x);if(!/no audio track/.test(m)&&!window.__serieRun)window.__problem&&window.__problem('import du son ('+(f&&f.name||'?')+', '+Math.round((f&&f.size||0)/1048576)+' Mo)',m);say(/no audio track/.test(m)?"Ce fichier n'a pas de son : choisis une vidéo ou un son avec de l'audio.":/codec|asc|esds|EncodingError|decode/i.test(m)?"Format de son non lu par ton téléphone : essaie un autre fichier (mp4, mov, m4a, mp3).":"Impossible de lire l'audio de ce fichier ("+m+').')}}
-$('audio').onchange=e=>{const f=e.target.files[0];if(f)loadSound(f)};
+$('audio').onchange=e=>{const f=e.target.files[0];if(f){window.__ivFile=null;loadSound(f)}};
+// son et vidéo dans deux fichiers séparés : la vidéo choisie ici remplace celle du son (ou s'ajoute à un MP3)
+$('ivid').onchange=e=>{const f=e.target.files[0];if(!f)return;window.__ivFile=f;setIntro();redraw&&redraw();say('Vidéo ajoutée : elle passe avec ton son. Règle « Caler l’image sur le son » si elle est en décalage.')};
+$('ivx').onclick=()=>{window.__ivFile=null;$('ivid').value='';setIntro();redraw&&redraw()};
 function best(){if(!buf)return say("Importe d'abord un son.");const d=buf.getChannelData(0),r=buf.sampleRate,e=[];
  for(let i=0;i<d.length;i+=r){let s=0,n=Math.min(r,d.length-i);for(let j=0;j<n;j+=20)s+=d[i+j]**2;e.push(s/n)}
  const L=Math.min(Math.round(num('dur')),e.length);let max=-1,at=0;
@@ -831,7 +835,7 @@ function clipList(){$('clips').replaceChildren(...bgFiles.map((f,i)=>{const r=do
  const up=document.createElement('button');up.textContent='↑';up.onclick=()=>{if(!i)return;const F=[...bgFiles],M=[...clips];[F[i-1],F[i]]=[F[i],F[i-1]];[M[i-1],M[i]]=[M[i],M[i-1]];stop();setBg(F,M);save()};r.append(up);const del=document.createElement('button');del.textContent='✕';del.onclick=()=>{const F=[...bgFiles],M=[...clips];F.splice(i,1);M.splice(i,1);stop();setBg(F,M);save()};r.append(del);return r}));window.__bkSync&&window.__bkSync()}
 // quel clip à l'instant t, et à quelle distance de la coupe la plus proche
 let introV=null;
-function setIntro(){introV=null;const f=audioFile;$('introbox').hidden=!(f&&f.type.startsWith('video'));if($('introbox').hidden)return;
+function setIntro(){introV=null;const f=window.__ivFile||audioFile;try{$('ivbox').hidden=!audioFile;$('ivx').hidden=!window.__ivFile}catch(e){}$('introbox').hidden=!(f&&f.type.startsWith('video'));if($('introbox').hidden)return;
  const v=document.createElement('video');v.muted=v.playsInline=true;v.preload='auto';v.onloadeddata=()=>{if(!buf)return;v.currentTime=seg().s+.01};v.onseeked=()=>{if(!session)draw(0)};v._file=f;v.src=URL.createObjectURL(f);introV=v}
 function plan(t){const I=introV?(bgs.length&&num('intro')>0?num('intro'):1e9):0;if(I>0){if(t<I)return{i:-2,n:-1,gap:I-t,off:t};const p=base(t-I);if(!p.n)p.gap=Math.min(p.gap,t-I);return p}return base(t)}
 function base(t){if(!bgs.length)return{i:-1,n:0,gap:Infinity};let a=0,n=0;for(;;n++){const i=n%bgs.length,d=Math.max(.3,clips[i].d);if(t<a+d||n>500)return{i,n,gap:Math.min(n?t-a:Infinity,a+d-t),off:t-a};a+=d}}
@@ -1174,7 +1178,7 @@ try{if(window.claude){$('scribe').hidden=true;$('dl').hidden=true;$('share').tex
   strip.style.width=W+'px';c.width=W;c.height=H;c.style.width=W+'px';x.fillStyle='#1d1d24';x.fillRect(0,0,W,H);
   const wave=()=>{const d=buf.getChannelData(0),step=d.length/W;x.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<W;i++){let m=0;const a=Math.floor(i*step),b=Math.min(d.length,a+step);for(let j=a;j<b;j+=8)m=Math.max(m,Math.abs(d[j]));const h=Math.max(1,m*(H-8));x.fillRect(i,H-4-h,1,h)}};
   place();sc.scrollLeft=Math.max(0,num('start')*pps-40);
-  const f=audioFile;if(!(f&&f.type.startsWith('video'))){wave();return}
+  const f=window.__ivFile||audioFile;if(!(f&&f.type.startsWith('video'))){wave();return}
   // miniatures de la vidéo, comme dans CapCut
   const v=document.createElement('video');v.muted=v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(f);
   try{await new Promise((ok,ko)=>{v.onloadeddata=ok;v.onerror=ko;setTimeout(ok,5000)})}catch(e){wave();return}
