@@ -652,6 +652,8 @@ function adminUI(){
    sorted.forEach(u=>{const k=kind(u);if(f!=='all'&&k!==f)return;if(q&&!((u.pseudo||'')+' '+(u.contact||'')+' '+(u.phone||'')).toLowerCase().includes(q))return;n++;
     const d=document.createElement('div');d.className='mc'+(u.test?' tst':'');const [bt,bc]=bdg(u,k);
     const meta=k==='admin'?[]:['⏱ '+dur(u.time),'🎬 '+u.vids+' vidéo'+(u.vids>1?'s':''),...(u.ev&&u.ev.pw?['💎 popup Pro ×'+u.ev.pw]:[]),...(u.ev&&u.ev.pwsend?['👉 a cliqué Pro']:[]),...(u.days>1?['📅 '+u.days+' jours']:[])];
+    const dd=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}),left=u.proUntil?Math.ceil((u.proUntil-Date.now())/864e5):0;
+    if((k==='pro')&&u.proUntil)meta.unshift((left<=3?'⚠️ ':'⏳ ')+'Pro jusqu’au '+dd(u.proUntil)+' ('+left+' j)');else if(k==='free'&&u.expiredAt)meta.unshift('⌛ '+(u.lastPlan==='10/jour'?'Pro+':'Pro')+' expiré le '+dd(u.expiredAt));
     const ag=[...(u.ag||[]),u.other].filter(Boolean);
     d.innerHTML='<div class="mh"><div class="av">'+E((u.pseudo||'?').trim().charAt(0).toUpperCase()||'?')+'</div><div class="mn"><b>'+E(u.pseudo||'?')+'</b><span class="bd" style="background:'+bc+'">'+bt+'</span>'+(u.test?'<span class="bd" style="background:#3a3a48">🧪 test</span>':'')+'<small>'+(k==='admin'?'toi':u.last?'vu '+ago(u.last):'jamais venu')+(u.at?' · inscrit le '+new Date(u.at).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):'')+'</small></div></div>'
      +(u.contact||/^\d+$/.test(u.phone)?'<div class="ct">📇 '+E(u.contact||'+'+u.phone)+'</div>':'')
@@ -659,6 +661,7 @@ function adminUI(){
      +(ag.length?'<div class="ma">Agences : '+E(ag.join(', '))+'</div>':'');
     if(k!=='admin'){const A=document.createElement('div');A.className='mb';const mk=(t,c,fn,conf)=>{const x=document.createElement('button');x.textContent=t;x.className=c;x.onclick=async()=>{if(conf&&!confirm(conf))return;x.disabled=true;await fn();render()};A.append(x)};
      mk(u.plan==='pro'?'💎 Pro ✓':'💎 Pro',u.plan==='pro'?'sel':'',()=>call({action:'plan',phone:u.phone,plan:u.plan==='pro'?'free':'pro'}));
+     if(k==='pro'&&u.proUntil)mk('🔄 Renouveler 1 mois','',()=>call({action:'renew',phone:u.phone}),'Il a repayé ? Prolonger l’abonnement de '+(u.pseudo||'ce membre')+' d’un mois (jusqu’au '+dd(Math.max(Date.now(),u.proUntil)+30*864e5)+') ?');
      mk(u.daily===10?'🚀 Pro+ 10 € · 10/jour ✓':'🚀 Pro+ 10 € · 10/jour',u.daily===10?'sel':'',()=>call({action:'daily',phone:u.phone,daily:u.daily===10?0:10}),u.daily===10?'Retirer le Pro+ (10 vidéos/jour) de '+(u.pseudo||'ce membre')+' ?':'');
      mk(u.daily?'🎬 '+u.daily+' / jour ✓':'🎬 Vidéos / jour',u.daily?'sel':'',async()=>{const v=prompt('Combien de vidéos par jour pour '+(u.pseudo||'ce membre')+' ? (0 = normal : 2 par jour en Pro, 1 par semaine en gratuit)',u.daily||10);if(v===null)return;await call({action:'daily',phone:u.phone,daily:+v||0})});
      mk(u.plan==='unl'?'♾️ Illimité ✓':'♾️ Illimité',u.plan==='unl'?'sel':'',()=>call({action:'plan',phone:u.phone,plan:u.plan==='unl'?'free':'unl'}));

@@ -24,6 +24,16 @@ const verify = async (tok) => {
 };
 const WEEK = 7 * 864e5, DAY = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
 // quota : gratuit = 1 vidéo par semaine glissante depuis l'acceptation ; pro = 2 par jour ; admin = illimité
+// abonnement payé (Pro, Pro+, vidéos/jour) : valable 1 mois, puis retour au gratuit tant qu'il n'est pas renouvelé
+const MONTH = 30 * 864e5;
+const paid = u => !!u && (u.plan === 'pro' || u.daily > 0);
+// fixe la date de fin si elle manque (anciens Pro) ; renvoie true si l'abonnement vient d'expirer (le compte repasse en gratuit)
+const expire = (u) => {
+  if (!paid(u)) return false;
+  if (!u.proUntil) { u.proUntil = (u.proAt || Date.now()) + MONTH; if (u.proUntil < Date.now() + 3 * 864e5) u.proUntil = Date.now() + 3 * 864e5; u._dirty = 1; return false; }
+  if (Date.now() < u.proUntil) return false;
+  u.lastPlan = u.daily ? u.daily + '/jour' : 'pro'; u.plan = 'free'; delete u.daily; u.expiredAt = Date.now(); delete u.proUntil; u._dirty = 1; return true;
+};
 const quota = (phone, u) => {
   if (phone === OWNER) return { plan: 'admin', left: 99 };
   const now = Date.now(), used = (u.used || []).filter(t => now - t < 3 * WEEK);
@@ -100,6 +110,11 @@ module.exports = async (req, res) => {
     if (b.action === 'appcode') { const code = String(crypto.randomInt(100000, 1000000)); await redis([['SET', 'lk:' + code, a.phone, 'EX', 1800]]); return res.json({ code }); }
     // plus de validation : les anciens « en attente » entrent aussi (sauf ceux que l'admin a bloqués)
     if (b.action === 'me' && a.user.status === 'pending' && !a.user.blocked && a.phone !== OWNER) { a.user.status = 'approved'; a.user.apAt = a.user.apAt || Date.now(); await setUser(a.phone, a.user); }
+    if ((b.action === 'me' || b.action === 'consume') && a.phone !== OWNER) {
+      const gone = expire(a.user);
+      if (a.user._dirty) { delete a.user._dirty; await setUser(a.phone, a.user); }
+      if (gone) try { await require('./push').notifyOwner('Abonnement terminé ⏰', (a.user.pseudo || 'Un membre') + (a.user.contact ? ' · ' + a.user.contact : '') + ' : son ' + (a.user.lastPlan === '10/jour' ? 'Pro+' : 'Pro') + ' a expiré. Renouvelle-le s’il a repayé.'); } catch (e) {}
+    }
     if (b.action === 'me') return res.json({ status: a.phone === OWNER ? 'approved' : a.user.status, admin: a.phone === OWNER, ...quota(a.phone, a.user) });
     if (b.action === 'consume') {
       if (!allowed(a)) return res.json({ err: 'accès' });
@@ -135,21 +150,24 @@ module.exports = async (req, res) => {
     if (b.action === 'list') {
       const [ids] = await redis([['SMEMBERS', 'uidx']]);
       const vals = ids.length ? (await redis([['MGET', ...ids.map(i => 'u:' + i)]]))[0] : [];
-      const users = ids.map((p, i) => { let u = {}; try { u = (vals[i] && JSON.parse(vals[i])) || {}; } catch (e) {} return { phone: p, pseudo: u.pseudo, contact: u.contact || '', status: p === OWNER || u.alias === OWNER ? 'admin' : u.status, at: u.at, apAt: u.apAt, plan: u.plan || 'free', proAt: u.proAt, ag: u.onb ? u.onb.ag : null, other: u.onb ? u.onb.other : '', time: u.time || 0, last: u.last, days: (u.days || []).length, dl: u.days || [], vids: u.vids || (u.used || []).length, vAt: u.vAt || u.used || [], ev: u.ev || {}, test: !!u.test, daily: u.daily || 0 }; }).sort((x, y) => (y.at || 0) - (x.at || 0));
+      const fix = [];
+      const users = ids.map((p, i) => { let u = {}; try { u = (vals[i] && JSON.parse(vals[i])) || {}; } catch (e) {} if (p !== OWNER && u.alias !== OWNER) { expire(u); if (u._dirty) { delete u._dirty; fix.push([p, u]); } } return { proUntil: u.proUntil || 0, expiredAt: u.expiredAt || 0, lastPlan: u.lastPlan || '', phone: p, pseudo: u.pseudo, contact: u.contact || '', status: p === OWNER || u.alias === OWNER ? 'admin' : u.status, at: u.at, apAt: u.apAt, plan: u.plan || 'free', proAt: u.proAt, ag: u.onb ? u.onb.ag : null, other: u.onb ? u.onb.other : '', time: u.time || 0, last: u.last, days: (u.days || []).length, dl: u.days || [], vids: u.vids || (u.used || []).length, vAt: u.vAt || u.used || [], ev: u.ev || {}, test: !!u.test, daily: u.daily || 0 }; }).sort((x, y) => (y.at || 0) - (x.at || 0));
+      for (const [p, u] of fix) await setUser(p, u);
       return res.json({ users });
     }
     const phone = /^dev-[\w-]+$/.test(String(b.phone || '')) ? String(b.phone) : norm(b.phone);
     if (!phone || phone === OWNER) return res.json({ err: 'numéro' });
     if (b.action === 'set') { const u = await getUser(phone); if (u) { u.status = b.status === 'approved' ? 'approved' : 'pending'; u.blocked = u.status === 'pending'; if (u.status === 'approved' && !u.apAt) u.apAt = Date.now(); await setUser(phone, u); } return res.json({ ok: true }); }
-    if (b.action === 'plan') { const u = await getUser(phone); if (u) { u.plan = ['pro', 'unl'].includes(b.plan) ? b.plan : 'free'; if (u.plan !== 'free' && !u.proAt) u.proAt = Date.now(); await setUser(phone, u); } return res.json({ ok: true }); }
+    if (b.action === 'plan') { const u = await getUser(phone); if (u) { u.plan = ['pro', 'unl'].includes(b.plan) ? b.plan : 'free'; if (u.plan !== 'free' && !u.proAt) u.proAt = Date.now(); if (u.plan === 'pro') { u.proUntil = Date.now() + MONTH; delete u.expiredAt; } else if (!u.daily) delete u.proUntil; if (u.plan !== 'pro') delete u.daily; await setUser(phone, u); } return res.json({ ok: true }); }
     // « c'est moi » : relie le compte d'un membre (un autre appareil du propriétaire) au compte admin
     if (b.action === 'adopt') {
       const u = await getUser(phone); if (!u || phone === OWNER) return res.json({ err: 'compte introuvable' });
       const o = await getUser(OWNER); o.devs = [...new Set([...(o.devs || []), u.dev, ...(u.devs || [])].filter(Boolean))].slice(-8);
       u.alias = OWNER; await setUser(OWNER, o); await setUser(phone, u); return res.json({ ok: true });
     }
-    if (b.action === 'daily') { const u = await getUser(phone); if (u) { const n = Math.max(0, Math.min(500, Math.round(+b.daily || 0))); if (n) { u.daily = n; if (u.plan !== 'unl') u.plan = 'pro'; if (!u.proAt) u.proAt = Date.now(); } else delete u.daily; await setUser(phone, u); } return res.json({ ok: true }); }
+    if (b.action === 'daily') { const u = await getUser(phone); if (u) { const n = Math.max(0, Math.min(500, Math.round(+b.daily || 0))); if (n) { u.daily = n; if (u.plan !== 'unl') u.plan = 'pro'; if (!u.proAt) u.proAt = Date.now(); u.proUntil = Date.now() + MONTH; delete u.expiredAt; } else { delete u.daily; } await setUser(phone, u); } return res.json({ ok: true }); }
     if (b.action === 'mkcode') { const u = await getUser(phone); if (!u) return res.json({ err: 'compte introuvable' }); const code = String(crypto.randomInt(100000, 1000000)); await redis([['SET', 'lk:' + code, phone, 'EX', 86400]]); return res.json({ code }); }
+    if (b.action === 'renew') { const u = await getUser(phone); if (u && paid(u)) { u.proUntil = Math.max(Date.now(), u.proUntil || 0) + MONTH; await setUser(phone, u); } return res.json({ ok: true }); }
     if (b.action === 'test') { const u = await getUser(phone); if (u) { u.test = !!b.test; await setUser(phone, u); } return res.json({ ok: true }); }
     if (b.action === 'del') { await redis([['DEL', 'u:' + phone], ['SREM', 'uidx', phone]]); return res.json({ ok: true }); }
     res.json({ err: 'action' });
