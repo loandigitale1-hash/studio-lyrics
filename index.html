@@ -615,6 +615,7 @@ function stats(all){const D=864e5,now=Date.now(),us=all.filter(u=>u.status!=='ad
   +K(us.length-ok.length,'bloqués','accès retiré')
   +K(ok.length,'acceptés',pc(ok.length,us.length)+' des inscrits')
   +K(pro.length,'Pro 💎',pc(pro.length,ok.length)+' des acceptés')
+  +K(((pro.filter(u=>u.daily!==20).length*6.99+pro.filter(u=>u.daily===20).length*10).toFixed(2).replace('.',','))+' €','par mois (estimé)',pro.filter(u=>u.daily===20).length+' Pro+ à 10 € · '+pro.filter(u=>u.daily!==20).length+' Pro à 6,99 €')
   +K(vids,'vidéos créées',v7+' cette semaine')
   +K(came.length?dur(tt/came.length):'—','temps moyen / membre',dur(tt)+' au total')
   +K(act1,'actifs aujourd’hui',act7+' sur 7 jours')
@@ -645,7 +646,7 @@ function adminUI(){
   const E=x=>String(x??'').replace(/[<&"]/g,c=>({'<':'&lt;','&':'&amp;','"':'&quot;'})[c]);
   const tools=document.createElement('div');tools.className='mt';tools.innerHTML='<input id="msq" placeholder="🔎 Chercher un pseudo ou un contact" autocapitalize="off"><div class="mf">'+[['all','Tous'],['free','Gratuits'],['pro','Pro'],['unl','♾️ Illimités'],['blk','Bloqués']].map(([k,t])=>'<button data-f="'+k+'"'+(k===(window.__mf||'all')?' class="on"':'')+'>'+t+'</button>').join('')+'</div>';L.before(tools);
   const kind=u=>u.status==='admin'?'admin':u.status!=='approved'?'blk':u.plan==='unl'?'unl':u.plan==='pro'?'pro':'free';
-  const BADGE={admin:['Admin','#8a5cff'],blk:['Bloqué','#e5484d'],unl:['♾️ Illimité','#22b573'],pro:['PRO 💎','#f5a524'],free:['Gratuit','#6b6b80']};const bdg=(u,k)=>k==='pro'&&u.daily?['PRO 💎 · '+u.daily+'/jour','#f5a524']:BADGE[k];
+  const BADGE={admin:['Admin','#8a5cff'],blk:['Bloqué','#e5484d'],unl:['♾️ Illimité','#22b573'],pro:['PRO 💎','#f5a524'],free:['Gratuit','#6b6b80']};const bdg=(u,k)=>k==='pro'&&u.daily===20?['PRO+ 🚀 · 20/jour','#ff5c8a']:k==='pro'&&u.daily?['PRO 💎 · '+u.daily+'/jour','#f5a524']:BADGE[k];
   const sorted=[...us].sort((a,b)=>(a.status==='admin')-(b.status==='admin')||(b.last||b.at||0)-(a.last||a.at||0));
   const draw=()=>{const q=(tools.querySelector('#msq').value||'').trim().toLowerCase(),f=window.__mf||'all';L.innerHTML='';let n=0;
    sorted.forEach(u=>{const k=kind(u);if(f!=='all'&&k!==f)return;if(q&&!((u.pseudo||'')+' '+(u.contact||'')+' '+(u.phone||'')).toLowerCase().includes(q))return;n++;
@@ -658,6 +659,7 @@ function adminUI(){
      +(ag.length?'<div class="ma">Agences : '+E(ag.join(', '))+'</div>':'');
     if(k!=='admin'){const A=document.createElement('div');A.className='mb';const mk=(t,c,fn,conf)=>{const x=document.createElement('button');x.textContent=t;x.className=c;x.onclick=async()=>{if(conf&&!confirm(conf))return;x.disabled=true;await fn();render()};A.append(x)};
      mk(u.plan==='pro'?'💎 Pro ✓':'💎 Pro',u.plan==='pro'?'sel':'',()=>call({action:'plan',phone:u.phone,plan:u.plan==='pro'?'free':'pro'}));
+     mk(u.daily===20?'🚀 Pro+ 10 € · 20/jour ✓':'🚀 Pro+ 10 € · 20/jour',u.daily===20?'sel':'',()=>call({action:'daily',phone:u.phone,daily:u.daily===20?0:20}),u.daily===20?'Retirer le Pro+ (20 vidéos/jour) de '+(u.pseudo||'ce membre')+' ?':'');
      mk(u.daily?'🎬 '+u.daily+' / jour ✓':'🎬 Vidéos / jour',u.daily?'sel':'',async()=>{const v=prompt('Combien de vidéos par jour pour '+(u.pseudo||'ce membre')+' ? (0 = normal : 2 par jour en Pro, 1 par semaine en gratuit)',u.daily||10);if(v===null)return;await call({action:'daily',phone:u.phone,daily:+v||0})});
      mk(u.plan==='unl'?'♾️ Illimité ✓':'♾️ Illimité',u.plan==='unl'?'sel':'',()=>call({action:'plan',phone:u.phone,plan:u.plan==='unl'?'free':'unl'}));
      {const x=document.createElement('button');x.textContent='🔑 Code de connexion';x.onclick=async()=>{x.disabled=true;const r=await call({action:'mkcode',phone:u.phone});x.disabled=false;if(r.code)prompt('Code pour '+(u.pseudo||'ce membre')+' (valable 24 h, une seule fois). Il le tape dans l’app : « J’ai déjà un compte : entrer mon code ».',r.code);else alert(r.err||'Erreur')};A.append(x)}
