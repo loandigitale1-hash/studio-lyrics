@@ -1,36 +1,36 @@
 {
  "campaigns": [
   {
-   "id": "naiart-chems-elvira",
+   "id": "naiart-fave-vampire",
    "type": "camp",
    "agency": "Naiart",
-   "title": "Movie",
-   "artist": "Chems",
-   "cover": "bank/clips/naiart1/prev/elvira1c.webp",
+   "title": "Vampire",
+   "artist": "Favé",
+   "rpm": "0,70 €",
+   "cover": "bank/clips/vampire/prev/vampire1.webp",
    "starts": [
     {
      "name": "Début 1",
-     "url": "bank/clips/naiart1/elvira1c.mp4",
+     "url": "bank/clips/vampire/vampire1.mp4",
      "start": 0,
      "dur": 20,
      "intro": 3
     },
     {
      "name": "Début 2",
-     "url": "bank/clips/naiart1/elvira2c.mp4",
+     "url": "bank/clips/vampire/vampire2.mp4",
      "start": 0,
      "dur": 20,
      "intro": 3
     },
     {
      "name": "Début 3",
-     "url": "bank/clips/naiart1/elvira3c.mp4",
+     "url": "bank/clips/vampire/vampire3.mp4",
      "start": 0,
      "dur": 20,
      "intro": 3
     }
-   ],
-   "rpm": "1 €"
+   ]
   },
   {
    "id": "black-pearl",
