@@ -1,33 +1,19 @@
 {
  "campaigns": [
   {
-   "id": "naiart-fave-vampire",
+   "id": "naiart-suprematie",
    "type": "camp",
    "agency": "Naiart",
-   "title": "Vampire",
-   "artist": "Favé",
+   "title": "Suprématie",
+   "artist": "La Fouine feat. Gazo",
    "rpm": "0,70 €",
-   "cover": "bank/clips/vampire/prev/vampire1.webp",
+   "cover": "bank/clips/suprematie/prev/suprematie1.webp",
    "starts": [
     {
      "name": "Début 1",
-     "url": "bank/clips/vampire/vampire1.mp4",
+     "url": "bank/clips/suprematie/suprematie1.mp4",
      "start": 0,
-     "dur": 20,
-     "intro": 3
-    },
-    {
-     "name": "Début 2",
-     "url": "bank/clips/vampire/vampire2.mp4",
-     "start": 0,
-     "dur": 20,
-     "intro": 3
-    },
-    {
-     "name": "Début 3",
-     "url": "bank/clips/vampire/vampire3.mp4",
-     "start": 0,
-     "dur": 20,
+     "dur": 19.9,
      "intro": 3
     }
    ]

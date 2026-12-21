@@ -879,12 +879,12 @@ function lumK(m){if(!m)return 1;const now=performance.now();if(m._lumT&&now-m._l
  try{const x=lumC.getContext('2d',{willReadFrequently:true});const w=m.videoWidth||m.naturalWidth||m.displayWidth||m.width,h=m.videoHeight||m.naturalHeight||m.displayHeight||m.height;if(!w)return m._lumK??1;x.drawImage(FO.get(m)&&FO.get(m).vf||m,0,0,12,12);const d=x.getImageData(0,0,12,12).data;let L=0;for(let i=0;i<d.length;i+=4)L+=(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2])/255;L/=144;
   m._lumK=Math.max(.25,Math.min(1,(L-.06)/.32));m._lumT=now;m._lumN=1}catch(e){m._lumK=m._lumK??1}return m._lumK}
 function drawIn(src,fadeOn){const W=cv.width,H=cv.height,sp=num('speed'),t=src/sp,p=plan(t);g.fillStyle='#000';g.fillRect(0,0,W,H);
- const BAN=$('ban').value==='1';if(BAN){g.save();g.translate(W/2,H/2);g.scale(-1.025,1.025);g.translate(-W/2,-H/2)}
+ const BAN=$('ban').value==='1',FLP=!!window.__flip,MIR=BAN!==FLP;if(BAN||FLP){g.save();g.translate(W/2,H/2);g.scale((MIR?-1:1)*(BAN?1.025:1),BAN?1.025:1);g.translate(-W/2,-H/2)}
  if(p.i===-2)cover(introV);else if(p.i>=0)cover(bgs[p.i]);else{const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#1b2a38');gr.addColorStop(1,'#050507');g.fillStyle=gr;g.fillRect(0,0,W,H)}
- if(BAN)g.restore();
+ if(BAN||FLP)g.restore();
  if(($('nuit').value==='1'||$('filt').value==='nuit')&&p.i!==-1){const m=p.i===-2?introV:bgs[p.i],k=num($('nuit').value==='1'?'nint':'fint')/100*lumK(m);g.save();
   // effet nuit : on multiplie l'image par elle-même (les ombres plongent, les lumières restent), puis teinte bleu nuit
-  g.globalCompositeOperation='multiply';for(let r=0;r<2;r++){g.globalAlpha=Math.min(1,k*1.5-r*.75);if(g.globalAlpha>0){if(BAN){g.save();g.translate(W/2,H/2);g.scale(-1.025,1.025);g.translate(-W/2,-H/2)}m&&cover(m);if(BAN)g.restore()}}
+  g.globalCompositeOperation='multiply';for(let r=0;r<2;r++){g.globalAlpha=Math.min(1,k*1.5-r*.75);if(g.globalAlpha>0){if(BAN||FLP){g.save();g.translate(W/2,H/2);g.scale((MIR?-1:1)*(BAN?1.025:1),BAN?1.025:1);g.translate(-W/2,-H/2)}m&&cover(m);if(BAN||FLP)g.restore()}}
   g.globalAlpha=Math.min(1,.15+k*.75);g.fillStyle='#9fb6e8';g.fillRect(0,0,W,H);
   g.globalCompositeOperation='saturation';g.globalAlpha=Math.min(.7,k*.6);g.fillStyle='#5a6070';g.fillRect(0,0,W,H);
   g.globalCompositeOperation='source-over';const vg=g.createRadialGradient(W/2,H*.48,H*.2,W/2,H*.5,H*.75);vg.addColorStop(0,'rgba(0,0,8,0)');vg.addColorStop(1,`rgba(0,0,8,${.35*k+.15})`);g.globalAlpha=1;g.fillStyle=vg;g.fillRect(0,0,W,H);g.restore()}
@@ -1449,7 +1449,7 @@ S.innerHTML=`<div class="top"><h2>🎬 Série de vidéos</h2><div class="steps" 
    <label>Qualité<select id="serq"><option value="1080">1080p · rapide</option><option value="2160">4K · plus lent</option></select></label><label style="display:none">Couleur perso<input type="color" id="serc" value="#3aa0ff"></label></div>
   <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12.5px;color:#9a9ab0">Clips d'après pris dans</span><button class="b" id="serall" style="padding:5px 10px;font-size:12px">Tout / rien</button></div>
   <div class="cats" id="serk"></div>
-  <div class="tg"><label><input type="checkbox" id="sernuit">🌙 Filtre Nuit sur une variation sur deux</label><label><input type="checkbox" id="serrain">🌧 Pluie sur une variation sur trois</label></div></div>
+  <div class="tg"><label><input type="checkbox" id="sernuit">🌙 Filtre Nuit sur une variation sur deux</label><label><input type="checkbox" id="serrain">🌧 Pluie sur une variation sur trois</label><label><input type="checkbox" id="serflip">↔️ Image retournée (miroir) une vidéo sur deux</label></div></div>
  <div class="card" id="serjc" hidden><h3><i>4</i>Export</h3><div class="jobs" id="serjobs"></div></div>
 </div></div>
 <div class="bot"><div class="in"><div class="sm"><b id="sersum">Ajoute une vidéo d'intro</b><div id="serst">—</div><div class="bar"><i id="serbar"></i></div></div><button class="b d" id="serstop" hidden>Arrêter après celle-ci</button><button class="b g" id="sergo" disabled>Créer les vidéos</button></div></div>`;
@@ -1537,6 +1537,7 @@ $('sergo').onclick=async()=>{if(!window.__admin||window.__asUser)return;
    setBg(fs,fs.map(()=>({d:+(rest/k).toFixed(2),s:0})));
    $('color').value=j.c;$('filt').value=j.filt||keep.filt;$('res').value=$('serq').value;$('nuit').value=$('sernuit').checked&&j.v%2===1?'1':keep.nuit;$('rain').value=$('serrain').checked&&j.v%3===2?'1':keep.rain;
    ['color','filt','res','nuit','rain'].forEach(x=>$(x).dispatchEvent(new Event('change',{bubbles:true})));redraw&&redraw();
+   window.__flip=$('serflip').checked&&j.v%2===1;
    await ready([introV,...bgs]);await sleep(300);
    $('serst').textContent='Vidéo '+(n+1)+'/'+jobs.length+' : export… reste sur cet onglet'+eta;
    cap=null;try{await exportVideo()}catch(e){}if(!cap){await sleep(1500);await ready([introV,...bgs]);try{await exportVideo()}catch(e){}}
@@ -1545,7 +1546,7 @@ $('sergo').onclick=async()=>{if(!window.__admin||window.__asUser)return;
    n++;$('serbar').style.width=(n/jobs.length*100)+'%';jdraw();sum()}
   const bad=jobs.filter(j=>j.s==='err').length;fin=(bad?'⚠️ ':'✓ ')+'Terminé : '+n+' vidéo'+(n>1?'s':'')+' téléchargée'+(n>1?'s':'')+' en '+fmt((Date.now()-t0)/1000)+(bad?' · '+bad+' ratée'+(bad>1?'s':'')+' (détail dans la liste)':'')+'.'}
  catch(e){jobs.forEach(j=>{if(j.s==='run')j.s='err'});jdraw();fin=e==='stop'?'Arrêté : '+n+' vidéos faites.':'⚠️ Erreur : '+(e&&e.message||e)+' ('+n+' vidéos faites).';if(e!=='stop')window.__report&&window.__report('série',e&&e.message||e)}
- finally{running=false;S.classList.remove('run');$('serstop').hidden=true;$('color').value=keep.color;$('filt').value=keep.filt;$('res').value=keep.res;$('nuit').value=keep.nuit;$('rain').value=keep.rain;['color','filt','res','nuit','rain'].forEach(x=>$(x).dispatchEvent(new Event('change',{bubbles:true})));sum();$('serst').textContent=fin}};
+ finally{running=false;window.__flip=false;S.classList.remove('run');$('serstop').hidden=true;$('color').value=keep.color;$('filt').value=keep.filt;$('res').value=keep.res;$('nuit').value=keep.nuit;$('rain').value=keep.rain;['color','filt','res','nuit','rain'].forEach(x=>$(x).dispatchEvent(new Event('change',{bubbles:true})));sum();$('serst').textContent=fin}};
 $('serstop').onclick=()=>{stopReq=true;$('serstop').disabled=true;$('serst').textContent+=' — arrêt après cette vidéo'};
 })();
 </script>
