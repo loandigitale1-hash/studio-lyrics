@@ -122,6 +122,16 @@ module.exports = async (req, res) => {
       if (a.phone !== OWNER) { a.user.used = [...(a.user.used || []).filter(t => Date.now() - t < 3 * WEEK), Date.now()]; a.user.vids = (a.user.vids || 0) + 1; a.user.vAt = [...(a.user.vAt || []), Date.now()].slice(-200); await setUser(a.phone, a.user); }
       return res.json({ ok: true, ...quota(a.phone, a.user) });
     }
+    // export raté : on rend la vidéo comptée au clic (dernière vidéo de moins de 30 min, 5 remboursements par jour max)
+    if (b.action === 'refund') {
+      if (a.phone === OWNER) return res.json({ ok: true });
+      const u = a.user, now = Date.now(), last = (u.vAt || []).slice(-1)[0] || 0, rf = (u.rfAt || []).filter(t => DAY(t) === DAY(now));
+      if (last && now - last < 30 * 60e3 && rf.length < 5) {
+        u.vAt = u.vAt.slice(0, -1); const i = (u.used || []).lastIndexOf(last); if (i >= 0) u.used.splice(i, 1);
+        u.vids = Math.max(0, (u.vids || 1) - 1); u.rfAt = [...rf, now]; await setUser(a.phone, u);
+      }
+      return res.json({ ok: true, ...quota(a.phone, u) });
+    }
     // statistiques : temps passé (envoyé par la page quand elle est à l'écran), jours actifs, popup Pro vue / cliquée
     if (b.action === 'ping') {
       if (a.phone === OWNER) return res.json({ ok: true });
