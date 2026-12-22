@@ -1060,7 +1060,8 @@ function dock(v){if(v&&v.play&&!v.isConnected){v.style.cssText='position:fixed;r
 const pick=async(list,test)=>{for(const x of list)try{if((await test(x)).supported)return x}catch{}return null};
 /* Conversion de secours : quand le téléphone n'arrive pas à décoder une vidéo (souvent du HEVC téléchargé de TikTok),
    on la lit normalement (comme l'aperçu, qui marche) et on la réenregistre en H.264, que tout le monde sait décoder. */
-async function convertEl(v,t0,t1,onp){try{
+async function convertEl(v,t0,t1,onp){for(const rate of [1,.5,.25]){const D=await convertAt(v,t0,t1,onp,rate);if(!D)return null;const f=D.conv[2]/Math.max(.1,t1-t0);if(f>=20||rate===.25){if(f<20)window.__report&&window.__report('conv-fps',f.toFixed(1)+' img/s');return D}console.warn('conversion saccadée ('+f.toFixed(1)+' img/s), on recommence au ralenti')}return null}
+async function convertAt(v,t0,t1,onp,rate){try{
  if(!window.VideoEncoder||!v.requestVideoFrameCallback)return null;
  dock(v);await seekTo(v,t0);const w0=v.videoWidth,h0=v.videoHeight;if(!w0||!h0)return null;
  const sc=Math.min(1,1080/Math.min(w0,h0)),w=Math.round(w0*sc/2)*2,h=Math.round(h0*sc/2)*2;
@@ -1068,15 +1069,17 @@ async function convertEl(v,t0,t1,onp){try{
  const {Muxer,ArrayBufferTarget}=await import('./mp4-muxer.mjs'),tg=new ArrayBufferTarget(),mx=new Muxer({target:tg,video:{codec:'avc',width:w,height:h},fastStart:'in-memory',firstTimestampBehavior:'offset'});
  let er=null,n=0,last=-1;const enc=new VideoEncoder({output:(c,m)=>mx.addVideoChunk(c,m),error:e=>er=e});enc.configure({codec:pk,width:w,height:h,bitrate:12e6,framerate:30,avc:{format:'avc'}});
  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
- const m0=v.muted,r0=v.playbackRate;v.muted=true;v.playbackRate=1;
+ const m0=v.muted,r0=v.playbackRate;v.muted=true;v.playbackRate=rate;
  await new Promise(res=>{let done=false;const stop=()=>{if(done)return;done=true;v.pause();res()};
   const tick=(now,md)=>{if(done)return;const t=md&&md.mediaTime!=null?md.mediaTime:v.currentTime;
-   if(t>last+1e-4&&t>=t0-.05){last=t;try{g.drawImage(v,0,0,w,h);const f=new VideoFrame(c,{timestamp:Math.max(0,Math.round((t-t0)*1e6)),duration:33333});if(enc.encodeQueueSize<30)enc.encode(f,{keyFrame:n%30===0});f.close();n++;onp&&onp(Math.min(1,(t-t0)/(t1-t0)))}catch(e){er=e}}
-   if(t>=t1-.03||v.ended||er)return stop();v.requestVideoFrameCallback(tick)};
-  v.requestVideoFrameCallback(tick);v.onended=stop;v.play().catch(stop);setTimeout(stop,(t1-t0)*2000+8000)});
+   if(t>last+1e-4&&t>=t0-.05){last=t;try{g.drawImage(v,0,0,w,h);const f=new VideoFrame(c,{timestamp:Math.max(0,Math.round((t-t0)*1e6)),duration:33333});enc.encode(f,{keyFrame:n%30===0});f.close();n++;onp&&onp(Math.min(1,(t-t0)/(t1-t0)))}catch(e){er=e}}
+   if(t>=t1-.03||v.ended||er)return stop();
+   if(enc.encodeQueueSize>8){v.pause();const go=()=>{if(done)return;if(enc.encodeQueueSize>2)return setTimeout(go,15);v.requestVideoFrameCallback(tick);v.play().catch(stop)};return go()}
+   v.requestVideoFrameCallback(tick)};
+  v.requestVideoFrameCallback(tick);v.onended=stop;v.play().catch(stop);setTimeout(stop,(t1-t0)*2000/rate+15000)});
  v.onended=null;v.muted=m0;v.playbackRate=r0;
  await enc.flush();enc.close();mx.finalize();if(er||n<2)return null;
- const D=await demux(new Blob([tg.buffer],{type:'video/mp4'}));if(!D)return null;D.S.forEach(x=>x.ts+=t0*1e6);D.rot=0;D.conv=[t0,t1];return D}
+ const D=await demux(new Blob([tg.buffer],{type:'video/mp4'}));if(!D)return null;D.S.forEach(x=>x.ts+=t0*1e6);D.rot=0;D.conv=[t0,t1,n];return D}
  catch(e){console.warn('conversion impossible',e);return null}}
 async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!window.VideoEncoder||!window.AudioEncoder)return play(0,true);
  stop();const q=+$('res').value,fps=+$('fps').value,W=q,H=Math.round(q*16/9/2)*2,len=outLen(),{s,d}=seg(),sp=num('speed'),N=Math.ceil(len*fps),btn=$('export');
