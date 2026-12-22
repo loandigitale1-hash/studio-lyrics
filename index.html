@@ -663,6 +663,7 @@ function adminUI(){
      +(ag.length?'<div class="ma">Agences : '+E(ag.join(', '))+'</div>':'');
     if(k!=='admin'){const A=document.createElement('div');A.className='mb';const mk=(t,c,fn,conf)=>{const x=document.createElement('button');x.textContent=t;x.className=c;x.onclick=async()=>{if(conf&&!confirm(conf))return;x.disabled=true;await fn();render()};A.append(x)};
      mk(u.plan==='pro'?'💎 Pro ✓':'💎 Pro',u.plan==='pro'?'sel':'',()=>call({action:'plan',phone:u.phone,plan:u.plan==='pro'?'free':'pro'}));
+     mk('↺ Remettre à 0 aujourd’hui','',()=>call({action:'resetday',phone:u.phone}),'Remettre à 0 les vidéos d’aujourd’hui de '+(u.pseudo||'ce membre')+' ? Il pourra refaire ses vidéos du jour.');
      if(k==='pro'&&u.proUntil)mk('🔄 Renouveler 1 mois','',()=>call({action:'renew',phone:u.phone}),'Il a repayé ? Prolonger l’abonnement de '+(u.pseudo||'ce membre')+' d’un mois (jusqu’au '+dd(Math.max(Date.now(),u.proUntil)+30*864e5)+') ?');
      mk(u.daily===10?'🚀 Pro+ 10 € · 10/jour ✓':'🚀 Pro+ 10 € · 10/jour',u.daily===10?'sel':'',()=>call({action:'daily',phone:u.phone,daily:u.daily===10?0:10}),u.daily===10?'Retirer le Pro+ (10 vidéos/jour) de '+(u.pseudo||'ce membre')+' ?':'');
      mk(u.daily?'🎬 '+u.daily+' / jour ✓':'🎬 Vidéos / jour',u.daily?'sel':'',async()=>{const v=prompt('Combien de vidéos par jour pour '+(u.pseudo||'ce membre')+' ? (0 = normal : 2 par jour en Pro, 1 par semaine en gratuit)',u.daily||10);if(v===null)return;await call({action:'daily',phone:u.phone,daily:+v||0})});
