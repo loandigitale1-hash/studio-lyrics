@@ -1082,7 +1082,12 @@ async function convertAt(v,t0,t1,onp,rate){try{
  await enc.flush();enc.close();mx.finalize();if(er||n<2)return null;
  const D=await demux(new Blob([tg.buffer],{type:'video/mp4'}));if(!D)return null;D.S.forEach(x=>x.ts+=t0*1e6);D.rot=0;D.conv=[t0,t1,n];return D}
  catch(e){console.warn('conversion impossible',e);return null}}
-async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!window.VideoEncoder||!window.AudioEncoder)return play(0,true);
+// export avec relance automatique si le téléphone coupe l'encodeur (aussi utilisé par la série)
+async function exportVideo(){window.__expTry=0;window.__expOrig=null;window.__expOK=false;
+ do{window.__expAgain=false;await exportOnce();if(window.__expAgain)await new Promise(r=>setTimeout(r,1200))}while(window.__expAgain);
+ const o=window.__expOrig;if(o){const low=o[0]!==$('res').value||o[1]!==$('fps').value;if(window.__expOK&&low)say('Vidéo prête : touche « Enregistrer / Partager ». Ton téléphone a eu du mal, elle a été faite en '+$('res').value+'p '+$('fps').value+' i/s.');$('res').value=o[0];$('fps').value=o[1]}
+ window.__expTry=0;window.__expOrig=null}
+async function exportOnce(){if(!buf)return say("Importe d'abord un son.");if(!window.VideoEncoder||!window.AudioEncoder)return play(0,true);
  stop();const q=+$('res').value,fps=+$('fps').value,W=q,H=Math.round(q*16/9/2)*2,len=outLen(),{s,d}=seg(),sp=num('speed'),N=Math.ceil(len*fps),btn=$('export');
  const lvl=q>1080?(fps>30?'640034':'640033'):(fps>30?'64002a':'640028'),vb=q>1080?(fps>30?22e6:16e6):(fps>30?10e6:8e6);
  const vc=await pick([['avc','avc1.'+lvl],['avc','avc1.4d0034'],['vp9','vp09.00.51.08'],['av1','av01.0.13M.08']],([,c])=>VideoEncoder.isConfigSupported({codec:c,width:W,height:H,bitrate:vb,framerate:fps}));
@@ -1150,8 +1155,15 @@ async function exportVideo(){if(!buf)return say("Importe d'abord un son.");if(!w
   const L=ab.getChannelData(0),R=ab.getChannelData(1);
   for(let p=0;p<ab.length;p+=1024){const n=Math.min(1024,ab.length-p),data=new Float32Array(n*2);data.set(L.subarray(p,p+n));data.set(R.subarray(p,p+n),n);
    const a=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(p/sr*1e6),data});ae.encode(a);a.close()}
-  await ae.flush();if(err)throw err;mux.finalize();showResult(new Blob([target.buffer],{type:'video/mp4'}),'mp4')}
- catch(e){console.error(e);say('Export impossible : '+e.message+' (la vidéo ne t’est pas décomptée)');window.__refund&&window.__refund();window.__problem&&window.__problem('export de la vidéo',e.message);window.__report&&window.__report('export',(e&&e.message||e)+' · '+q+'p'+fps+' · '+(e&&e.stack||'').split('\n').slice(0,3).join(' | '));window.__updCheck&&window.__updCheck()}
+  await ae.flush();if(err)throw err;mux.finalize();showResult(new Blob([target.buffer],{type:'video/mp4'}),'mp4');window.__expOK=true}
+ catch(e){console.error(e);
+  // l'iPhone coupe parfois l'encodeur en route (« Encoding task did not complete ») : on relance tout seul, d'abord pareil, puis en plus léger
+  const enc=/encod|codec|reclaim|closed|abort/i.test(e&&e.message||'')&&!/image impossible/i.test(e&&e.message||''),T=window.__expTry||0;
+  if(enc&&T<3){window.__expTry=T+1;if(!window.__expOrig)window.__expOrig=[$('res').value,$('fps').value];
+   if(T>=1&&+$('fps').value>30)$('fps').value='30';else if(T>=1&&+$('res').value>1080)$('res').value='1080';
+   window.__report&&window.__report('export-relance',(e.message||e)+' · essai '+(T+2)+' · '+$('res').value+'p'+$('fps').value);
+   say('Le téléphone a coupé l’export, on relance automatiquement (essai '+(T+2)+'/4)…');window.__expAgain=true;return}
+  say('Export impossible : '+e.message+' (la vidéo ne t’est pas décomptée)');window.__refund&&window.__refund();window.__problem&&window.__problem('export de la vidéo',e.message);window.__report&&window.__report('export',(e&&e.message||e)+' · '+q+'p'+fps+' · '+(e&&e.stack||'').split('\n').slice(0,3).join(' | '));window.__updCheck&&window.__updCheck()}
  finally{window.__busy=false;try{window.__wl&&window.__wl.release()}catch(e){}window.__wl=null;cv.width=1080;cv.height=1920;btn.disabled=false;draw(words[0]?.a||0)}}
 $('white').onclick=()=>{$('color').value='#ffffff';draw(words[0]?.a||0);save()};
 document.fonts.load('800 50px "League Spartan"').then(()=>draw(0));
