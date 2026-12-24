@@ -19,6 +19,38 @@
    ]
   },
   {
+   "id": "naiart-dosseh-ludivine",
+   "type": "camp",
+   "agency": "Naiart",
+   "title": "Ludivine",
+   "artist": "Dosseh",
+   "rpm": "1 €",
+   "cover": "bank/clips/ludivine/prev/ludivine1.webp",
+   "starts": [
+    {
+     "name": "Début 1",
+     "url": "bank/clips/ludivine/ludivine1.mp4",
+     "start": 0,
+     "dur": 15.9,
+     "intro": 3
+    },
+    {
+     "name": "Début 2",
+     "url": "bank/clips/ludivine/ludivine2.mp4",
+     "start": 0,
+     "dur": 15.9,
+     "intro": 3
+    },
+    {
+     "name": "Début 3",
+     "url": "bank/clips/ludivine/ludivine3.mp4",
+     "start": 0,
+     "dur": 15.9,
+     "intro": 3
+    }
+   ]
+  },
+  {
    "id": "black-pearl",
    "type": "viral",
    "title": "Black Pearl",
