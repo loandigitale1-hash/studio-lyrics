@@ -51,6 +51,38 @@
    ]
   },
   {
+   "id": "clic-ven1-92",
+   "type": "camp",
+   "agency": "Clic",
+   "title": "92",
+   "artist": "VEN1",
+   "rpm": "0,82 €",
+   "cover": "bank/clips/92/prev/92_1.webp",
+   "starts": [
+    {
+     "name": "Début 1",
+     "url": "bank/clips/92/92_1.mp4",
+     "start": 0,
+     "dur": 17,
+     "intro": 3
+    },
+    {
+     "name": "Début 2",
+     "url": "bank/clips/92/92_2.mp4",
+     "start": 0,
+     "dur": 17,
+     "intro": 3
+    },
+    {
+     "name": "Début 3",
+     "url": "bank/clips/92/92_3.mp4",
+     "start": 0,
+     "dur": 17,
+     "intro": 3
+    }
+   ]
+  },
+  {
    "id": "black-pearl",
    "type": "viral",
    "title": "Black Pearl",
