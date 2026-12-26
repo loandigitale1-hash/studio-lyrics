@@ -83,6 +83,36 @@
    ]
   },
   {
+   "id": "viral-nouveau-son",
+   "type": "viral",
+   "title": "Nouveau son",
+   "artist": "",
+   "cover": "bank/clips/nouveauson/prev/ns1.webp",
+   "starts": [
+    {
+     "name": "Début 1",
+     "url": "bank/clips/nouveauson/ns1.mp4",
+     "start": 0,
+     "dur": 18.4,
+     "intro": 3
+    },
+    {
+     "name": "Début 2",
+     "url": "bank/clips/nouveauson/ns2.mp4",
+     "start": 0,
+     "dur": 18.4,
+     "intro": 3
+    },
+    {
+     "name": "Début 3",
+     "url": "bank/clips/nouveauson/ns3.mp4",
+     "start": 0,
+     "dur": 18.4,
+     "intro": 3
+    }
+   ]
+  },
+  {
    "id": "black-pearl",
    "type": "viral",
    "title": "Black Pearl",
