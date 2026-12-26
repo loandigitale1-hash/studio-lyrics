@@ -151,7 +151,15 @@ module.exports = async (req, res) => {
       if (other) await redis([['LPUSH', 'agrep', JSON.stringify({ pseudo: a.user.pseudo || '', phone: a.phone, name: other, at: Date.now() })], ['LTRIM', 'agrep', 0, 199]]);
       return res.json({ ok: true });
     }
+    // paroles calées une fois par l'admin pour un début de son de la banque : tout le monde les reçoit déjà calées
+    if (b.action === 'getwords') { const k = String(b.key || '').slice(0, 200); const [v] = await redis([['HGET', 'bankwords', k]]); let w = null; try { w = v ? JSON.parse(v) : null; } catch (e) {} return res.json({ words: Array.isArray(w) ? w : null }); }
     if (a.phone !== OWNER) return res.status(403).json({ err: 'admin' });
+    if (b.action === 'setwords') {
+      const k = String(b.key || '').slice(0, 200); if (!/^bank\//.test(k)) return res.json({ err: 'clé' });
+      const w = (Array.isArray(b.words) ? b.words : []).slice(0, 600).map(x => ({ t: String(x.t || '').slice(0, 40), o: String(x.o || x.t || '').slice(0, 40), g: !!x.g, a: Math.round(+x.a * 1000) / 1000, b: Math.round(+x.b * 1000) / 1000 })).filter(x => x.t && isFinite(x.a) && isFinite(x.b));
+      if (w.length) await redis([['HSET', 'bankwords', k, JSON.stringify(w)]]); else await redis([['HDEL', 'bankwords', k]]);
+      return res.json({ ok: true, n: w.length });
+    }
     if (b.action === 'errors') { const [l] = await redis([['LRANGE', 'errlog', 0, 49]]); return res.json({ errors: (l || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean) }); }
     if (b.action === 'errclear') { await redis([['DEL', 'errlog']]); return res.json({ ok: true }); }
     if (b.action === 'devcode') { if (a.phone !== OWNER) return res.json({ err: 'admin' }); const code = String(crypto.randomInt(100000, 1000000)); await redis([['SET', 'dc:' + code, OWNER, 'EX', 600]]); return res.json({ code }); }

@@ -358,7 +358,7 @@ body:has(#homebtn:not([hidden])) .hero{margin-top:46px}
 <label hidden>Langue <select id="lang"><option value="fr">Français</option><option value="en">Anglais</option></select></label>
 <button id="auto" class="go">Caler automatiquement (écoute le son)</button>
 <button id="spread" hidden>Répartir sans écouter</button> <button id="tap">Caler à la main en rythme</button> <button id="add" hidden>+ Mot</button> <button id="tapbtn" class="go" hidden>MOT SUIVANT</button>
-<div id="words" style="margin-top:12px"></div></section>
+<div id="words" style="margin-top:12px"></div><div id="pinbox" hidden style="margin-top:12px;padding:10px;border:1px dashed rgba(255,216,77,.6);border-radius:10px"><button id="pinw" class="go">📌 Garder ces paroles pour ce son</button><br><small>Admin : tout le monde qui choisit ce début de son les aura déjà calées (sans « Trouver les paroles »).</small></div></section>
 <section><h2><i class="n">4</i>Style</h2>
 <label>Police <select id="font"><option>League Spartan</option><option>Arial Black</option><option>Impact</option><option>Helvetica</option><option>Georgia</option><option>Courier New</option></select></label>
 <label>Couleur <input type="color" id="color" value="#66ffe6"></label>
@@ -787,7 +787,7 @@ async function loadSound(f){stop();say('Lecture du fichier…');
  try{const big=f.size>120e6&&/video|mp4|quicktime/.test(f.type+f.name);
   if(big){say('Gros fichier ('+Math.round(f.size/1048576)+' Mo) : lecture du son seulement…');try{buf=await decodeViaWebCodecs(f)}catch(e0){console.warn(e0);buf=await ctx().decodeAudioData(await f.arrayBuffer())}}
   else try{buf=await ctx().decodeAudioData(await f.arrayBuffer())}catch(e1){say('Lecture du son…');buf=await decodeViaWebCodecs(f)}audioFile=f;setIntro();if(!$('pname').value)$('pname').value=f.name.replace(/\.[^.]+$/,'');const keep=window.__keep;window.__keep=null;if(!keep){$('start').value=0;$('dur').value=(Math.floor(buf.duration*100)/100).toFixed(2)}$('start').dispatchEvent(new Event('input'));words=keep||[];list();redraw&&redraw();save();say('Son importé en entier : raccourcis le début ou la fin avec la timeline si tu veux.')}catch(x){console.warn(x);const m=String(x&&x.message||x);if(!/no audio track/.test(m)&&!window.__serieRun)window.__problem&&window.__problem('import du son ('+(f&&f.name||'?')+', '+Math.round((f&&f.size||0)/1048576)+' Mo)',m);say(/no audio track/.test(m)?"Ce fichier n'a pas de son : choisis une vidéo ou un son avec de l'audio.":/codec|asc|esds|EncodingError|decode/i.test(m)?"Format de son non lu par ton téléphone : essaie un autre fichier (mp4, mov, m4a, mp3).":"Impossible de lire l'audio de ce fichier ("+m+').')}}
-$('audio').onchange=e=>{const f=e.target.files[0];if(f){window.__ivFile=null;loadSound(f)}};
+$('audio').onchange=e=>{window.__bankKey=null;window.updPin&&window.updPin();const f=e.target.files[0];if(f){window.__ivFile=null;loadSound(f)}};
 // son et vidéo dans deux fichiers séparés : la vidéo choisie ici remplace celle du son (ou s'ajoute à un MP3)
 $('ivid').onchange=e=>{const f=e.target.files[0];if(!f)return;window.__ivFile=f;$('vst').value='0';$('ioff').value='0';setIntro();redraw&&redraw();say('Vidéo ajoutée : choisis le passage du son (bande 🎵) et le passage de la vidéo (bande 🎬). Règle « Caler l’image sur le son » si elle est en décalage.')};
 $('ivx').onclick=()=>{window.__ivFile=null;$('ivid').value='';setIntro();redraw&&redraw()};
@@ -1185,7 +1185,10 @@ async function openP(id){const p=await req(store('readonly').get(id));if(!p)retu
   buf=await ctx().decodeAudioData(await p.audio.arrayBuffer());audioFile=p.audio;setIntro();words=p.words;$('audio').value=$('bg').value='';setBg(p.bg,p.clips);list();say('Projet « '+p.name+' » ouvert.')}
  catch{say("Impossible d'ouvrir ce projet.")}finally{loading=false}}
 $('open').onclick=async()=>{if(db&&$('plist').value){await doSave();openP(+$('plist').value)}};
-$('new').onclick=async()=>{await doSave();stop();pid=Date.now();buf=audioFile=null;window.__ivFile=null;try{$('ivid').value='';window.__applyLastStyle&&window.__applyLastStyle()}catch(e){}setIntro();words=[];$('audio').value=$('bg').value=$('pname').value=$('paste').value='';setBg([]);list();say('Nouveau projet : importe un son.')};
+$('pinw').onclick=async()=>{const k=window.__bankKey;if(!k||!window.__admin)return;if(!words.length){say('Cale d’abord les paroles, puis garde-les.');return}
+ const b=$('pinw');b.disabled=true;try{const r=await fetch('/api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'setwords',token:window.__token,key:k,words:words.map(w=>({t:w.t,o:w.o,g:w.g,a:w.a,b:w.b}))})}).then(r=>r.json());
+ say(r&&r.ok?'📌 Paroles gardées pour ce début de son ('+r.n+' mots) : les utilisateurs les auront déjà calées.':'Impossible de garder les paroles ('+((r&&r.err)||'erreur')+').')}catch(e){say('Impossible de garder les paroles.')}b.disabled=false};
+$('new').onclick=async()=>{await doSave();stop();pid=Date.now();window.__bankKey=null;window.updPin&&window.updPin();buf=audioFile=null;window.__ivFile=null;try{$('ivid').value='';window.__applyLastStyle&&window.__applyLastStyle()}catch(e){}setIntro();words=[];$('audio').value=$('bg').value=$('pname').value=$('paste').value='';setBg([]);list();say('Nouveau projet : importe un son.')};
 $('del').onclick=async e=>{const b=e.target,id=+$('plist').value;if(!db||!id)return;if(b.textContent!=='Confirmer ?'){b.textContent='Confirmer ?';setTimeout(()=>b.textContent='Supprimer',3000);return}
  b.textContent='Supprimer';await req(store('readwrite').delete(id));if(id===pid){pid=Date.now();audioFile=null}refresh()};
 document.addEventListener('input',save);document.addEventListener('change',e=>{if(e.target.type!=='file')save()});
@@ -1336,6 +1339,8 @@ function grid(){const gr=$('hgr');gr.replaceChildren();cats();
 $('himp').onchange=e=>{for(const f of e.target.files){const it={name:f.name.replace(/\.[^.]+$/,'').slice(0,18),url:URL.createObjectURL(f),file:f};mine.push(it);if(step===2&&aft.length<30)aft.push(it)}e.target.value='';cat='mine';grid()};
 function openSheet(c){cur=c;startSel=null;aft=[];step=1;if(!c.starts||!c.starts.length){alert('Cette campagne n’est pas encore complète.');return}
  $('hsheet').hidden=false;grid()}
+function updPin(){const b=document.getElementById('pinbox');if(b)b.hidden=!(window.__admin&&window.__bankKey)}
+window.updPin=updPin;
 async function getFile(url,name,file){if(file)return file;const r=await fetch(url);if(!r.ok)throw new Error('fichier introuvable');const b=await r.blob();const ext=(url.split('?')[0].split('.').pop()||'mp4').toLowerCase();const type=b.type&&b.type!=='application/octet-stream'?b.type:({mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm',mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',jpg:'image/jpeg',png:'image/png'}[ext]||'video/mp4');return new File([b],name||url.split('/').pop(),{type})}
 async function build(){
  const nx=$('hnext');nx.disabled=true;nx.textContent='Préparation…';
@@ -1349,7 +1354,11 @@ async function build(){
   $('pname').value=cur.title;
   $('paste').value=cur.lyrics||'';
   {const per=Math.max(.5,slot()/af.length);setBg(af,af.map(()=>({d:+per.toFixed(2),s:0})))}
-  const pre=startSel.words||cur.words;words=Array.isArray(pre)?pre.map(w=>({t:w.t,o:w.o||w.t,g:!!w.g,a:+w.a,b:+w.b})):[];list();redraw();save();
+  window.__bankKey=startSel.url&&!startSel.file?startSel.url.split('?')[0]:null;
+  let pre=startSel.words||cur.words;
+  if(!pre&&window.__bankKey&&window.__token)try{const r=await fetch('/api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'getwords',token:window.__token,key:window.__bankKey})}).then(r=>r.json());if(r&&Array.isArray(r.words)&&r.words.length)pre=r.words}catch(e){}
+  updPin();
+  words=Array.isArray(pre)?pre.map(w=>({t:w.t,o:w.o||w.t,g:!!w.g,a:+w.a,b:+w.b})):[];list();redraw();save();
   window.__go&&window.__go(2);
   say(words.length?'Son chargé avec les paroles déjà calées : vérifie, puis passe aux pages suivantes.':'Campagne chargée : cale les paroles, puis passe aux pages suivantes.');
  }catch(e){console.error(e);nx.disabled=false;nx.textContent='Créer ma vidéo';alert('Impossible de charger la campagne ('+(e&&e.message||e)+').')}}
