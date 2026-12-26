@@ -947,10 +947,8 @@ function wav16(pcm){const b=new ArrayBuffer(44+pcm.length*2),v=new DataView(b),w
  for(let i=0;i<pcm.length;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,pcm[i]))*32767,true);return new Blob([b],{type:'audio/wav'})}
 try{$('xikey').value=localStorage.getItem('xikey')||''}catch{}
 $('xikey').oninput=()=>{try{localStorage.setItem('xikey',$('xikey').value.trim())}catch{}};
-$('autolyr').onclick=async()=>{if(!buf)return say("Importe d'abord un son.");const key=$('xikey').value.trim();
- const btn=$('autolyr');btn.disabled=true;stop();
- try{const {s,d}=seg(),off=new OfflineAudioContext(1,Math.ceil(d*16000),16000),src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start(0,s,d);
-  const pcm=(await off.startRendering()).getChannelData(0),R=16000,ws=[];
+// écoute du passage par Scribe (ElevenLabs) : mots + temps précis (gardés en mémoire pour ce passage)
+async function scribeWs(pcm,key){const R=16000,ws=[];
   // le serveur accepte ~4 Mo par envoi (≈ 2 min) : on découpe le son en morceaux de 55 s, coupés sur un passage calme
   const cuts=[0];while(pcm.length-cuts[cuts.length-1]>70*R){const t=cuts[cuts.length-1]+55*R;let best=t,bv=1e9;for(let x=t-6*R;x<t+6*R;x+=R/10){let e=0;for(let k=0;k<R/5;k+=4)e+=pcm[x+k]*pcm[x+k];if(e<bv){bv=e;best=x}}cuts.push(best+R/10|0)}cuts.push(pcm.length);
   for(let c=0;c+1<cuts.length;c++){const part=pcm.subarray(cuts[c],cuts[c+1]),o=cuts[c]/R;let r,j;
@@ -959,14 +957,46 @@ $('autolyr').onclick=async()=>{if(!buf)return say("Importe d'abord un son.");con
     if(r.ok||r.status===401||r.status===429)break}
    if(!r.ok)throw new Error(r.status===401?(key?'clé API refusée':'session expirée, reconnecte-toi'):r.status===0?'pas de connexion internet':r.status===413?'passage trop long':r.status===429?'trop de demandes, réessaie dans une minute':(j.detail&&(j.detail.message||(typeof j.detail==='string'&&j.detail)))||('erreur '+r.status));
    (j.words||[]).filter(w=>w.type==='word'&&w.text.trim()).forEach(w=>ws.push({text:w.text,start:w.start+o,end:w.end+o}))}
+  return ws}
+$('autolyr').onclick=async()=>{if(!buf)return say("Importe d'abord un son.");const key=$('xikey').value.trim();
+ const btn=$('autolyr');btn.disabled=true;stop();
+ try{const {s,d}=seg(),off=new OfflineAudioContext(1,Math.ceil(d*16000),16000),src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start(0,s,d);
+  const pcm=(await off.startRendering()).getChannelData(0),ws=await scribeWs(pcm,key);window.__swc={k:segKey(),ws};
   if(!ws.length)throw new Error('aucune parole entendue');
   words=ws.map((w,i)=>({o:w.text.trim(),t:applyFix(w.text.trim()),g:false,a:w.start,b:Math.min(ws[i+1]?.start??d,Math.max(w.end,w.start+.1))}));autoBig();
   $('paste').value=words.map(w=>w.t).join(' ');list();save();say(words.length+' mots trouvés et calés. Corrige ceux qui sont faux dans la liste.')}
  catch(e){console.error(e);say('Paroles automatiques impossibles : '+e.message);window.__problem&&window.__problem('paroles automatiques',e.message)}finally{btn.disabled=false}};
+function segKey(){const {s,d}=seg();return [buf&&buf.length,buf&&buf.sampleRate,s.toFixed(2),d.toFixed(2)].join('|')}
+// cale des paroles (justes) sur les mots entendus par Scribe (parfois faux, mais aux bons moments)
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return Math.max(m,n);let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function alignToRef(tk,ref,d){const K=x=>(bare(x)||x.toLowerCase()).replace(/['’-]/g,''),A=tk.map(K),B=ref.map(w=>K(w.text)),n=A.length,m=B.length;
+ const sim=(x,y)=>{if(!x||!y)return 0;const L=Math.max(x.length,y.length);return 1-lev(x,y)/L};
+ const G=-.45,S=new Float64Array((n+1)*(m+1)),T=new Uint8Array((n+1)*(m+1)),W=m+1;
+ for(let i=1;i<=n;i++){S[i*W]=i*G;T[i*W]=1}for(let j=1;j<=m;j++){S[j]=j*G;T[j]=2}
+ for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){const q=sim(A[i-1],B[j-1]),d0=S[(i-1)*W+j-1]+(q>=.34?q*2-.3:-.9),d1=S[(i-1)*W+j]+G,d2=S[i*W+j-1]+G;
+  if(d0>=d1&&d0>=d2){S[i*W+j]=d0;T[i*W+j]=0}else if(d1>=d2){S[i*W+j]=d1;T[i*W+j]=1}else{S[i*W+j]=d2;T[i*W+j]=2}}
+ const pair=new Array(n).fill(-1);for(let i=n,j=m;i>0||j>0;){const t=T[i*W+j];if(i>0&&j>0&&t===0){if(sim(A[i-1],B[j-1])>=.34)pair[i-1]=j-1;i--;j--}else if(i>0&&(t===1||j===0))i--;else j--}
+ const out=tk.map(()=>({a:NaN,b:NaN}));pair.forEach((j,i)=>{if(j>=0){out[i].a=ref[j].start;out[i].b=ref[j].end}});
+ // mots sans partenaire : on les place dans le trou entre les mots calés, sur les mots entendus qui s'y trouvent
+ for(let i=0;i<n;){if(!isNaN(out[i].a)){i++;continue}let k=i;while(k<n&&isNaN(out[k].a))k++;
+  const pj=i>0?pair[i-1]:-1,nj=k<n?pair[k]:m,lo=i>0?out[i-1].b:Math.max(0,(ref[0]?.start??0)-.3*(k-i)),hi=k<n?out[k].a:Math.min(d,(ref.at(-1)?.end??d)+.35*(k-i));
+  const inner=ref.slice(pj+1,nj);let a0=inner.length?Math.max(lo,inner[0].start):lo,a1=inner.length?Math.min(hi,inner.at(-1).end):hi;if(a1-a0<.08*(k-i)){a0=lo;a1=Math.max(hi,lo+.08*(k-i))}
+  const wt=tk.slice(i,k).map(x=>K(x).length+1),Sm=wt.reduce((p,q)=>p+q,0);let c=a0;for(let x=i;x<k;x++){const e=c+(a1-a0)*wt[x-i]/Sm;out[x].a=c;out[x].b=e;c=e}i=k}
+ for(let i=0;i<n;i++){const nx=out[i+1]?.a??d;out[i].a=Math.max(0,Math.min(out[i].a,d-.05));out[i].b=Math.min(nx,Math.max(out[i].b,out[i].a+.08),d)}
+ return {out,matched:pair.filter(j=>j>=0).length}}
+window.alignToRef=alignToRef;
 $('auto').onclick=async()=>{if(!buf)return say("Importe d'abord un son.");const t=$('paste').value.trim().split(/\s+/).filter(Boolean);if(!t.length)return say('Colle les paroles du passage.');
  const btn=$('auto');btn.disabled=true;stop();
  try{const {s,d}=seg(),off=new OfflineAudioContext(1,Math.ceil(d*16000),16000),src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start(0,s,d);
-  const pcm=(await off.startRendering()).getChannelData(0),{alignLyrics}=await import('./align.js');
+  const pcm=(await off.startRendering()).getChannelData(0);
+  // 1) le plus précis : caler sur les temps de Scribe (on réécoute le passage seulement si on ne l'a pas déjà fait)
+  try{let ws=window.__swc&&window.__swc.k===segKey()?window.__swc.ws:null;
+   if(!ws&&(window.__token||$('xikey').value.trim())){say('Écoute du son pour caler les paroles…');ws=await scribeWs(pcm,$('xikey').value.trim());window.__swc={k:segKey(),ws}}
+   if(ws&&ws.length>=3){const cl=t.map(w=>w.replace(/\*/g,'')),r=alignToRef(cl,ws,d);
+    if(r.matched>=Math.max(2,Math.min(cl.length,ws.length)*.25)){words=cl.map((w,i)=>({t:w,g:t[i].includes('*'),a:r.out[i].a,b:r.out[i].b}));if(!t.some(w=>w.includes('*')))autoBig();list();save();
+     say(words.length+' mots calés sur le son ('+r.matched+' repérés à l’oreille, les autres placés entre eux). Lance la lecture pour vérifier.');return}}}catch(e){console.warn('calage Scribe',e)}
+  // 2) sinon : écoute dans le téléphone (moins précis)
+  const {alignLyrics}=await import('./align.js');
   if(words.length&&words.every(w=>isFinite(w.a))){const r=await realignChanged(t,pcm,d,alignLyrics);if(r!==null){list();save();say(r?r+' mot'+(r>1?'s':'')+' modifié'+(r>1?'s':'')+' recalé'+(r>1?'s':'')+', les autres n’ont pas bougé.':'Aucun mot modifié : rien à recaler.');return}}
   const st=await alignLyrics(pcm,t.map(w=>w.replace(/\*/g,'')),$('lang').value,say);
   words=t.map((w,i)=>({t:w.replace(/\*/g,''),g:w.includes('*'),a:st[i],b:Math.min(st[i+1]??d,st[i]+1.2)}));if(!t.some(w=>w.includes('*')))autoBig();list();save();
