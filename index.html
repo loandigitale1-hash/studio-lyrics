@@ -360,6 +360,7 @@ body:has(#homebtn:not([hidden])) .hero{margin-top:46px}
 <button id="spread" hidden>Répartir sans écouter</button> <button id="tap">Caler à la main en rythme</button> <button id="add" hidden>+ Mot</button> <button id="tapbtn" class="go" hidden>MOT SUIVANT</button>
 <div id="words" style="margin-top:12px"></div><div id="pinbox" hidden style="margin-top:12px;padding:10px;border:1px dashed rgba(255,216,77,.6);border-radius:10px"><button id="pinw" class="go">📌 Garder ces paroles pour ce son</button><br><small>Admin : tout le monde qui choisit ce début de son les aura déjà calées (sans « Trouver les paroles »).</small></div></section>
 <section><h2><i class="n">4</i>Style</h2>
+<label>Texte <select id="tstyle"><option value="mot">Mot par mot</option><option value="kara">Karaoké : les mots s’ajoutent</option></select></label>
 <label>Police <select id="font"><option>League Spartan</option><option>Arial Black</option><option>Impact</option><option>Helvetica</option><option>Georgia</option><option>Courier New</option></select></label>
 <label>Couleur <input type="color" id="color" value="#66ffe6"></label>
 <button id="white">Blanc</button> <span id="lastcols" style="display:inline-flex;gap:6px;vertical-align:middle;flex-wrap:wrap"></span> <label>Taille <input type="range" id="size" min="50" max="160" value="100"></label>
@@ -897,11 +898,23 @@ function drawIn(src,fadeOn){const W=cv.width,H=cv.height,sp=num('speed'),t=src/s
  const cd=p.i>=0?clips[p.i].d:(p.i===-2?(introV&&introV.duration)||9:9),half=(cd<=5?.8:1)/2;if(half&&fadeOn){const gap=Math.min(p.gap,outLen()-t,t+half);if(gap<half){g.fillStyle=`rgba(0,0,0,${Math.min(1,1-gap/half)})`;g.fillRect(0,0,W,H)}}
  {if($('rain').value==='1'&&rainV&&rainV.readyState>=2)rainDraw(num('rint')/100,W,H);}
  let w;for(const x of words)if(src>=x.a)w=x;if(!w&&!words.length&&!session&&!$('export').disabled)w={t:'Ton texte ici',g:1,a:0,b:1e9};if(!w||src>w.b+.05)return;
+ if($('tstyle').value==='kara'&&!w.g){drawKara(w,src,W,H,sp);return}
  let text=$('upper').checked?w.t.toLocaleUpperCase('fr'):w.t;const u=W/1080;let px=num('size')*(w.g?1:.5)*u;
  const font=()=>g.font=`800 ${px}px "${$('font').value}", sans-serif`;font();const wide=g.measureText(text).width*.92;if(wide>W*.92){px*=W*.92/wide;font()}
  g.save();g.translate(W/2,H*num('posy'));g.scale(.92,1);g.globalAlpha=Math.min(1,.4+(src-w.a)/sp/.08*.6);g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle=w.g?$('color').value:'#fff';
  if($('shadow').checked){g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=10*u;g.shadowOffsetY=3*u}
  g.fillText(text,0,px*.35);g.restore()}
+// style « karaoké » : les petits mots s'ajoutent sur la ligne (déjà dits en blanc, celui qu'on dit en couleur) ; les gros mots restent seuls, en grand
+let karaCache=null;
+function karaPhrases(){const k=words.length+'|'+(words[0]&&words[0].a)+'|'+(words.at(-1)&&words.at(-1).b);if(karaCache&&karaCache.k===k&&karaCache.w===words)return karaCache.ph;
+ const ph=new Array(words.length);let st=0,n=0;words.forEach((x,i)=>{const pv=words[i-1];if(i===0||x.g||pv.g||n>=3||x.a-pv.b>.4||(x.a-pv.a)>1.6){st=i;n=0}ph[i]=st;n++});karaCache={k,w:words,ph};return ph}
+function drawKara(w,src,W,H,sp){const i=words.indexOf(w),ph=karaPhrases(),st=ph[i]??i,list=words.slice(st,i+1),U=$('upper').checked,u=W/1080;
+ let px=num('size')*.5*u;const font=()=>g.font=`800 ${px}px "${$('font').value}", sans-serif`;font();
+ const txt=list.map(x=>U?x.t.toLocaleUpperCase('fr'):x.t),sp1=g.measureText(' ').width;let ws=txt.map(t=>g.measureText(t).width),tot=ws.reduce((a,b)=>a+b,0)+sp1*(txt.length-1);
+ if(tot*.92>W*.9){px*=W*.9/(tot*.92);font();ws=txt.map(t=>g.measureText(t).width);tot=ws.reduce((a,b)=>a+b,0)+g.measureText(' ').width*(txt.length-1)}
+ const spc=g.measureText(' ').width;g.save();g.translate(W/2,H*num('posy'));g.scale(.92,1);g.textAlign='left';g.textBaseline='alphabetic';
+ if($('shadow').checked){g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=10*u;g.shadowOffsetY=3*u}
+ let x=-tot/2;txt.forEach((t,k)=>{const cur=k===txt.length-1;g.globalAlpha=cur?Math.min(1,.4+(src-w.a)/sp/.08*.6):1;g.fillStyle=cur?$('color').value:'#fff';g.fillText(t,x,px*.35);x+=ws[k]+spc});g.restore()}
 const now=()=>session?Math.max(0,ac.currentTime-session.t0):0;
 let file;
 function showResult(blob,ext){file=new File([blob],'lyrics.'+ext,{type:'video/'+ext});const u=URL.createObjectURL(blob);
@@ -1200,7 +1213,7 @@ document.fonts.load('800 50px "League Spartan"').then(()=>draw(0));
 document.querySelectorAll('section input,section select').forEach(el=>el.addEventListener('input',()=>{if(!session)draw(words[0]?.a||0)}));
 
 let dls=null,audioFile=null,bgFiles=[],pid=Date.now(),db=null,timer,loading=false;
-const FIELDS=['start','dur','intro','ioff','vst','speed','reverb','cut','fade','dark','filt','fint','rain','rint','nuit','nint','ban','banh','lang','paste','font','color','size','group','pop','res','fps'];
+const FIELDS=['start','dur','intro','ioff','vst','tstyle','speed','reverb','cut','fade','dark','filt','fint','rain','rint','nuit','nint','ban','banh','lang','paste','font','color','size','group','pop','res','fps'];
 const req=r=>new Promise((ok,ko)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 const store=m=>db.transaction('p',m).objectStore('p');
 const noSave=()=>$('saved').textContent="Sauvegarde impossible sur ce navigateur.";
@@ -1264,8 +1277,8 @@ draw(0);
  function keep(){const c=($('color').value||'').toLowerCase();if(!/^#[0-9a-f]{6}$/.test(c))return;const l=(rd(K)||[]).filter(x=>x!==c);l.unshift(c);wr(K,l.slice(0,6));
   wr(KS,{font:$('font').value,color:c,size:$('size').value,upper:$('upper').checked,shadow:$('shadow').checked,pop:$('pop').checked});show()}
  $('color').addEventListener('change',keep);$('white').addEventListener('click',()=>setTimeout(keep,0));
- ['font','size','upper','shadow','pop'].forEach(id=>$(id).addEventListener('change',()=>{const o=rd(KS)||{};o[id]=$(id).type==='checkbox'?$(id).checked:$(id).value;wr(KS,o)}));
- window.__applyLastStyle=()=>{const o=rd(KS);if(!o)return;if(o.font)$('font').value=o.font;if(o.color)$('color').value=o.color;if(o.size)$('size').value=o.size;
+ ['font','size','upper','shadow','pop','tstyle'].forEach(id=>$(id).addEventListener('change',()=>{const o=rd(KS)||{};o[id]=$(id).type==='checkbox'?$(id).checked:$(id).value;wr(KS,o)}));
+ window.__applyLastStyle=()=>{const o=rd(KS);if(!o)return;if(o.font)$('font').value=o.font;if(o.tstyle)$('tstyle').value=o.tstyle;if(o.color)$('color').value=o.color;if(o.size)$('size').value=o.size;
   ['upper','shadow','pop'].forEach(k=>{if(typeof o[k]==='boolean')$(k).checked=o[k]});try{draw(words[0]?.a||0)}catch(e){}};
  show()})();
 // bande « Passage de la vidéo » quand la vidéo est dans un fichier à part
