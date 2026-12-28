@@ -1269,17 +1269,26 @@ try{if(window.claude){$('scribe').hidden=true;$('dl').hidden=true;$('share').tex
  let pos=0,free=null,raf=0;
  function show(t){pos=Math.max(0,Math.min(dur||0,t));ph.hidden=!dur;ph.style.left=pos*pps+'px';tt.textContent=fmt2(pos);
   const X=pos*pps;if(X<sc.scrollLeft+20||X>sc.scrollLeft+sc.clientWidth-40)sc.scrollLeft=Math.max(0,X-sc.clientWidth*.3)}
- function loop(){raf=0;if(free){show(free.t0+(ac.currentTime-free.at));if(pos>=dur-.02){freeStop();return}}else if(session){show(seg().s+now()*num('speed'))}else return;raf=requestAnimationFrame(loop)}
- function freeStop(){if(!free)return;try{free.src.onended=null;free.src.stop()}catch(e){}free=null;go.textContent='▶ Écouter le son'}
+ function loop(){raf=0;if(free){show(free.el.currentTime);if(free.el.ended||pos>=dur-.02){freeStop();return}}else if(session){show(seg().s+now()*num('speed'))}else return;raf=requestAnimationFrame(loop)}
+ function freeStop(){if(!free)return;try{free.el.pause()}catch(e){}free=null;go.textContent='▶ Écouter le son'}
+ // le son en WAV léger (mono 22 kHz), prêt avant le toucher : iPhone n'accepte de lancer le son que pendant le toucher
+ let wavFor=null,wavUrl=null;const el=new Audio();el.preload='auto';el.playsInline=true;
+ function makeWav(){if(wavFor===buf&&wavUrl)return wavUrl;const R=22050,ch=buf.numberOfChannels,src0=buf.getChannelData(0),src1=ch>1?buf.getChannelData(1):null,k=buf.sampleRate/R,n=Math.floor(buf.length/k),
+  ab=new ArrayBuffer(44+n*2),v=new DataView(ab),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const j=Math.floor(i*k);let x=src1?(src0[j]+src1[j])/2:src0[j];x=Math.max(-1,Math.min(1,x));v.setInt16(44+i*2,x*32767,true)}
+  if(wavUrl)URL.revokeObjectURL(wavUrl);wavUrl=URL.createObjectURL(new Blob([ab],{type:'audio/wav'}));wavFor=buf;el.src=wavUrl;return wavUrl}
  window.__freeStop=freeStop;
- go.onclick=async()=>{if(!buf)return say("Importe d'abord un son.");if(free){freeStop();return}stop();await ctx().resume();
-  const t0=pos>=dur-.1?0:pos,src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);src.start(0,t0);
-  free={src,t0,at:ac.currentTime};src.onended=()=>{if(free&&free.src===src)freeStop()};go.textContent='⏸ Pause';if(!raf)raf=requestAnimationFrame(loop)};
+ go.onclick=()=>{if(!buf)return say("Importe d'abord un son.");if(free){freeStop();return}stop();makeWav();
+  const t0=pos>=dur-.1?0:pos;try{el.currentTime=t0}catch(e){}free={el};go.textContent='⏸ Pause';
+  const pr=el.play();if(pr&&pr.catch)pr.catch(e=>{freeStop();say('Le son ne veut pas se lancer : '+(e&&e.message||e))});
+  if(el.readyState<1)el.addEventListener('loadedmetadata',()=>{try{if(Math.abs(el.currentTime-t0)>.3)el.currentTime=t0}catch(e){}},{once:true});
+  if(!raf)raf=requestAnimationFrame(loop)};
  $('tlst').onclick=()=>{if(!dur)return;const e=num('start')+num('dur'),s0=Math.min(pos,dur-.5);$('start').value=s0.toFixed(2);$('dur').value=Math.max(.5,e>s0+.5?e-s0:Math.min(num('dur'),dur-s0)).toFixed(2);place();window.__keepFree=true;try{$('start').dispatchEvent(new Event('input'));$('start').dispatchEvent(new Event('change'))}finally{window.__keepFree=false}};
  $('tlen').onclick=()=>{if(!dur)return;const s0=num('start');if(pos<=s0+.3)return say('La fin doit être après le début ('+fmt2(s0)+').');$('dur').value=(pos-s0).toFixed(2);place();window.__keepFree=true;try{$('dur').dispatchEvent(new Event('input'));$('dur').dispatchEvent(new Event('change'))}finally{window.__keepFree=false}};
  strip.addEventListener('click',e=>{if(e.target.closest('#tlsel i'))return;const r=strip.getBoundingClientRect(),t=(e.clientX-r.left)/pps;const wasFree=!!free;freeStop();show(t);if(wasFree)go.click()});
  setInterval(()=>{if(session&&!raf)raf=requestAnimationFrame(loop)},200);
- let seen=null,seenIv=null;setInterval(()=>{if(buf!==seen||window.__ivFile!==seenIv){seen=buf;seenIv=window.__ivFile;freeStop();build().then(()=>show(num('start')))}else if(dur&&($('start').value!==lastS||$('dur').value!==lastD))place()},300)})();
+ let seen=null,seenIv=null;setInterval(()=>{if(buf!==seen||window.__ivFile!==seenIv){seen=buf;seenIv=window.__ivFile;freeStop();build().then(()=>{show(num('start'));if(buf)setTimeout(()=>{try{makeWav()}catch(e){}},300)})}else if(dur&&($('start').value!==lastS||$('dur').value!==lastD))place()},300)})();
 draw(0);
 
 
