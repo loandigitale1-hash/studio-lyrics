@@ -1,6 +1,45 @@
 {
  "campaigns": [
   {
+   "id": "naiart-pole-sud",
+   "type": "camp",
+   "agency": "Naiart",
+   "title": "Pôle Sud",
+   "artist": "Gazo & Freeze Corleone",
+   "rpm": "0,80 €",
+   "cover": "bank/clips/polesud/prev/ps2.webp",
+   "starts": [
+    {
+     "name": "Début 1",
+     "url": "bank/clips/polesud/ps1.mp4",
+     "start": 0,
+     "dur": 10.7,
+     "intro": 3
+    },
+    {
+     "name": "Début 2",
+     "url": "bank/clips/polesud/ps2.mp4",
+     "start": 0,
+     "dur": 15,
+     "intro": 3
+    },
+    {
+     "name": "Début 3",
+     "url": "bank/clips/polesud/ps3.mp4",
+     "start": 0,
+     "dur": 9.9,
+     "intro": 3
+    },
+    {
+     "name": "Début 4",
+     "url": "bank/clips/polesud/ps4.mp4",
+     "start": 0,
+     "dur": 12.2,
+     "intro": 3
+    }
+   ]
+  },
+  {
    "id": "naiart-suprematie",
    "type": "camp",
    "agency": "Naiart",
