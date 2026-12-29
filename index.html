@@ -373,7 +373,7 @@ body:has(#homebtn:not([hidden])) .hero{margin-top:46px}
 <aside><div class="phone"><canvas id="cv" width="1080" height="1920"></canvas></div>
 <div id="msg">Importe un son pour commencer.</div>
 <div class="bar"><button id="play" class="go">▶ Lecture</button> <button id="stop">■ Stop</button><br><br>
-<label>Qualité <select id="res"><option value="1080">1080p</option><option value="2160">4K</option></select></label>
+<label>Qualité <select id="res"><option value="1080">1080p</option><option value="2160" selected>4K</option></select></label>
 <label>Images/s <select id="fps"><option>30</option><option>60</option></select></label></div>
 <button id="export" class="go">Exporter la vidéo</button>
 <div id="result" hidden><h2>Ta vidéo</h2><video id="out" controls playsinline style="width:100%;border-radius:12px"></video>
@@ -1132,7 +1132,7 @@ async function exportVideo(){window.__expTry=0;window.__expOrig=null;window.__ex
  window.__expTry=0;window.__expOrig=null}
 async function exportOnce(){if(!buf)return say("Importe d'abord un son.");if(!window.VideoEncoder||!window.AudioEncoder)return play(0,true);
  stop();const q=+$('res').value,fps=+$('fps').value,W=q,H=Math.round(q*16/9/2)*2,len=outLen(),{s,d}=seg(),sp=num('speed'),N=Math.ceil(len*fps),btn=$('export');
- const lvl=q>1080?(fps>30?'640034':'640033'):(fps>30?'64002a':'640028'),vb=q>1080?(fps>30?22e6:16e6):(fps>30?10e6:8e6);
+ const lvl=q>1080?(fps>30?'640034':'640033'):(fps>30?'64002a':'640028'),vb=q>1080?(fps>30?40e6:30e6):(fps>30?16e6:12e6);
  const vc=await pick([['avc','avc1.'+lvl],['avc','avc1.4d0034'],['vp9','vp09.00.51.08'],['av1','av01.0.13M.08']],([,c])=>VideoEncoder.isConfigSupported({codec:c,width:W,height:H,bitrate:vb,framerate:fps}));
  const sr=48000,acd=await pick([['aac','mp4a.40.2'],['opus','opus']],([,c])=>AudioEncoder.isConfigSupported({codec:c,sampleRate:sr,numberOfChannels:2,bitrate:256000,bitrateMode:'constant'}));
  if(!vc||!acd)return play(0,true);
